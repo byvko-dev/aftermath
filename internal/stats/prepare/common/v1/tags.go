@@ -19,6 +19,7 @@ const (
 	// Global
 	TagWN8             Tag = "wn8"
 	TagFrags           Tag = "frags"
+	TagSpotted         Tag = "spotted"
 	TagBattles         Tag = "battles"
 	TagWinrate         Tag = "winrate"
 	TagAccuracy        Tag = "accuracy"

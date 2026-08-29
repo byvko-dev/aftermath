@@ -66,6 +66,8 @@ func PresetValue(preset Tag, stats frame.StatsFrame, args ...any) (frame.Value, 
 		return stats.WN8(args...), nil
 	case TagFrags:
 		return stats.Frags, nil
+	case TagSpotted:
+		return stats.Spots(args...), nil
 	case TagBattles:
 		return stats.Battles, nil
 	case TagWinrate:

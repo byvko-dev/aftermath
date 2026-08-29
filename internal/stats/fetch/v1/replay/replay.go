@@ -219,7 +219,7 @@ func playerFromData(battle battleResults, info playerInfo, result playerResultsI
 	stats.ShotsFired = frame.ValueInt(result.ShotsFired)
 	stats.Frags = frame.ValueInt(result.EnemiesDestroyed)
 	stats.MaxFrags = frame.ValueInt(stats.Frags)
-	stats.EnemiesSpotted = frame.ValueInt(result.DamageAssisted)
+	stats.EnemiesSpotted = frame.ValueInt(result.EnemiesSpotted)
 	// TODO: Parse this from replays, it seems that those fields are only present when a battle was won by cap
 	// frame.CapturePoints =
 	// frame.DroppedCapturePoints =

@@ -7,6 +7,8 @@ import (
 	"github.com/cufee/aftermath/internal/render/assets"
 )
 
+const DefaultBackgroundURL = "static://bg-default"
+
 type Options struct {
 	VehicleIDs         []string
 	PromoText          []string

@@ -93,7 +93,7 @@ func (o requestOptions) RenderOpts(printer func(string) string) []common.Option 
 	} else if o.backgroundURL != "" {
 		copts = append(copts, common.WithBackgroundURL(o.backgroundURL, o.backgroundIsCustom))
 	} else if o.theme == nil || o.theme.Background == nil {
-		copts = append(copts, common.WithBackgroundURL("static://bg-default", false))
+		copts = append(copts, common.WithBackgroundURL(common.DefaultBackgroundURL, false))
 	}
 	if o.theme != nil {
 		copts = append(copts, common.WithTheme(*o.theme))

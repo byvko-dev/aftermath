@@ -21,6 +21,10 @@ func FontSmall() style.Font {
 	return getFont(14)
 }
 
+func FontWithSize(size float64) style.Font {
+	return getFont(size)
+}
+
 func getFont(size float64) style.Font {
 	if fonts[size] == nil {
 		fonts[size], _ = style.NewFont(defaultFont, size)

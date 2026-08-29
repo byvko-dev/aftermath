@@ -31,32 +31,9 @@ func newVehicleCard(vStyle vehicleCardStyle, data session.VehicleCard, blockWidt
 func newVehicleBlockValue(vStyle vehicleCardStyle, block prepare.StatsBlock[session.BlockData, string], blockWidth map[prepare.Tag]float64) *facepaint.Block {
 	switch block.Tag {
 	default:
-		var indicatorColor color.Color = color.Transparent
-		if block.Data.S.Float() != frame.InvalidValue.Float() && block.Data.C.Float() != frame.InvalidValue.Float() {
-			if block.Data.S.Float() > block.Data.C.Float() {
-				indicatorColor = color.NRGBA{163, 235, 177, 255}
-			}
-			if block.Data.S.Float() < block.Data.C.Float() {
-				indicatorColor = color.NRGBA{219, 154, 156, 255}
-			}
-		}
-
-		indicator := facepaint.NewEmptyContent(style.NewStyle(style.Parent(style.Style{
-			Position:                style.PositionAbsolute,
-			BackgroundColor:         indicatorColor,
-			MinWidth:                12,
-			Height:                  3,
-			BorderRadiusTopLeft:     1.5,
-			BorderRadiusTopRight:    1.5,
-			BorderRadiusBottomLeft:  1.5,
-			BorderRadiusBottomRight: 1.5,
-			Left:                    1,
-			Bottom:                  4,
-		})))
-
 		return facepaint.NewBlocksContent(vStyle.valueWrapper(blockWidth[block.Tag]).Options(),
 			facepaint.NewBlocksContent(style.NewStyle(),
-				indicator,
+				newComparisonIndicator(block.Data.Session(), block.Data.Career(), 4),
 				facepaint.MustNewTextContent(vStyle.value().Options(), block.Value().String()),
 			),
 		)
@@ -66,6 +43,33 @@ func newVehicleBlockValue(vStyle vehicleCardStyle, block prepare.StatsBlock[sess
 			facepaint.MustNewTextContent(vStyle.value().Options(), block.Value().String()),
 		)
 	}
+}
+
+func newComparisonIndicator(value, comparison frame.Value, bottom float64) *facepaint.Block {
+	var indicatorColor color.Color = color.Transparent
+	valueFloat := value.Float()
+	comparisonFloat := comparison.Float()
+	if valueFloat != frame.InvalidValue.Float() && comparisonFloat != frame.InvalidValue.Float() {
+		switch {
+		case valueFloat > comparisonFloat:
+			indicatorColor = color.NRGBA{163, 235, 177, 255}
+		case valueFloat < comparisonFloat:
+			indicatorColor = color.NRGBA{219, 154, 156, 255}
+		}
+	}
+
+	return facepaint.NewEmptyContent(style.NewStyle(style.Parent(style.Style{
+		Position:                style.PositionAbsolute,
+		BackgroundColor:         indicatorColor,
+		MinWidth:                12,
+		Height:                  3,
+		BorderRadiusTopLeft:     1.5,
+		BorderRadiusTopRight:    1.5,
+		BorderRadiusBottomLeft:  1.5,
+		BorderRadiusBottomRight: 1.5,
+		Left:                    1,
+		Bottom:                  bottom,
+	})))
 }
 
 func newVehicleLegendCard(vStyle vehicleCardStyle, legendPillText *style.Style, data session.VehicleCard, blockWidth map[prepare.Tag]float64) *facepaint.Block {
@@ -84,6 +88,11 @@ func newVehicleLegendCard(vStyle vehicleCardStyle, legendPillText *style.Style, 
 }
 
 func newVehicleWN8Icon(vStyle vehicleCardStyle, data session.VehicleCard) *facepaint.Block {
+	return facepaint.NewBlocksContent(vStyle.titleIconWrapper, newVehicleWN8IconContent(data, vehicleIconSizeWN8))
+}
+
+func newVehicleWN8IconContent(data session.VehicleCard, height float64) *facepaint.Block {
+	logoOptions := common.TinyLogoOptions()
 	for _, block := range data.Blocks {
 		if block.Tag != prepare.TagWN8 {
 			continue
@@ -92,12 +101,11 @@ func newVehicleWN8Icon(vStyle vehicleCardStyle, data session.VehicleCard) *facep
 		if block.Value().Float() <= 0 {
 			ratingColors.Background = common.TextAlt
 		}
-		icon := facepaint.NewBlocksContent(vStyle.titleIconWrapper,
-			facepaint.MustNewImageContent(
-				style.NewStyle(style.SetWidth(vehicleIconSizeWN8), style.SetWidth(vehicleIconSizeWN8)),
-				common.AftermathLogo(ratingColors.Background, common.TinyLogoOptions()),
-			))
-		return icon
+		return facepaint.MustNewImageContent(
+			style.NewStyle(style.SetHeight(height)),
+			common.AftermathLogo(ratingColors.Background, logoOptions),
+		)
 	}
-	return facepaint.NewEmptyContent(style.NewStyle(style.SetWidth(vehicleIconSizeWN8)))
+	width := height * float64(logoOptions.Width()) / float64(logoOptions.Height())
+	return facepaint.NewEmptyContent(style.NewStyle(style.SetWidth(width), style.SetHeight(height)))
 }

@@ -35,6 +35,7 @@ type StatsFrame struct {
 	winRate         ValueFloatPercent `json:"-" bson:"-"`
 	accuracy        ValueFloatPercent `json:"-" bson:"-"`
 	avgDamage       ValueInt          `json:"-" bson:"-"`
+	spotsPerBattle  ValueFloatDecimal `json:"-" bson:"-"`
 	survivalPercent ValueFloatPercent `json:"-" bson:"-"`
 	damageRatio     ValueFloatDecimal `json:"-" bson:"-"`
 	survivalRatio   ValueFloatDecimal `json:"-" bson:"-"`
@@ -78,6 +79,16 @@ func (r *StatsFrame) DamageRatio(_ ...any) Value {
 	return r.damageRatio
 }
 
+func (r *StatsFrame) Spots(_ ...any) Value {
+	if r.Battles == 0 {
+		return InvalidValue
+	}
+	if r.spotsPerBattle == 0 {
+		r.spotsPerBattle = ValueFloatDecimal(r.EnemiesSpotted.Float() / r.Battles.Float())
+	}
+	return r.spotsPerBattle
+}
+
 /*
 Calculate and return survival battles vs total battles ratio
 */
@@ -86,7 +97,7 @@ func (r *StatsFrame) SurvivalRatio(_ ...any) Value {
 		return InvalidValue
 	}
 	if r.survivalRatio == 0 {
-		r.survivalRatio = ValueFloatDecimal(r.DamageDealt.Float() / r.Battles.Float())
+		r.survivalRatio = ValueFloatDecimal(r.BattlesSurvived.Float() / r.Battles.Float())
 	}
 	return r.survivalRatio
 }
@@ -230,6 +241,7 @@ func (r *StatsFrame) Add(other StatsFrame) {
 	r.winRate = 0
 	r.accuracy = 0
 	r.avgDamage = 0
+	r.spotsPerBattle = 0
 	r.damageRatio = 0
 	r.survivalRatio = 0
 	r.survivalPercent = 0
@@ -262,6 +274,7 @@ func (r *StatsFrame) Subtract(other StatsFrame) {
 	r.winRate = 0
 	r.accuracy = 0
 	r.avgDamage = 0
+	r.spotsPerBattle = 0
 	r.damageRatio = 0
 	r.survivalRatio = 0
 	r.survivalPercent = 0
