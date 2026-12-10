@@ -126,6 +126,13 @@ type DiscordDataClient interface {
 	UpdateDiscordAdRun(ctx context.Context, data models.DiscordAdRun) (models.DiscordAdRun, error)
 }
 
+type GatewayLeaseClient interface {
+	ClaimShardLease(ctx context.Context, shardID, shardCount int, owner string, ttl time.Duration) (int64, bool, error)
+	RenewShardLease(ctx context.Context, shardID, shardCount int, owner string, epoch int64, ttl time.Duration) (bool, error)
+	ReleaseShardLeases(ctx context.Context, owner string) error
+	ClaimIdentifySlot(ctx context.Context, spacing time.Duration) (bool, error)
+}
+
 type ModerationClient interface {
 	GetModerationRequest(ctx context.Context, id string) (models.ModerationRequest, error)
 	FindUserModerationRequests(ctx context.Context, userID string, referenceIDs []string, status []models.ModerationStatus, since time.Time) ([]models.ModerationRequest, error)
@@ -149,6 +156,7 @@ type Client interface {
 	TasksClient
 
 	DiscordDataClient
+	GatewayLeaseClient
 
 	ModerationClient
 	Disconnect() error

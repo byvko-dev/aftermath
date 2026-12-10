@@ -194,7 +194,9 @@ func main() {
 
 	sig := <-c
 	log.Info().Msgf("received %s, exiting after cleanup", sig.String())
-	gw.SetStatus(gateway.StatusYellow, "🔄 Updating...", nil)
+	if err := gw.Disconnect(); err != nil {
+		log.Err(err).Msg("failed to release discord gateway shards")
+	}
 	cancel()
 	stopScheduler()
 	log.Info().Msg("finished cleanup tasks")

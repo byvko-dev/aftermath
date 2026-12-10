@@ -191,6 +191,19 @@ func (c *staticTestingDatabase) DeleteExpiredTasks(ctx context.Context, expirati
 	return errors.New("DeleteExpiredTasks not implemented")
 }
 
+func (c *staticTestingDatabase) ClaimShardLease(ctx context.Context, shardID, shardCount int, owner string, ttl time.Duration) (int64, bool, error) {
+	return 0, false, errors.New("ClaimShardLease not implemented")
+}
+func (c *staticTestingDatabase) RenewShardLease(ctx context.Context, shardID, shardCount int, owner string, epoch int64, ttl time.Duration) (bool, error) {
+	return false, errors.New("RenewShardLease not implemented")
+}
+func (c *staticTestingDatabase) ReleaseShardLeases(ctx context.Context, owner string) error {
+	return errors.New("ReleaseShardLeases not implemented")
+}
+func (c *staticTestingDatabase) ClaimIdentifySlot(ctx context.Context, spacing time.Duration) (bool, error) {
+	return false, errors.New("ClaimIdentifySlot not implemented")
+}
+
 func (c *staticTestingDatabase) UpsertCommands(ctx context.Context, commands ...models.ApplicationCommand) error {
 	return errors.New("UpsertCommands not implemented")
 }
