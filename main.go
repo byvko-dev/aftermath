@@ -83,11 +83,13 @@ func main() {
 		return l.Level(level)
 	})
 
-	errorTracker := metrics.NewErrorTracker(metrics.DefaultErrorTrackerConfig())
+	trackerConfig := metrics.DefaultErrorTrackerConfig()
+	trackerConfig.Sources = []string{rest.ObserverSource, wargaming.ObserverSource}
+	errorTracker := metrics.NewErrorTracker(trackerConfig)
 	liveCoreClient, cacheCoreClient := coreClientsFromEnv(db, errorTracker)
 
 	// Metrics instrument
-	instrument, err := metrics.NewInstrument(wargaming.IncompleteVehicleStats)
+	instrument, err := metrics.NewInstrument(wargaming.IncompleteVehicleStats, errorTracker)
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to create a new metrics instrument")
 	}
@@ -170,6 +172,17 @@ func main() {
 			},
 		}, log.NewMiddleware(log.Logger(), "/metrics"))
 		go servePrivate()
+	}
+
+	if constants.ServeMetricsPort != "" {
+		// metrics only, so a scraper does not need access to the private admin endpoints
+		serveMetrics := server.NewServer(constants.ServeMetricsPort, []server.Handler{
+			{
+				Path: "GET /metrics",
+				Func: instrument.Handler(),
+			},
+		})
+		go serveMetrics()
 	}
 
 	// will handle all GET routes with a wildcard
