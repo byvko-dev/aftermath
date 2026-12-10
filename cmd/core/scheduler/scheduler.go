@@ -50,7 +50,7 @@ func RegisterDefaultTasks(s *scheduler, coreClient core.Client) error {
 		cron string
 		fn   func()
 	}{
-		{"0 * * * *", RestartTasksWorker(coreClient)},
+		{"*/5 * * * *", RestartTasksWorker(coreClient)}, // recovers tasks from a crashed replica
 		{"0 15 * * *", CleanupPubSubWorker(coreClient)},
 		{"0 5 * * *", CreateCleanupTaskWorker(coreClient)},
 		// Refresh around the time WG releases game updates.

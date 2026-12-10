@@ -50,7 +50,7 @@ func TestCronTasks(t *testing.T) {
 	// UpdateTasks
 	{
 		task1.Status = models.TaskStatusComplete
-		err := client.UpdateTasks(context.Background(), task1)
+		_, err := client.db.Exec(`UPDATE cron_task SET status = $1 WHERE id = $2`, task1.Status, task1.ID)
 		is.NoErr(err)
 
 		updated, err := client.GetTaskByID(context.Background(), task1.ID)
@@ -66,12 +66,93 @@ func TestCronTasks(t *testing.T) {
 		is.True(len(started) == 1)
 		is.True(started[0].Status == models.TaskStatusInProgress)
 
-		err = client.AbandonTasks(context.Background(), started[0].ID)
+		// the claim spends an attempt in the database, not only in memory
+		claimed, err := client.GetTaskByID(context.Background(), started[0].ID)
+		is.NoErr(err)
+		is.Equal(claimed.TriesLeft, started[0].TriesLeft)
+
+		err = client.AbandonTasks(context.Background(), started[0])
 		is.NoErr(err)
 
 		abandoned, err := client.GetTaskByID(context.Background(), started[0].ID)
 		is.NoErr(err)
 		is.True(abandoned.ID == started[0].ID)
 		is.True(abandoned.Status == models.TaskStatusScheduled)
+		is.Equal(abandoned.TriesLeft, started[0].TriesLeft+1) // abandoning returns the attempt
 	}
+
+	{
+		// A replica skips tasks another replica is claiming instead of claiming them twice
+		err := client.CreateTasks(context.Background(), models.Task{ID: "task-3", Type: models.TaskTypeRecordSnapshots, ReferenceID: "ref-3", ScheduledAfter: time.Now().Add(time.Second * -1), TriesLeft: 1})
+		is.NoErr(err)
+
+		tx, err := client.db.Begin()
+		is.NoErr(err)
+		defer tx.Rollback()
+		var lockedID string
+		err = tx.QueryRow(`SELECT id FROM cron_task WHERE status = 'TASK_SCHEDULED' ORDER BY scheduled_after LIMIT 1 FOR UPDATE`).Scan(&lockedID)
+		is.NoErr(err)
+
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second*2)
+		defer cancel()
+		started, err := client.GetAndStartTasks(ctx, 2)
+		is.NoErr(err)
+		for _, task := range started {
+			is.True(task.ID != lockedID)
+		}
+		is.True(len(started) == 1)
+	}
+}
+
+func TestTaskClaimsAreFenced(t *testing.T) {
+	is := is.New(t)
+	ctx := context.Background()
+
+	client := MustTestClient(t)
+	client.db.Exec(fmt.Sprintf("DELETE FROM %s;", table.CronTask.TableName()))
+	defer client.db.Exec(fmt.Sprintf("DELETE FROM %s;", table.CronTask.TableName()))
+
+	is.NoErr(client.CreateTasks(ctx, models.Task{ID: "fenced", Type: models.TaskTypeRecordSnapshots, ReferenceID: "ref", ScheduledAfter: time.Now().Add(-time.Second), TriesLeft: 2}))
+	first, err := client.GetAndStartTasks(ctx, 1)
+	is.NoErr(err)
+	is.Equal(len(first), 1)
+
+	// the claim goes stale (its replica froze); the sweep requeues it and another replica claims it
+	_, err = client.db.Exec(`UPDATE cron_task SET last_run = $1 WHERE id = 'fenced'`, models.TimeToString(time.Now().Add(-11*time.Minute)))
+	is.NoErr(err)
+	requeued, err := client.RequeueStaleTasks(ctx)
+	is.NoErr(err)
+	is.Equal(requeued, int64(1))
+	second, err := client.GetAndStartTasks(ctx, 1)
+	is.NoErr(err)
+	is.Equal(len(second), 1)
+	is.Equal(second[0].TriesLeft, 0)
+
+	// the frozen replica wakes: its result and its abandon must not touch the newer claim
+	stale := first[0]
+	stale.Status = models.TaskStatusComplete
+	saved, err := client.FinishTask(ctx, stale)
+	is.NoErr(err)
+	is.True(!saved)
+	is.NoErr(client.AbandonTasks(ctx, first[0]))
+	current, err := client.GetTaskByID(ctx, "fenced")
+	is.NoErr(err)
+	is.Equal(current.Status, models.TaskStatusInProgress)
+	is.Equal(current.TriesLeft, 0)
+
+	saved, err = client.FinishTask(ctx, second[0])
+	is.NoErr(err)
+	is.True(saved)
+
+	// a stale claim with no tries left fails instead of running again
+	is.NoErr(client.CreateTasks(ctx, models.Task{ID: "spent", Type: models.TaskTypeRecordSnapshots, ReferenceID: "ref", ScheduledAfter: time.Now().Add(-time.Second), TriesLeft: 1}))
+	_, err = client.GetAndStartTasks(ctx, 1)
+	is.NoErr(err)
+	_, err = client.db.Exec(`UPDATE cron_task SET last_run = $1 WHERE id = 'spent'`, models.TimeToString(time.Now().Add(-11*time.Minute)))
+	is.NoErr(err)
+	_, err = client.RequeueStaleTasks(ctx)
+	is.NoErr(err)
+	spent, err := client.GetTaskByID(ctx, "spent")
+	is.NoErr(err)
+	is.Equal(spent.Status, models.TaskStatusFailed)
 }

@@ -99,18 +99,17 @@ func (q *queue) Start(ctx context.Context) (func(), error) {
 		qCancel()
 		stopScheduler()
 
-		q.activeTasksMx.Lock()
-		defer q.activeTasksMx.Unlock()
-
-		var abandonedIDs []string
-		for id := range q.activeTasks {
-			abandonedIDs = append(abandonedIDs, id)
+		// Tasks still queued were claimed but never started: give them back. Running tasks keep
+		// their claim; if this process exits first, the stale task sweep requeues them.
+		var unstarted []models.Task
+		for len(q.queued) > 0 {
+			unstarted = append(unstarted, <-q.queued)
 		}
 
 		cctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
 
-		err = coreClint.Database().AbandonTasks(cctx, abandonedIDs...)
+		err = coreClint.Database().AbandonTasks(cctx, unstarted...)
 		if err != nil {
 			log.Err(err).Msg("failed to abandon tasks")
 		}
@@ -169,6 +168,9 @@ func (q *queue) startWorkers(ctx context.Context, onComplete func(id string)) {
 					<-q.workerLimiter
 				}()
 
+				if ctx.Err() != nil {
+					return // shutting down: leave the claim to the stale task sweep
+				}
 				// run task handler
 				q.processTask(task)
 				if onComplete != nil {
@@ -206,14 +208,12 @@ func (q *queue) processTask(task models.Task) {
 			uctx, cancel := context.WithTimeout(context.Background(), time.Second*15)
 			defer cancel()
 
-			err = coreClient.Database().UpdateTasks(uctx, task)
-			if err != nil {
-				event.AnErr("updateTasks", err).Str("additional", "failed to update a task")
+			if _, err := coreClient.Database().FinishTask(uctx, task); err != nil {
+				event.AnErr("finishTask", err).Str("additional", "failed to update a task")
 			}
 		}
 	}()
 
-	task.TriesLeft -= 1
 	handler, ok := q.handlers[task.Type]
 	if !ok {
 		task.Status = models.TaskStatusFailed
@@ -226,14 +226,15 @@ func (q *queue) processTask(task models.Task) {
 		uctx, cancel := context.WithTimeout(context.Background(), time.Second*15)
 		defer cancel()
 
-		err := coreClient.Database().UpdateTasks(uctx, task)
-		if err != nil {
+		if _, err := coreClient.Database().FinishTask(uctx, task); err != nil {
 			log.Err(err).Msg("failed to update a task")
 		}
 		return
 	}
 
-	wctx, cancel := context.WithTimeout(context.Background(), q.workerTimeout)
+	// The deadline counts from the claim, so a worker that froze before starting does not run a task
+	// the stale task sweep may have requeued 10 minutes after the claim.
+	wctx, cancel := context.WithDeadline(context.Background(), task.LastRun.Add(q.workerTimeout))
 	defer cancel()
 
 	err = handler.Process(wctx, coreClient, &task)
@@ -256,8 +257,10 @@ func (q *queue) processTask(task models.Task) {
 	uctx, cancel := context.WithTimeout(context.Background(), time.Second*15)
 	defer cancel()
 
-	err = coreClient.Database().UpdateTasks(uctx, task)
+	saved, err := coreClient.Database().FinishTask(uctx, task)
 	if err != nil {
 		log.Err(err).Msg("failed to update a task")
+	} else if !saved {
+		log.Warn().Str("taskId", task.ID).Msg("task was requeued while it ran; dropped this result")
 	}
 }

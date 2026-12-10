@@ -165,18 +165,18 @@ func (c *staticTestingDatabase) CreateTasks(ctx context.Context, tasks ...models
 func (c *staticTestingDatabase) GetTasks(ctx context.Context, ids ...string) ([]models.Task, error) {
 	return nil, errors.New("CreateTasks not implemented")
 }
-func (c *staticTestingDatabase) UpdateTasks(ctx context.Context, tasks ...models.Task) error {
-	return errors.New("UpdateTasks not implemented")
-}
 func (c *staticTestingDatabase) DeleteTasks(ctx context.Context, ids ...string) error {
 	return errors.New("DeleteTasks not implemented")
 }
-func (c *staticTestingDatabase) AbandonTasks(ctx context.Context, ids ...string) error {
+func (c *staticTestingDatabase) FinishTask(ctx context.Context, task models.Task) (bool, error) {
+	return false, errors.New("FinishTask not implemented")
+}
+func (c *staticTestingDatabase) AbandonTasks(ctx context.Context, tasks ...models.Task) error {
 	return errors.New("AbandonTasks not implemented")
 }
 
-func (c *staticTestingDatabase) GetStaleTasks(ctx context.Context, limit int) ([]models.Task, error) {
-	return nil, errors.New("GetStaleTasks not implemented")
+func (c *staticTestingDatabase) RequeueStaleTasks(ctx context.Context) (int64, error) {
+	return 0, errors.New("RequeueStaleTasks not implemented")
 }
 func (c *staticTestingDatabase) GetRecentTasks(ctx context.Context, createdAfter time.Time, status ...models.TaskStatus) ([]models.Task, error) {
 	return nil, errors.New("GetRecentTasks not implemented")
