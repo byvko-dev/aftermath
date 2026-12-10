@@ -14,6 +14,10 @@ import (
 
 func (c *client) DeleteExpiredTasks(ctx context.Context, expiration time.Time) error {
 	_, err := c.exec(ctx, t.CronTask.DELETE().WHERE(t.CronTask.CreatedAt.LT(timeToField(expiration))))
+	if err != nil {
+		return err
+	}
+	_, err = c.db.ExecContext(ctx, `DELETE FROM scheduled_job_run WHERE fire_at < $1`, expiration)
 	return err
 }
 

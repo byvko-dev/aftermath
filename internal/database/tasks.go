@@ -266,3 +266,12 @@ func (c *client) DeleteTasks(ctx context.Context, ids ...string) error {
 		return err
 	})
 }
+
+func (c *client) ClaimScheduledRun(ctx context.Context, job string, fireAt time.Time, owner string) (bool, error) {
+	result, err := c.db.ExecContext(ctx, `INSERT INTO scheduled_job_run (job, fire_at, claimed_by) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, job, fireAt, owner)
+	if err != nil {
+		return false, err
+	}
+	claimed, err := result.RowsAffected()
+	return claimed == 1, err
+}

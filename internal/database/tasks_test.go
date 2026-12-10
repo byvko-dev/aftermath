@@ -156,3 +156,25 @@ func TestTaskClaimsAreFenced(t *testing.T) {
 	is.NoErr(err)
 	is.Equal(spent.Status, models.TaskStatusFailed)
 }
+
+func TestClaimScheduledRun(t *testing.T) {
+	is := is.New(t)
+
+	client := MustTestClient(t)
+	client.db.Exec(`DELETE FROM scheduled_job_run WHERE job = 'test-job'`)
+	defer client.db.Exec(`DELETE FROM scheduled_job_run WHERE job = 'test-job'`)
+
+	fireAt := time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)
+	claimed, err := client.ClaimScheduledRun(context.Background(), "test-job", fireAt, "replica-a")
+	is.NoErr(err)
+	is.True(claimed)
+
+	// the same firing seen from another timezone is still the same firing
+	claimed, err = client.ClaimScheduledRun(context.Background(), "test-job", fireAt.In(time.FixedZone("x", -7*3600)), "replica-b")
+	is.NoErr(err)
+	is.True(!claimed)
+
+	claimed, err = client.ClaimScheduledRun(context.Background(), "test-job", fireAt.Add(24*time.Hour), "replica-b")
+	is.NoErr(err)
+	is.True(claimed)
+}

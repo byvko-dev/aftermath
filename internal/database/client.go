@@ -106,6 +106,8 @@ type TasksClient interface {
 	RequeueStaleTasks(ctx context.Context) (int64, error)
 	GetRecentTasks(ctx context.Context, createdAfter time.Time, status ...models.TaskStatus) ([]models.Task, error)
 	GetAndStartTasks(ctx context.Context, limit int) ([]models.Task, error)
+	// ClaimScheduledRun reports whether this replica is the first to claim the firing of job at fireAt.
+	ClaimScheduledRun(ctx context.Context, job string, fireAt time.Time, owner string) (bool, error)
 
 	DeleteExpiredTasks(ctx context.Context, expiration time.Time) error
 }

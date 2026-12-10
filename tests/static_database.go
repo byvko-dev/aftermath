@@ -184,6 +184,9 @@ func (c *staticTestingDatabase) GetRecentTasks(ctx context.Context, createdAfter
 func (c *staticTestingDatabase) GetAndStartTasks(ctx context.Context, limit int) ([]models.Task, error) {
 	return nil, errors.New("GetAndStartTasks not implemented")
 }
+func (c *staticTestingDatabase) ClaimScheduledRun(ctx context.Context, job string, fireAt time.Time, owner string) (bool, error) {
+	return false, errors.New("ClaimScheduledRun not implemented")
+}
 func (c *staticTestingDatabase) DeleteExpiredTasks(ctx context.Context, expiration time.Time) error {
 	return errors.New("DeleteExpiredTasks not implemented")
 }

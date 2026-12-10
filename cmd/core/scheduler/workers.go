@@ -191,6 +191,17 @@ func UpdateGlossaryWorker(client core.Client) func() {
 	}
 }
 
+// RefreshGlossaryCacheWorker reloads this replica's vehicle search cache from the database.
+func RefreshGlossaryCacheWorker(client core.Client) func() {
+	return func() {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
+		defer cancel()
+		if err := glossary.RefreshVehicleCache(ctx, client.Database()); err != nil {
+			log.Err(err).Msg("failed to refresh glossary cache")
+		}
+	}
+}
+
 func CleanupPubSubWorker(client core.Client) func() {
 	return func() {
 		err := client.PubSub().Cleanup()
