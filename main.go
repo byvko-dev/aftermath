@@ -397,9 +397,7 @@ func startSchedulerFromEnv(ctx context.Context, coreClient core.Client) (func(),
 }
 
 func startQueueFromEnv(ctx context.Context, coreClient core.Client) (func(), error) {
-	q := queue.New(constants.SchedulerConcurrentWorkers, func() (core.Client, error) {
-		return coreClient, nil
-	})
+	q := queue.New(constants.SchedulerConcurrentWorkers, coreClient)
 
 	q.SetHandlers(tasks.DefaultHandlers())
 	return q.Start(ctx)

@@ -2,7 +2,6 @@ package queue
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"runtime/debug"
 	"sync"
@@ -17,33 +16,21 @@ import (
 )
 
 type queue struct {
-	queueLock *sync.Mutex
-	queued    chan models.Task
+	queueLock sync.Mutex
+	workers   sync.WaitGroup
 	handlers  map[models.TaskType]tasks.TaskHandler
 
-	workerLimit   int
 	workerLimiter chan struct{}
 	workerTimeout time.Duration
-
-	activeTasks   map[string]*struct{}
-	activeTasksMx *sync.Mutex
-	newCoreClient func() (core.Client, error)
+	client        core.Client
 }
 
-func New(workerLimit int, newCoreClient func() (core.Client, error)) *queue {
+func New(workerLimit int, client core.Client) *queue {
 	return &queue{
-		newCoreClient: newCoreClient,
+		client:        client,
 		handlers:      make(map[models.TaskType]tasks.TaskHandler, 10),
-
-		workerLimit:   workerLimit,
 		workerTimeout: time.Minute * 5,
 		workerLimiter: make(chan struct{}, workerLimit),
-
-		activeTasksMx: &sync.Mutex{},
-		activeTasks:   make(map[string]*struct{}, workerLimit*2),
-
-		queueLock: &sync.Mutex{},
-		queued:    make(chan models.Task, workerLimit*2),
 	}
 }
 
@@ -60,139 +47,64 @@ func (q *queue) SetHandlers(handlers map[models.TaskType]tasks.TaskHandler) erro
 func (q *queue) Start(ctx context.Context) (func(), error) {
 	qctx, qCancel := context.WithCancel(ctx)
 
-	coreClint, err := q.newCoreClient()
-	if err != nil {
-		qCancel()
-		return nil, err
-	}
-
 	s, err := scheduler.New()
 	if err != nil {
 		qCancel()
 		return nil, err
 	}
-	// on cron, pull and enqueue available tasks
-	s.Add("* * * * *", func() {
-		pctx, cancel := context.WithTimeout(qctx, time.Second*5)
-		defer cancel()
-		err := q.pullAndEnqueueTasks(pctx, coreClint.Database())
-		if err != nil && !errors.Is(err, ErrQueueLocked) {
-			log.Err(err).Msg("failed to pull tasks")
-		}
-	})
+	if _, err := s.Add("* * * * *", func() { q.pull(qctx) }); err != nil {
+		qCancel()
+		return nil, err
+	}
 	stopScheduler, err := s.Start(qctx)
 	if err != nil {
 		qCancel()
 		return nil, err
 	}
 
-	go q.startWorkers(qctx, func(_ string) {
-		if len(q.queued) < q.workerLimit/2 {
-			err := q.pullAndEnqueueTasks(qctx, coreClint.Database())
-			if err != nil && !errors.Is(err, ErrQueueLocked) {
-				log.Err(err).Msg("failed to pull tasks")
-			}
-		}
-	})
-
 	return func() {
 		qCancel()
 		stopScheduler()
-
-		// Tasks still queued were claimed but never started: give them back. Running tasks keep
-		// their claim; if this process exits first, the stale task sweep requeues them.
-		var unstarted []models.Task
-		for len(q.queued) > 0 {
-			unstarted = append(unstarted, <-q.queued)
-		}
-
-		cctx, cancel := context.WithTimeout(context.Background(), time.Second)
-		defer cancel()
-
-		err = coreClint.Database().AbandonTasks(cctx, unstarted...)
-		if err != nil {
-			log.Err(err).Msg("failed to abandon tasks")
-		}
+		q.workers.Wait()
 	}, nil
 }
 
-func (q *queue) Enqueue(task models.Task) {
-	q.queued <- task
-}
-
-func (q *queue) pullAndEnqueueTasks(ctx context.Context, db database.Client) error {
-	if ok := q.queueLock.TryLock(); !ok {
-		return ErrQueueLocked
+// Claim only work we can start immediately. Every claim belongs to a tracked worker,
+// even when shutdown races a database commit.
+func (q *queue) pull(ctx context.Context) {
+	if !q.queueLock.TryLock() {
+		return
 	}
 	defer q.queueLock.Unlock()
-
-	q.activeTasksMx.Lock()
-	currentQueue := len(q.activeTasks)
-	q.activeTasksMx.Unlock()
-
-	if q.workerLimit < currentQueue {
-		log.Debug().Msg("queue is full")
-		return ErrQueueFull
+	available := cap(q.workerLimiter) - len(q.workerLimiter)
+	if ctx.Err() != nil || available == 0 {
+		return
 	}
 
-	log.Debug().Msg("pulling available tasks into queue")
-	tasks, err := db.GetAndStartTasks(ctx, q.workerLimit-currentQueue)
-	if err != nil && !database.IsNotFound(err) {
-		return err
-	}
-
-	log.Debug().Msgf("adding %d tasks into queue", len(tasks))
-	for _, t := range tasks {
-		q.Enqueue(t)
-	}
-	log.Debug().Msgf("added %d tasks into queue", len(tasks))
-
-	return nil
-}
-
-func (q *queue) startWorkers(ctx context.Context, onComplete func(id string)) {
-	for {
-		select {
-		case task := <-q.queued:
-			go func(task models.Task) {
-				// send to limiter channel
-				q.workerLimiter <- struct{}{}
-				q.activeTasksMx.Lock()
-				q.activeTasks[task.ID] = &struct{}{}
-				q.activeTasksMx.Unlock()
-				defer func() {
-					q.activeTasksMx.Lock()
-					delete(q.activeTasks, task.ID)
-					q.activeTasksMx.Unlock()
-					// free limiter channel
-					<-q.workerLimiter
-				}()
-
-				if ctx.Err() != nil {
-					return // shutting down: leave the claim to the stale task sweep
-				}
-				// run task handler
-				q.processTask(task)
-				if onComplete != nil {
-					onComplete(task.ID)
-				}
-			}(task)
-
-		case <-ctx.Done():
-			return
+	pctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	claimed, err := q.client.Database().GetAndStartTasks(pctx, available)
+	if err != nil {
+		if !database.IsNotFound(err) {
+			log.Err(err).Msg("failed to pull tasks")
 		}
+		return
+	}
+	for _, task := range claimed {
+		q.workerLimiter <- struct{}{}
+		q.workers.Go(func() {
+			q.processTask(ctx, task)
+			<-q.workerLimiter
+			q.pull(ctx)
+		})
 	}
 }
 
-func (q *queue) processTask(task models.Task) {
+func (q *queue) processTask(ctx context.Context, task models.Task) {
 	log.Debug().Str("taskId", task.ID).Msg("worker started processing a task")
 	defer log.Debug().Str("taskId", task.ID).Msg("worker finished processing a task")
 
-	coreClient, err := q.newCoreClient()
-	if err != nil {
-		log.Err(err).Msg("failed to create a new core client for a task worker")
-		return
-	}
+	coreClient := q.client
 
 	defer func() {
 		if r := recover(); r != nil {
@@ -234,10 +146,22 @@ func (q *queue) processTask(task models.Task) {
 
 	// The deadline counts from the claim, so a worker that froze before starting does not run a task
 	// the stale task sweep may have requeued 10 minutes after the claim.
-	wctx, cancel := context.WithDeadline(context.Background(), task.LastRun.Add(q.workerTimeout))
+	wctx, cancel := context.WithDeadline(ctx, task.LastRun.Add(q.workerTimeout))
 	defer cancel()
 
-	err = handler.Process(wctx, coreClient, &task)
+	err := ctx.Err()
+	if err == nil {
+		err = handler.Process(wctx, coreClient, &task)
+	}
+	// Never release a running handler's claim. A successful handler still commits normally.
+	if err != nil && wctx.Err() == context.Canceled {
+		uctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		if err := coreClient.Database().AbandonTasks(uctx, task); err != nil {
+			log.Err(err).Msg("failed to return interrupted task")
+		}
+		return
+	}
 	task.Status = models.TaskStatusComplete
 	l := models.TaskLog{
 		Timestamp: time.Now(),
