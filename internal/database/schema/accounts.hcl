@@ -40,20 +40,8 @@ table "account" {
   primary_key {
     columns = [column.id]
   }
-  index "account_id_idx" {
-    columns = [column.id]
-  }
-  index "account_id_last_battle_time_idx" {
-    columns = [column.id, column.last_battle_time]
-  }
   index "account_realm_idx" {
     columns = [column.realm]
-  }
-  index "account_realm_last_battle_time_idx" {
-    columns = [column.realm, column.last_battle_time]
-  }
-  index "account_clan_id_idx" {
-    columns = [column.clan_id]
   }
 }
 
@@ -156,20 +144,11 @@ table "account_snapshot" {
     on_update   = NO_ACTION
     on_delete   = CASCADE
   }
-  index "account_snapshot_id_idx" {
-    columns = [column.id]
-  }
-  index "account_snapshot_type_idx" {
-    columns = [column.type]
-  }
   index "account_snapshot_created_at_idx" {
     columns = [column.created_at]
   }
   index "account_snapshot_type_account_id_created_at_idx" {
     columns = [column.type, column.account_id, column.created_at]
-  }
-  index "account_snapshot_account_id_type_reference_id_created_at_idx" {
-    columns = [column.account_id, column.type, column.reference_id, column.created_at]
   }
   index "account_snapshot_type_account_id_reference_id_created_at_idx" {
     columns = [column.type, column.account_id, column.reference_id, column.created_at]
@@ -294,29 +273,14 @@ table "vehicle_snapshot" {
     on_update   = NO_ACTION
     on_delete   = CASCADE
   }
-  index "vehicle_snapshot_id_idx" {
-    columns = [column.id]
-  }
-  index "vehicle_snapshot_type_idx" {
-    columns = [column.type]
-  }
   index "vehicle_snapshot_created_at_idx" {
     columns = [column.created_at]
-  }
-  index "vehicle_snapshot_type_account_id_created_at_idx" {
-    columns = [column.type, column.account_id, column.created_at]
-  }
-  index "vehicle_snapshot_vehicle_id_type_reference_id_created_at_idx" {
-      columns = [column.vehicle_id, column.type, column.reference_id, column.created_at]
   }
   index "vehicle_snapshot_type_account_id_vehicle_id_created_at_idx" {
     columns = [column.type, column.account_id, column.vehicle_id, column.created_at]
   }
   index "vehicle_snapshot_type_account_id_vehicle_id_reference_id_created_at_idx" {
     columns = [column.type, column.account_id, column.vehicle_id, column.reference_id, column.created_at]
-  }
-  index "vehicle_snapshot_vehicle_id_reference_id_created_at_idx" {
-    columns = [column.vehicle_id, column.reference_id, column.created_at]
   }
 }
 
