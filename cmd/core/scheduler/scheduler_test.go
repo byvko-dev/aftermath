@@ -17,8 +17,8 @@ func TestDefaultSchedulesUseUTC(t *testing.T) {
 	if err := RegisterDefaultTasks(s, nil); err != nil {
 		t.Fatal(err)
 	}
-	if len(s.jobs) != 4 {
-		t.Fatalf("registered %d jobs, want 4", len(s.jobs))
+	if len(s.jobs) != 3 {
+		t.Fatalf("registered %d jobs, want 3", len(s.jobs))
 	}
 	// Replace workers before starting: checking scheduling must not contact services.
 	for _, job := range s.jobs {

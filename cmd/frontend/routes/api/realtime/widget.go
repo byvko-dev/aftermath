@@ -5,13 +5,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/cufee/aftermath/internal/json"
-
 	"github.com/cufee/aftermath/cmd/frontend/handler"
 	"github.com/cufee/aftermath/internal/database/models"
-	"github.com/cufee/aftermath/internal/realtime"
 	"github.com/gorilla/websocket"
-	"github.com/pkg/errors"
 )
 
 var widgetWsMaxMessageSize int64 = 512
@@ -32,17 +28,9 @@ var WidgetSettings handler.WebSocket = func(ctx *handler.Context) (*websocket.Up
 	}
 
 	topicID := fmt.Sprintf("widget-settings-%s", settings.ID)
-	err = ctx.PubSub().NewTopic(topicID)
-	if err != nil && !errors.Is(err, realtime.ErrTopicRegistered) {
-		ctx.SetStatus(http.StatusInternalServerError)
-		return nil, nil, ctx.String("failed to register a pubsub topic")
-	}
 
 	return defaultUpgrader, func(conn *websocket.Conn) error {
-		listenCh, closeListener, err := ctx.PubSub().Listen(topicID)
-		if err != nil {
-			return conn.Close()
-		}
+		listenCh, closeListener := ctx.PubSub().Listen(topicID)
 		// Check for saves between rendering the page and subscribing to notifications.
 		latest, err := ctx.Database().GetWidgetSettings(ctx.Context, settings.ID)
 		if err != nil {
@@ -95,26 +83,14 @@ var WidgetSettings handler.WebSocket = func(ctx *handler.Context) (*websocket.Up
 						return
 					}
 
-				case data, ok := <-listenCh:
+				case _, ok := <-listenCh:
 					if !ok {
 						conn.WriteMessage(websocket.CloseMessage, []byte{})
 						return
 					}
 
-					command, ok := data.Data.(string)
-					if !ok {
-						continue
-					}
-
 					conn.SetWriteDeadline(time.Now().Add(time.Second * 5))
-					w, err := conn.NextWriter(websocket.TextMessage)
-					if err != nil {
-						return
-					}
-
-					payload, _ := json.Marshal(map[string]any{"command": command})
-					w.Write(payload)
-					if err := w.Close(); err != nil {
+					if err := conn.WriteJSON(map[string]string{"command": "reload"}); err != nil {
 						return
 					}
 				}

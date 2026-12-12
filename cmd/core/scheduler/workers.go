@@ -166,12 +166,3 @@ func UpdateGlossaryWorker(client core.Client) func() {
 		log.Info().Msg("glossary cache updated")
 	}
 }
-
-func CleanupPubSubWorker(client core.Client) func() {
-	return func() {
-		err := client.PubSub().Cleanup()
-		if err != nil {
-			log.Err(err).Msg("failed to cleanup pubsub")
-		}
-	}
-}

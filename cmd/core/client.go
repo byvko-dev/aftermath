@@ -19,7 +19,7 @@ type Client interface {
 
 	Wargaming() wargaming.Client
 	Database() database.Client
-	PubSub() realtime.Client
+	PubSub() *realtime.Client
 	Fetch() fetch.Client
 }
 
@@ -27,7 +27,7 @@ type client struct {
 	background sync.WaitGroup
 	fetch      fetch.Client
 	wargaming  wargaming.Client
-	pubsub     realtime.Client
+	pubsub     *realtime.Client
 	db         database.Client
 }
 
@@ -44,7 +44,7 @@ func (c *client) Database() database.Client {
 	return c.db
 }
 
-func (c *client) PubSub() realtime.Client {
+func (c *client) PubSub() *realtime.Client {
 	return c.pubsub
 }
 
@@ -56,6 +56,6 @@ func (c *client) Stats(locale language.Tag) stats.Client {
 	return stats.NewClient(c.fetch, c.db, c.wargaming, locale)
 }
 
-func NewClient(fetch fetch.Client, wargaming wargaming.Client, database database.Client, pubsub realtime.Client) *client {
+func NewClient(fetch fetch.Client, wargaming wargaming.Client, database database.Client, pubsub *realtime.Client) *client {
 	return &client{fetch: fetch, db: database, wargaming: wargaming, pubsub: pubsub}
 }

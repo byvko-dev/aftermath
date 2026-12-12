@@ -1,13 +1,35 @@
 package realtime
 
 import (
-	"strings"
+	"sync"
 	"time"
 
 	"github.com/lib/pq"
 )
 
-func (c *PubSubClient) ListenForWidgetReloads(dsn string) (func() error, error) {
+type Client struct {
+	mu        sync.Mutex
+	listeners map[chan struct{}]string
+}
+
+func NewClient() *Client {
+	return &Client{listeners: make(map[chan struct{}]string)}
+}
+
+func (c *Client) Listen(topic string) (<-chan struct{}, func()) {
+	ch := make(chan struct{}, 1)
+	c.mu.Lock()
+	c.listeners[ch] = topic
+	c.mu.Unlock()
+	return ch, sync.OnceFunc(func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		delete(c.listeners, ch)
+		close(ch)
+	})
+}
+
+func (c *Client) ListenForWidgetReloads(dsn string) (func() error, error) {
 	l := pq.NewListener(dsn, time.Second, 10*time.Second, nil)
 	if err := l.Listen("widget_reload"); err != nil {
 		l.Close()
@@ -21,19 +43,17 @@ func (c *PubSubClient) ListenForWidgetReloads(dsn string) (func() error, error) 
 	return l.Close, nil
 }
 
-func (c *PubSubClient) reload(n *pq.Notification) {
-	c.listenersMx.Lock()
-	defer c.listenersMx.Unlock()
+func (c *Client) reload(n *pq.Notification) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	// pq sends nil on reconnect. Refresh all local widgets to catch missed saves.
-	for topic, listeners := range c.listeners {
-		if n != nil && n.Extra != topic || !strings.HasPrefix(topic, "widget-settings-") {
+	for ch, topic := range c.listeners {
+		if n != nil && n.Extra != topic {
 			continue
 		}
-		for _, listener := range listeners {
-			select {
-			case listener.ch <- Message{Topic: topic, Data: "reload"}:
-			default: // A pending reload already reads the latest settings.
-			}
+		select {
+		case ch <- struct{}{}:
+		default: // A pending reload already reads the latest settings.
 		}
 	}
 }

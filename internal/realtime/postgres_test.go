@@ -9,8 +9,31 @@ import (
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/tests/env"
+	"github.com/lib/pq"
 	"github.com/matryer/is"
 )
+
+func TestWidgetSubscriptions(t *testing.T) {
+	c := NewClient()
+	first, cancel := c.Listen("a")
+	second, closeSecond := c.Listen("a")
+	defer closeSecond()
+	other, closeOther := c.Listen("b")
+	defer closeOther()
+	for range 2 {
+		c.reload(&pq.Notification{Extra: "a"})
+	}
+	if len(first) != 1 || len(second) != 1 || len(other) != 0 {
+		t.Fatal("expected one pending reload per subscriber of a")
+	}
+	<-first
+	cancel()
+	cancel()
+	c.reload(nil)
+	if _, ok := <-first; ok || len(other) != 1 {
+		t.Fatal("reconnect must notify only active subscribers")
+	}
+}
 
 func TestWidgetReloadAcrossReplicas(t *testing.T) {
 	env.LoadTestEnv(t)
@@ -31,14 +54,12 @@ func TestWidgetReloadAcrossReplicas(t *testing.T) {
 	is.NoErr(err)
 	defer closeB()
 	topic := "widget-settings-" + name
-	is.NoErr(b.NewTopic(topic))
-	ch, cancel, err := b.Listen(topic)
-	is.NoErr(err)
+	ch, cancel := b.Listen(topic)
 	defer cancel()
 	check := func() {
 		select {
-		case m := <-ch:
-			is.True(m.Topic == topic && m.Data == "reload")
+		case _, ok := <-ch:
+			is.True(ok)
 		case <-time.After(5 * time.Second):
 			t.Fatal("missed widget reload")
 		}

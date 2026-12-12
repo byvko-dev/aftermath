@@ -404,7 +404,7 @@ func startQueueFromEnv(ctx context.Context, coreClient core.Client) (func(), err
 	return q.Start(ctx)
 }
 
-func coreClientsFromEnv(db database.Client, pubsub realtime.Client, observer metrics.ErrorObserver) (core.Client, core.Client) {
+func coreClientsFromEnv(db database.Client, pubsub *realtime.Client, observer metrics.ErrorObserver) (core.Client, core.Client) {
 	bsClient, err := blitzstars.NewClient(constants.BlitzStarsApiURL, time.Second*10)
 	if err != nil {
 		log.Fatal().Msgf("failed to init a blitzstars client %s", err)

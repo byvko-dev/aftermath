@@ -48,7 +48,6 @@ func RegisterDefaultTasks(s *scheduler, coreClient core.Client) error {
 		fn   func()
 	}{
 		{"*/5 * * * *", RestartTasksWorker(coreClient)},
-		{"0 15 * * *", CleanupPubSubWorker(coreClient)},
 		// Refresh around the time WG releases game updates.
 		{"10 10,12 * * *", UpdateGlossaryWorker(coreClient)},
 		{"7 0 * * *", UpdateAveragesWorker(coreClient)},
