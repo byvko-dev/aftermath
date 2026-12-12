@@ -179,6 +179,7 @@ func main() {
 	}
 
 	var handlers []server.Handler
+	handlers = append(handlers, server.Probes(globalCtx, db.Unsafe().PingContext)...)
 	handlers = append(handlers, frontendHandlers...)
 	handlers = append(handlers, redirectHandlersFromEnv()...)
 
@@ -186,7 +187,7 @@ func main() {
 	handlers = append(handlers, discordInternalHandlersFromEnv(liveCoreClient, instrument, restObserver)...) // POST /discord/internal/callback
 
 	port := os.Getenv("PORT")
-	servePublic := server.NewServer(port, handlers, log.NewMiddleware(log.Logger(), "/discord/public/callback"))
+	servePublic := server.NewServer(port, handlers, log.NewMiddleware(log.Logger(), "/discord/public/callback", "/livez", "/readyz"))
 	go servePublic()
 
 	c := make(chan os.Signal, 1)
@@ -194,10 +195,10 @@ func main() {
 
 	sig := <-c
 	log.Info().Msgf("received %s, exiting after cleanup", sig.String())
+	cancel()
 	if err := gw.Disconnect(); err != nil {
 		log.Err(err).Msg("failed to release discord gateway shards")
 	}
-	cancel()
 	stopScheduler()
 	log.Info().Msg("finished cleanup tasks")
 }
