@@ -2,7 +2,8 @@ package database
 
 import (
 	"context"
-
+	"maps"
+	"slices"
 	"time"
 
 	m "github.com/cufee/aftermath/internal/database/gen/public/model"
@@ -19,8 +20,8 @@ func (c *client) UpsertVehicleAverages(ctx context.Context, averages map[string]
 	}
 
 	return c.withTx(ctx, func(tx *transaction) error {
-		for id, data := range averages {
-			encoded, err := json.Marshal(data)
+		for _, id := range slices.Sorted(maps.Keys(averages)) {
+			encoded, err := json.Marshal(averages[id])
 			if err != nil {
 				return err
 			}

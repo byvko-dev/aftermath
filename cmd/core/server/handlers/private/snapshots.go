@@ -23,7 +23,7 @@ func SaveRealmSnapshots(client core.Client) http.HandlerFunc {
 			return
 		}
 
-		err := tasks.CreateRecordSnapshotsTasks(client, realm)
+		err := tasks.CreateRecordSnapshotsTasks(client.Database(), realm, false)
 		if err != nil {
 			http.Error(w, "failed to create tasks: "+err.Error(), http.StatusBadRequest)
 			return

@@ -51,7 +51,7 @@ func init() {
 	}
 }
 
-func CreateCleanupTasks(client core.Client) error {
+func CreateCleanupTasks(db database.TasksClient) error {
 	now := time.Now()
 
 	task := models.Task{
@@ -81,5 +81,5 @@ func CreateCleanupTasks(client core.Client) error {
 			Data:           map[string]string{"expiration_snapshots": end.Format(time.RFC3339)},
 		})
 	}
-	return client.Database().CreateTasks(ctx, tasks...)
+	return database.CreateDailyTasks(ctx, db, tasks...)
 }

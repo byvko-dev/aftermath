@@ -11,6 +11,25 @@ import (
 	"github.com/matryer/is"
 )
 
+func TestDailyTasksRetryWholeFiring(t *testing.T) {
+	client := MustTestClient(t)
+	defer client.db.Exec(`DELETE FROM cron_task WHERE reference_id = 'test_daily'`)
+	day := time.Date(2026, 12, 10, 1, 0, 0, 0, time.UTC)
+	for _, when := range []time.Time{day, day.In(time.FixedZone("west", -7*3600)), day.Add(24*time.Hour)} {
+		batch := make([]models.Task, 101)
+		for i := range batch {
+			batch[i] = models.Task{Type: models.TaskTypeRecordSnapshots, ReferenceID: "test_daily", ScheduledAfter: when, TriesLeft: 1}
+		}
+		if err := CreateDailyTasks(t.Context(), client, batch...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var count int
+	if err := client.db.QueryRow(`SELECT count(*) FROM cron_task WHERE reference_id = 'test_daily'`).Scan(&count); err != nil || count != 202 {
+		t.Fatalf("got %d tasks, want two daily batches of 101: %v", count, err)
+	}
+}
+
 func TestCronTasks(t *testing.T) {
 	is := is.New(t)
 
@@ -165,26 +184,4 @@ func TestTaskClaimsAreFenced(t *testing.T) {
 	spent, err := client.GetTaskByID(ctx, "spent")
 	is.NoErr(err)
 	is.Equal(spent.Status, models.TaskStatusFailed)
-}
-
-func TestClaimScheduledRun(t *testing.T) {
-	is := is.New(t)
-
-	client := MustTestClient(t)
-	client.db.Exec(`DELETE FROM scheduled_job_run WHERE job = 'test-job'`)
-	defer client.db.Exec(`DELETE FROM scheduled_job_run WHERE job = 'test-job'`)
-
-	fireAt := time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)
-	claimed, err := client.ClaimScheduledRun(context.Background(), "test-job", fireAt, "replica-a")
-	is.NoErr(err)
-	is.True(claimed)
-
-	// the same firing seen from another timezone is still the same firing
-	claimed, err = client.ClaimScheduledRun(context.Background(), "test-job", fireAt.In(time.FixedZone("x", -7*3600)), "replica-b")
-	is.NoErr(err)
-	is.True(!claimed)
-
-	claimed, err = client.ClaimScheduledRun(context.Background(), "test-job", fireAt.Add(24*time.Hour), "replica-b")
-	is.NoErr(err)
-	is.True(claimed)
 }
