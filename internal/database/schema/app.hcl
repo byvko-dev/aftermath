@@ -150,3 +150,26 @@ table "manual_migration" {
     columns = [column.key]
   }
 }
+table "scheduled_job_run" {
+  schema = schema.main
+  column "job" {
+    null = false
+    type = text
+  }
+  column "fire_at" {
+    null = false
+    type = timestamptz
+  }
+  column "claimed_by" {
+    null = false
+    type = text
+  }
+  column "claimed_at" {
+    null    = false
+    type    = timestamptz
+    default = sql("now()")
+  }
+  primary_key {
+    columns = [column.job, column.fire_at]
+  }
+}

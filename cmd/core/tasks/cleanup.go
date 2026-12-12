@@ -2,16 +2,13 @@ package tasks
 
 import (
 	"context"
-	"strconv"
 	"time"
 
 	"github.com/pkg/errors"
 
 	"github.com/cufee/aftermath/cmd/core"
-	"github.com/cufee/aftermath/internal/constants"
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
-	"github.com/cufee/aftermath/internal/log"
 )
 
 func init() {
@@ -42,24 +39,12 @@ func init() {
 	}
 	defaultHandlers[models.TaskTypeSnapshotCleanup] = TaskHandler{
 		Process: func(ctx context.Context, client core.Client, task *models.Task) error {
-			from, err := time.Parse(time.RFC3339, task.Data["from"])
+			expiration, err := time.Parse(time.RFC3339, task.Data["expiration_snapshots"])
 			if err != nil {
-				return err
+				return errors.Wrap(err, "failed to parse expiration_snapshots to time")
 			}
-			expiration, err := time.Parse(time.RFC3339, task.Data["expiration"])
-			if err != nil {
-				return err
-			}
-			deleteExpired := constants.SnapshotCleanupDelete && task.Data["delete"] == "true"
-			if from.IsZero() && !constants.SnapshotCleanupBacklog {
-				return nil
-			}
-			count, err := client.Database().CleanupSnapshots(ctx, task.Targets, from, expiration, deleteExpired)
-			if err != nil {
-				return err
-			}
-			log.Info().Str("taskId", task.ID).Bool("dryRun", !deleteExpired).Int64("rows", count).Msg("snapshot cleanup finished")
-			return nil
+			_, err = client.Database().DeleteExpiredSnapshots(ctx, expiration.Add(-time.Hour), expiration)
+			return err
 		},
 	}
 }
@@ -78,35 +63,20 @@ func CreateCleanupTasks(client core.Client) error {
 		},
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
 	defer cancel()
-	if err := client.Database().CreateTasks(ctx, task); err != nil {
-		return err
-	}
 
-	expiration := now.UTC().AddDate(-1, 0, 0)
-	from := expiration.AddDate(0, 0, -3) // overlap two missed runs
-	if constants.SnapshotCleanupBacklog {
-		from = time.Time{}
-	}
-	accounts, err := client.Database().GetSnapshotCleanupAccountIDs(ctx, from, expiration)
-	if err != nil || len(accounts) == 0 {
-		return err
-	}
-	tasks := splitTaskByTargets(models.Task{
-		Type:        models.TaskTypeSnapshotCleanup,
-		ReferenceID: "snapshot_cleanup",
-		TriesLeft:   3,
-		Targets:     accounts,
-		Data: map[string]string{
-			"from":       from.Format(time.RFC3339),
-			"expiration": expiration.Format(time.RFC3339),
-			"delete":     strconv.FormatBool(constants.SnapshotCleanupDelete),
-		},
-	}, 50)
-	start := time.Now()
-	for i := range tasks {
-		tasks[i].ScheduledAfter = start.Add(time.Duration(i) * time.Second)
+	// Retry each hour independently. Overlap two days in case a daily firing was missed.
+	tasks := []models.Task{task}
+	cutoff := now.UTC().AddDate(-1, 0, 0).Truncate(time.Hour)
+	for end := cutoff; end.After(cutoff.AddDate(0, 0, -3)); end = end.Add(-time.Hour) {
+		tasks = append(tasks, models.Task{
+			Type:           models.TaskTypeSnapshotCleanup,
+			ReferenceID:    "snapshot_cleanup",
+			ScheduledAfter: now,
+			TriesLeft:      3,
+			Data:           map[string]string{"expiration_snapshots": end.Format(time.RFC3339)},
+		})
 	}
 	return client.Database().CreateTasks(ctx, tasks...)
 }

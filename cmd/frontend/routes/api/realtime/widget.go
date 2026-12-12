@@ -8,6 +8,7 @@ import (
 	"github.com/cufee/aftermath/internal/json"
 
 	"github.com/cufee/aftermath/cmd/frontend/handler"
+	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/realtime"
 	"github.com/gorilla/websocket"
 	"github.com/pkg/errors"
@@ -37,16 +38,21 @@ var WidgetSettings handler.WebSocket = func(ctx *handler.Context) (*websocket.Up
 		return nil, nil, ctx.String("failed to register a pubsub topic")
 	}
 
-	listenCh, closeListener, err := ctx.PubSub().Listen(topicID)
-	if err != nil {
-		ctx.SetStatus(http.StatusInternalServerError)
-		return nil, nil, ctx.String("failed to register a pubsub listener")
-	}
-
 	return defaultUpgrader, func(conn *websocket.Conn) error {
-		data := map[string]any{"widgetId": settings.ID}
+		listenCh, closeListener, err := ctx.PubSub().Listen(topicID)
+		if err != nil {
+			return conn.Close()
+		}
+		// Check for saves between rendering the page and subscribing to notifications.
+		latest, err := ctx.Database().GetWidgetSettings(ctx.Context, settings.ID)
+		if err != nil {
+			closeListener()
+			return conn.Close()
+		}
+		data := map[string]any{"widgetId": settings.ID, "version": models.TimeToString(latest.UpdatedAt)}
 		err = conn.WriteJSON(data)
 		if err != nil {
+			closeListener()
 			defer conn.Close()
 			return conn.WriteMessage(websocket.TextMessage, []byte("failed to write message: "+err.Error()))
 		}
@@ -62,12 +68,7 @@ var WidgetSettings handler.WebSocket = func(ctx *handler.Context) (*websocket.Up
 
 			for {
 				var data map[string]any
-				err := conn.ReadJSON(&data)
-				if err != nil {
-					if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
-						return
-					}
-					_ = conn.WriteMessage(websocket.TextMessage, []byte("invalid message: "+err.Error()))
+				if err := conn.ReadJSON(&data); err != nil {
 					return
 				}
 

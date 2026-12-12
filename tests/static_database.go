@@ -140,8 +140,8 @@ func (c *staticTestingDatabase) UpdateUserSubscription(ctx context.Context, id s
 func (c *staticTestingDatabase) GetAccountSnapshots(ctx context.Context, accountIDs []string, kind models.SnapshotType, options ...database.Query) ([]models.AccountSnapshot, error) {
 	return nil, errors.New("GetAccountSnapshots not implemented")
 }
-func (c *staticTestingDatabase) CreateAccountSnapshots(ctx context.Context, snapshots ...*models.AccountSnapshot) error {
-	return errors.New("CreateAccountSnapshots not implemented")
+func (c *staticTestingDatabase) CreateSnapshot(ctx context.Context, account *models.AccountSnapshot, vehicles ...*models.VehicleSnapshot) error {
+	return errors.New("CreateSnapshot not implemented")
 }
 func (c *staticTestingDatabase) GetAccountLastBattleTimes(ctx context.Context, accountIDs []string, kind models.SnapshotType, options ...database.Query) (map[string]time.Time, error) {
 	return nil, errors.New("GetAccountLastBattleTimes not implemented")
@@ -152,14 +152,8 @@ func (c *staticTestingDatabase) GetVehiclesLastBattleTimes(ctx context.Context, 
 func (c *staticTestingDatabase) GetVehicleSnapshots(ctx context.Context, accountID string, vehicleIDs []string, kind models.SnapshotType, options ...database.Query) ([]models.VehicleSnapshot, error) {
 	return nil, errors.New("GetVehicleSnapshots not implemented")
 }
-func (c *staticTestingDatabase) CreateVehicleSnapshots(ctx context.Context, snapshots ...*models.VehicleSnapshot) error {
-	return errors.New("CreateVehicleSnapshots not implemented")
-}
-func (c *staticTestingDatabase) GetSnapshotCleanupAccountIDs(ctx context.Context, from, expiration time.Time) ([]string, error) {
-	return nil, errors.New("GetSnapshotCleanupAccountIDs not implemented")
-}
-func (c *staticTestingDatabase) CleanupSnapshots(ctx context.Context, accountIDs []string, from, expiration time.Time, deleteExpired bool) (int64, error) {
-	return 0, errors.New("CleanupSnapshots not implemented")
+func (c *staticTestingDatabase) DeleteExpiredSnapshots(ctx context.Context, from, expiration time.Time) (int, error) {
+	return 0, errors.New("DeleteExpiredSnapshots not implemented")
 }
 
 func (c *staticTestingDatabase) CreateTasks(ctx context.Context, tasks ...models.Task) error {
@@ -168,18 +162,15 @@ func (c *staticTestingDatabase) CreateTasks(ctx context.Context, tasks ...models
 func (c *staticTestingDatabase) GetTasks(ctx context.Context, ids ...string) ([]models.Task, error) {
 	return nil, errors.New("CreateTasks not implemented")
 }
-func (c *staticTestingDatabase) UpdateTasks(ctx context.Context, tasks ...models.Task) error {
-	return errors.New("UpdateTasks not implemented")
-}
 func (c *staticTestingDatabase) DeleteTasks(ctx context.Context, ids ...string) error {
 	return errors.New("DeleteTasks not implemented")
 }
-func (c *staticTestingDatabase) AbandonTasks(ctx context.Context, ids ...string) error {
-	return errors.New("AbandonTasks not implemented")
+func (c *staticTestingDatabase) FinishTask(ctx context.Context, task models.Task) (bool, error) {
+	return false, errors.New("FinishTask not implemented")
 }
 
-func (c *staticTestingDatabase) GetStaleTasks(ctx context.Context, limit int) ([]models.Task, error) {
-	return nil, errors.New("GetStaleTasks not implemented")
+func (c *staticTestingDatabase) RequeueStaleTasks(ctx context.Context) (int64, error) {
+	return 0, errors.New("RequeueStaleTasks not implemented")
 }
 func (c *staticTestingDatabase) GetRecentTasks(ctx context.Context, createdAfter time.Time, status ...models.TaskStatus) ([]models.Task, error) {
 	return nil, errors.New("GetRecentTasks not implemented")
@@ -187,8 +178,28 @@ func (c *staticTestingDatabase) GetRecentTasks(ctx context.Context, createdAfter
 func (c *staticTestingDatabase) GetAndStartTasks(ctx context.Context, limit int) ([]models.Task, error) {
 	return nil, errors.New("GetAndStartTasks not implemented")
 }
+func (c *staticTestingDatabase) ClaimScheduledRun(ctx context.Context, job string, fireAt time.Time, owner string) (bool, error) {
+	return false, errors.New("ClaimScheduledRun not implemented")
+}
 func (c *staticTestingDatabase) DeleteExpiredTasks(ctx context.Context, expiration time.Time) error {
 	return errors.New("DeleteExpiredTasks not implemented")
+}
+
+func (c *staticTestingDatabase) ClaimShardLease(ctx context.Context, shardID, shardCount int, owner string, ttl time.Duration) (int64, bool, error) {
+	return 0, false, errors.New("ClaimShardLease not implemented")
+}
+func (c *staticTestingDatabase) RenewShardLease(ctx context.Context, shardID, shardCount int, owner string, epoch int64, ttl time.Duration) (bool, error) {
+	return false, errors.New("RenewShardLease not implemented")
+}
+func (c *staticTestingDatabase) ReleaseShardLeases(ctx context.Context, owner string) error {
+	return errors.New("ReleaseShardLeases not implemented")
+}
+func (c *staticTestingDatabase) ClaimIdentifySlot(ctx context.Context, spacing time.Duration) (bool, error) {
+	return false, errors.New("ClaimIdentifySlot not implemented")
+}
+
+func (c *staticTestingDatabase) SyncCommands(ctx context.Context, appID string, version int, sync func(check func() error) error) error {
+	return errors.New("SyncCommands not implemented")
 }
 
 func (c *staticTestingDatabase) UpsertCommands(ctx context.Context, commands ...models.ApplicationCommand) error {

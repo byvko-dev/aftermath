@@ -66,17 +66,10 @@ func TestSnapshotCleanup(t *testing.T) {
 
 		err := client.CreateVehicleSnapshots(ctx, &expired, &baseline, &notExpired)
 		is.NoErr(err)
-		from := cutoff.AddDate(0, 0, -3)
-		ids, err := client.GetSnapshotCleanupAccountIDs(ctx, from, cutoff)
-		is.NoErr(err)
-		is.Equal(ids, []string{accountID})
-		for _, step := range []struct {
-			deleteExpired bool
-			count         int64
-		}{{false, 1}, {true, 1}, {true, 0}} {
-			count, err := client.CleanupSnapshots(ctx, ids, from, cutoff, step.deleteExpired)
+		for _, expected := range []int{1, 0} {
+			count, err := client.DeleteExpiredSnapshots(ctx, baseline.CreatedAt, cutoff)
 			is.NoErr(err)
-			is.Equal(count, step.count)
+			is.Equal(count, expected)
 		}
 		session, err := client.GetVehicleSnapshots(ctx, accountID, nil, models.SnapshotTypeDaily, WithCreatedBefore(cutoff.Add(-time.Second)))
 		is.NoErr(err)
@@ -115,7 +108,7 @@ func TestSnapshotCleanup(t *testing.T) {
 
 		err := client.CreateVehicleSnapshots(context.Background(), &expired)
 		is.NoErr(err)
-		_, err = client.CleanupSnapshots(context.Background(), []string{accountID}, time.Time{}, expiredTime.Add(time.Hour), true)
+		_, err = client.DeleteExpiredSnapshots(context.Background(), expiredTime, expiredTime.Add(time.Hour))
 		is.NoErr(err)
 
 		survived, err := client.GetVehicleSnapshots(context.Background(), accountID, nil, models.SnapshotTypeDaily)

@@ -31,7 +31,6 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
 	github.com/rs/zerolog v1.35.1
-	github.com/servusdei2018/shards/v2 v2.6.5
 	github.com/stretchr/testify v1.12.1
 	github.com/tdewolff/minify/v2 v2.24.23
 	go.dedis.ch/protobuf v1.0.11

@@ -1,6 +1,8 @@
 package core
 
 import (
+	"sync"
+
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/external/wargaming"
 	"github.com/cufee/aftermath/internal/realtime"
@@ -12,6 +14,7 @@ import (
 var _ Client = &client{}
 
 type Client interface {
+	Background() *sync.WaitGroup
 	Stats(locale language.Tag) stats.Client
 
 	Wargaming() wargaming.Client
@@ -21,10 +24,16 @@ type Client interface {
 }
 
 type client struct {
-	fetch     fetch.Client
-	wargaming wargaming.Client
-	pubsub    realtime.Client
-	db        database.Client
+	background sync.WaitGroup
+	fetch      fetch.Client
+	wargaming  wargaming.Client
+	pubsub     realtime.Client
+	db         database.Client
+}
+
+// Background tracks work that continues after an HTTP response is sent.
+func (c *client) Background() *sync.WaitGroup {
+	return &c.background
 }
 
 func (c *client) Wargaming() wargaming.Client {

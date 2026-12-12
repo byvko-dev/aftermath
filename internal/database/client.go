@@ -85,33 +85,33 @@ type UsersClient interface {
 }
 
 type SnapshotsClient interface {
-	CreateVehicleSnapshots(ctx context.Context, snapshots ...*models.VehicleSnapshot) error
+	CreateSnapshot(ctx context.Context, account *models.AccountSnapshot, vehicles ...*models.VehicleSnapshot) error
 	GetAccountSnapshots(ctx context.Context, accountIDs []string, kind models.SnapshotType, options ...Query) ([]models.AccountSnapshot, error)
 	GetVehicleSnapshots(ctx context.Context, accountID string, vehicleIDs []string, kind models.SnapshotType, options ...Query) ([]models.VehicleSnapshot, error)
 
-	CreateAccountSnapshots(ctx context.Context, snapshots ...*models.AccountSnapshot) error
 	GetAccountLastBattleTimes(ctx context.Context, accountIDs []string, kind models.SnapshotType, options ...Query) (map[string]time.Time, error)
 	GetVehiclesLastBattleTimes(ctx context.Context, accountID string, vehicleIDs []string, kind models.SnapshotType, options ...Query) (map[string]time.Time, error)
 
-	GetSnapshotCleanupAccountIDs(ctx context.Context, from, expiration time.Time) ([]string, error)
-	CleanupSnapshots(ctx context.Context, accountIDs []string, from, expiration time.Time, deleteExpired bool) (int64, error)
+	DeleteExpiredSnapshots(ctx context.Context, from, expiration time.Time) (int, error)
 }
 
 type TasksClient interface {
 	CreateTasks(ctx context.Context, tasks ...models.Task) error
 	GetTasks(ctx context.Context, ids ...string) ([]models.Task, error)
-	UpdateTasks(ctx context.Context, tasks ...models.Task) error
 	DeleteTasks(ctx context.Context, ids ...string) error
-	AbandonTasks(ctx context.Context, ids ...string) error
+	FinishTask(ctx context.Context, task models.Task) (bool, error)
 
-	GetStaleTasks(ctx context.Context, limit int) ([]models.Task, error)
+	RequeueStaleTasks(ctx context.Context) (int64, error)
 	GetRecentTasks(ctx context.Context, createdAfter time.Time, status ...models.TaskStatus) ([]models.Task, error)
 	GetAndStartTasks(ctx context.Context, limit int) ([]models.Task, error)
+	// ClaimScheduledRun reports whether this replica is the first to claim the firing of job at fireAt.
+	ClaimScheduledRun(ctx context.Context, job string, fireAt time.Time, owner string) (bool, error)
 
 	DeleteExpiredTasks(ctx context.Context, expiration time.Time) error
 }
 
 type DiscordDataClient interface {
+	SyncCommands(ctx context.Context, appID string, version int, sync func(check func() error) error) error
 	UpsertCommands(ctx context.Context, commands ...models.ApplicationCommand) error
 	GetCommandsByID(ctx context.Context, commandIDs ...string) ([]models.ApplicationCommand, error)
 
@@ -123,6 +123,13 @@ type DiscordDataClient interface {
 	GetChannelLastAdRun(ctx context.Context, channelID string) (time.Time, error)
 	CreateDiscordAdRun(ctx context.Context, data models.DiscordAdRun) (models.DiscordAdRun, error)
 	UpdateDiscordAdRun(ctx context.Context, data models.DiscordAdRun) (models.DiscordAdRun, error)
+}
+
+type GatewayLeaseClient interface {
+	ClaimShardLease(ctx context.Context, shardID, shardCount int, owner string, ttl time.Duration) (int64, bool, error)
+	RenewShardLease(ctx context.Context, shardID, shardCount int, owner string, epoch int64, ttl time.Duration) (bool, error)
+	ReleaseShardLeases(ctx context.Context, owner string) error
+	ClaimIdentifySlot(ctx context.Context, spacing time.Duration) (bool, error)
 }
 
 type ModerationClient interface {
@@ -148,6 +155,7 @@ type Client interface {
 	TasksClient
 
 	DiscordDataClient
+	GatewayLeaseClient
 
 	ModerationClient
 	Disconnect() error
