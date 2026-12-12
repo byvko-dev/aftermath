@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	m "github.com/cufee/aftermath/internal/database/gen/public/model"
@@ -9,6 +10,7 @@ import (
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/utils"
 	s "github.com/go-jet/jet/v2/postgres"
+	"github.com/lib/pq"
 )
 
 func (c *client) GetTaskByID(ctx context.Context, id string) (models.Task, error) {
@@ -170,6 +172,19 @@ func (c *client) FinishTask(ctx context.Context, task models.Task) (bool, error)
 	return saved == 1, err
 }
 
+// CreateTasks inserts all batches in one transaction. Give the first row a stable
+// ID so a retried daily CronJob rolls back the entire duplicate, even if targets changed.
+func CreateDailyTasks(ctx context.Context, db TasksClient, tasks ...models.Task) error {
+	first := &tasks[0]
+	first.ID = first.ReferenceID + ":" + first.ScheduledAfter.UTC().Format(time.DateOnly)
+	err := db.CreateTasks(ctx, tasks...)
+	var pgErr *pq.Error
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.Constraint == "cron_task_pkey" {
+		return nil
+	}
+	return err
+}
+
 func (c *client) CreateTasks(ctx context.Context, tasks ...models.Task) error {
 	if len(tasks) < 1 {
 		return nil
@@ -225,13 +240,4 @@ func (c *client) DeleteTasks(ctx context.Context, ids ...string) error {
 		_, err := tx.exec(ctx, t.CronTask.DELETE().WHERE(t.CronTask.ID.IN(stringsToExp(ids)...)))
 		return err
 	})
-}
-
-func (c *client) ClaimScheduledRun(ctx context.Context, job string, fireAt time.Time, owner string) (bool, error) {
-	result, err := c.db.ExecContext(ctx, `INSERT INTO scheduled_job_run (job, fire_at, claimed_by) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, job, fireAt, owner)
-	if err != nil {
-		return false, err
-	}
-	claimed, err := result.RowsAffected()
-	return claimed == 1, err
 }
