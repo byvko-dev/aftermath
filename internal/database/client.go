@@ -85,11 +85,10 @@ type UsersClient interface {
 }
 
 type SnapshotsClient interface {
-	CreateVehicleSnapshots(ctx context.Context, snapshots ...*models.VehicleSnapshot) error
+	CreateSnapshot(ctx context.Context, account *models.AccountSnapshot, vehicles ...*models.VehicleSnapshot) error
 	GetAccountSnapshots(ctx context.Context, accountIDs []string, kind models.SnapshotType, options ...Query) ([]models.AccountSnapshot, error)
 	GetVehicleSnapshots(ctx context.Context, accountID string, vehicleIDs []string, kind models.SnapshotType, options ...Query) ([]models.VehicleSnapshot, error)
 
-	CreateAccountSnapshots(ctx context.Context, snapshots ...*models.AccountSnapshot) error
 	GetAccountLastBattleTimes(ctx context.Context, accountIDs []string, kind models.SnapshotType, options ...Query) (map[string]time.Time, error)
 	GetVehiclesLastBattleTimes(ctx context.Context, accountID string, vehicleIDs []string, kind models.SnapshotType, options ...Query) (map[string]time.Time, error)
 

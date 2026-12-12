@@ -140,8 +140,8 @@ func (c *staticTestingDatabase) UpdateUserSubscription(ctx context.Context, id s
 func (c *staticTestingDatabase) GetAccountSnapshots(ctx context.Context, accountIDs []string, kind models.SnapshotType, options ...database.Query) ([]models.AccountSnapshot, error) {
 	return nil, errors.New("GetAccountSnapshots not implemented")
 }
-func (c *staticTestingDatabase) CreateAccountSnapshots(ctx context.Context, snapshots ...*models.AccountSnapshot) error {
-	return errors.New("CreateAccountSnapshots not implemented")
+func (c *staticTestingDatabase) CreateSnapshot(ctx context.Context, account *models.AccountSnapshot, vehicles ...*models.VehicleSnapshot) error {
+	return errors.New("CreateSnapshot not implemented")
 }
 func (c *staticTestingDatabase) GetAccountLastBattleTimes(ctx context.Context, accountIDs []string, kind models.SnapshotType, options ...database.Query) (map[string]time.Time, error) {
 	return nil, errors.New("GetAccountLastBattleTimes not implemented")
@@ -151,9 +151,6 @@ func (c *staticTestingDatabase) GetVehiclesLastBattleTimes(ctx context.Context, 
 }
 func (c *staticTestingDatabase) GetVehicleSnapshots(ctx context.Context, accountID string, vehicleIDs []string, kind models.SnapshotType, options ...database.Query) ([]models.VehicleSnapshot, error) {
 	return nil, errors.New("GetVehicleSnapshots not implemented")
-}
-func (c *staticTestingDatabase) CreateVehicleSnapshots(ctx context.Context, snapshots ...*models.VehicleSnapshot) error {
-	return errors.New("CreateVehicleSnapshots not implemented")
 }
 func (c *staticTestingDatabase) DeleteExpiredSnapshots(ctx context.Context, expiration time.Time) (int, error) {
 	return 0, errors.New("DeleteExpiredSnapshots not implemented")

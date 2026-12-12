@@ -43,23 +43,25 @@ func (c *client) GetVehicleSnapshots(ctx context.Context, accountID string, vehi
 	return snapshots, nil
 }
 
-// CreateVehicleSnapshots inserts many vehicle snapshots
-func (c *client) CreateVehicleSnapshots(ctx context.Context, snapshots ...*models.VehicleSnapshot) error {
-	if len(snapshots) < 1 {
-		return nil
-	}
+// The account's last battle time tells retries to skip this account. Commit it
+// only together with all its vehicle rows, including across batch boundaries.
+func (c *client) CreateSnapshot(ctx context.Context, account *models.AccountSnapshot, vehicles ...*models.VehicleSnapshot) error {
+	return c.withTx(ctx, func(tx *transaction) error {
+		if _, err := tx.exec(ctx, t.AccountSnapshot.INSERT(t.AccountSnapshot.AllColumns).MODEL(account.Model())); err != nil {
+			return err
+		}
+		return tx.createVehicleSnapshots(ctx, vehicles...)
+	})
+}
 
+func (tx *transaction) createVehicleSnapshots(ctx context.Context, snapshots ...*models.VehicleSnapshot) error {
 	for _, batch := range utils.Batch(snapshots, 100) {
 		var models []m.VehicleSnapshot
 		for _, item := range batch {
 			models = append(models, item.Model())
 		}
 
-		err := c.withTx(ctx, func(tx *transaction) error {
-			_, err := tx.exec(ctx, t.VehicleSnapshot.INSERT(t.VehicleSnapshot.AllColumns).MODELS(models))
-			return err
-		})
-
+		_, err := tx.exec(ctx, t.VehicleSnapshot.INSERT(t.VehicleSnapshot.AllColumns).MODELS(models))
 		if err != nil {
 			return err
 		}
@@ -172,26 +174,4 @@ func (c *client) GetAccountLastBattleTimes(ctx context.Context, accountIDs []str
 		lastBattles[r.AccountID] = models.StringToTime(r.LastBattleTime)
 	}
 	return lastBattles, nil
-}
-
-func (c *client) CreateAccountSnapshots(ctx context.Context, snapshots ...*models.AccountSnapshot) error {
-	if len(snapshots) < 1 {
-		return nil
-	}
-
-	for _, batch := range utils.Batch(snapshots, 100) {
-		var models []m.AccountSnapshot
-		for _, item := range batch {
-			models = append(models, item.Model())
-		}
-
-		err := c.withTx(ctx, func(tx *transaction) error {
-			_, err := tx.exec(ctx, t.AccountSnapshot.INSERT(t.AccountSnapshot.AllColumns).MODELS(models))
-			return err
-		})
-		if err != nil {
-			return err
-		}
-	}
-	return nil
 }
