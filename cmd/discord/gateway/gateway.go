@@ -62,14 +62,14 @@ func NewClient(core core.Client, token string, intent discordgo.Intent, restOpts
 
 // Fence event admission before the database's 15s lease can expire, including
 // after a suspended process wakes up with a paused monotonic clock.
-func (c *gatewayClient) fenced() bool {
-	return time.Since(c.renewed) >= 10*time.Second || time.Now().Round(0).Sub(c.renewed.Round(0)) >= 10*time.Second
+func fenced(renewed time.Time) bool {
+	return time.Since(renewed) >= 10*time.Second || time.Now().Round(0).Sub(renewed.Round(0)) >= 10*time.Second
 }
 
 func (c *gatewayClient) beginEvent() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.fenced() {
+	if fenced(c.renewed) {
 		return false
 	}
 	c.core.Background().Add(1)
@@ -103,23 +103,20 @@ func (c *gatewayClient) Run(ctx context.Context, stop context.CancelFunc) {
 	for ctx.Err() == nil {
 		now := time.Now()
 		active := !c.renewed.IsZero()
-		if active && c.fenced() {
-			log.Error().Msg("gateway lease renewal timed out")
-			return
-		}
 		attempt, cancel := context.WithTimeout(ctx, 2*time.Second)
 		held, err := db.HoldGateway(attempt, constants.DiscordBotUserID, owner)
 		cancel()
 		if err != nil {
+			// Database outages fence events, but only confirmed ownership loss requires exit.
 			log.Err(err).Msg("gateway lease unavailable")
-		} else if held {
+		} else if held && !fenced(now) {
 			c.mu.Lock()
 			c.renewed = now
 			c.mu.Unlock()
-			if !active && ctx.Err() == nil && !c.fenced() {
+			if !active && ctx.Err() == nil {
 				go c.connect(ctx, stop)
 			}
-		} else if active {
+		} else if !held && active {
 			log.Error().Msg("lost gateway lease")
 			return
 		}
@@ -151,16 +148,11 @@ func (c *gatewayClient) connect(ctx context.Context, stop context.CancelFunc) {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
+			// Probe the handshake lock, not Discord availability. Normal reconnect
+			// backoff leaves the lock free and should not restart the web server.
 			for _, shard := range c.manager.Shards {
-				s := shard.Session
-				s.RLock()
-				last := s.LastHeartbeatAck
-				s.RUnlock()
-				if time.Since(last) > 2*time.Minute {
-					log.Error().Msg("gateway heartbeat timed out")
-					stop()
-					return
-				}
+				shard.Session.RLock()
+				shard.Session.RUnlock()
 			}
 			watchdog.Reset(2 * time.Minute)
 		}
