@@ -18,6 +18,7 @@ const (
 	TaskTypeAchievementsLeaderboardUpdate TaskType = "ACHIEVEMENT_LEADERBOARDS"
 
 	TaskTypeDatabaseCleanup TaskType = "CLEANUP_DATABASE"
+	TaskTypeSnapshotCleanup TaskType = "CLEANUP_SNAPSHOTS"
 )
 
 func (TaskType) Values() []string {
@@ -27,6 +28,7 @@ func (TaskType) Values() []string {
 		TaskTypeRecordSnapshots,
 		TaskTypeAchievementsLeaderboardUpdate,
 		TaskTypeDatabaseCleanup,
+		TaskTypeSnapshotCleanup,
 	} {
 		kinds = append(kinds, string(s))
 	}

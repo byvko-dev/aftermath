@@ -242,11 +242,7 @@ func (q *queue) processTask(task models.Task) {
 		Timestamp: time.Now(),
 		Comment:   "task handler finished",
 	}
-	if errors.Is(err, tasks.ErrContinue) {
-		task.Status = models.TaskStatusScheduled
-		task.TriesLeft += 1
-		l.Comment = "task handler paused, the task continues later"
-	} else if err != nil {
+	if err != nil {
 		l.Error = err.Error()
 		if task.TriesLeft > 0 {
 			task.Status = models.TaskStatusScheduled

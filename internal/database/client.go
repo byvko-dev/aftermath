@@ -93,7 +93,8 @@ type SnapshotsClient interface {
 	GetAccountLastBattleTimes(ctx context.Context, accountIDs []string, kind models.SnapshotType, options ...Query) (map[string]time.Time, error)
 	GetVehiclesLastBattleTimes(ctx context.Context, accountID string, vehicleIDs []string, kind models.SnapshotType, options ...Query) (map[string]time.Time, error)
 
-	CleanupSnapshotBatch(ctx context.Context, batch SnapshotCleanup) (affected int64, next string, done bool, err error)
+	GetSnapshotCleanupAccountIDs(ctx context.Context, from, expiration time.Time) ([]string, error)
+	CleanupSnapshots(ctx context.Context, accountIDs []string, from, expiration time.Time, deleteExpired bool) (int64, error)
 }
 
 type TasksClient interface {
