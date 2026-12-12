@@ -2,7 +2,6 @@ package widget
 
 import (
 	"context"
-	"fmt"
 	"github.com/cufee/aftermath/cmd/core"
 	"github.com/cufee/aftermath/cmd/frontend/components/widget"
 	"github.com/cufee/aftermath/cmd/frontend/handler"
@@ -13,7 +12,6 @@ import (
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/log"
 	backend "github.com/cufee/aftermath/internal/logic"
-	"github.com/cufee/aftermath/internal/realtime"
 	client "github.com/cufee/aftermath/internal/stats/client/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	"github.com/cufee/aftermath/internal/stats/prepare/session/v1"
@@ -26,6 +24,7 @@ import (
 )
 
 type widgetEndpointResponse struct {
+	version string
 	Options models.WidgetStyling `json:"options,omitempty"`
 	Account models.Account       `json:"account"`
 	Cards   session.Cards        `json:"cards"`
@@ -71,24 +70,16 @@ func customWidgetFromID(ctx context.Context, core core.Client, widgetID string) 
 					log.Err(err).Str("widgetId", widget).Str("account", account).Msg("failed to record a new session for an existing widget")
 					return
 				}
-
-				topicID := fmt.Sprintf("widget-settings-%s", widget)
-				pctx, cancel := context.WithTimeout(context.Background(), time.Second*1)
-				defer cancel()
-				err = core.PubSub().Send(pctx, realtime.Message{Topic: topicID, Strategy: realtime.RouteToAll, Data: "reload"})
-				if err != nil && !errors.Is(err, realtime.ErrInvalidTopic) && !errors.Is(err, realtime.ErrTopicHasNoListeners) {
-					log.Err(err).Str("topic", topicID).Str("widget", settings.ID).Msg("failed to update the live widget through pubsub")
-				}
 			})
 
 			cards, _, err = core.Stats(language.English).EmptySessionCards(ctx, account.ID)
 			if err == nil {
-				return widgetEndpointResponse{Account: account, Cards: cards, Options: settings.Style}, nil
+				return widgetEndpointResponse{Account: account, Cards: cards, Options: settings.Style, version: models.TimeToString(settings.UpdatedAt)}, nil
 			}
 		}
 		return widgetEndpointResponse{}, err
 	}
-	return widgetEndpointResponse{Account: account, Cards: cards, Options: settings.Style}, nil
+	return widgetEndpointResponse{Account: account, Cards: cards, Options: settings.Style, version: models.TimeToString(settings.UpdatedAt)}, nil
 }
 
 var CustomLiveWidget handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Component, error) {
@@ -104,7 +95,7 @@ var CustomLiveWidget handler.Page = func(ctx *handler.Context) (handler.Layout, 
 		}
 		return layouts.StyleOnly, nil, ctx.Err(err, err.Error())
 	}
-	return layouts.StyleOnly, customLiveWidget(widgetID, widget.Widget(widgetData.Account, widgetData.Cards, widget.WithAutoReload(), widget.WithStyle(&widgetData.Options))), nil
+	return layouts.StyleOnly, customLiveWidget(widgetID, widgetData.version, widget.Widget(widgetData.Account, widgetData.Cards, widget.WithAutoReload(), widget.WithStyle(&widgetData.Options))), nil
 }
 
 var CustomLiveWidgetJSON handler.Endpoint = func(ctx *handler.Context) error {
@@ -120,17 +111,17 @@ var CustomLiveWidgetJSON handler.Endpoint = func(ctx *handler.Context) error {
 	return ctx.JSON(widgetData)
 }
 
-templ customLiveWidget(id string, widget templ.Component) {
+templ customLiveWidget(id, version string, widget templ.Component) {
 	<div class="min-w-max">
 		@widget
 	</div>
 	<style>
     :root { background-color: rgba(0, 0, 0, 0); white-space: nowrap; }
   </style>
-	@logic.EmbedMinifiedScript(customLiveWidgetScript(logic.StringIfElse("ws", "wss", constants.DevMode), constants.FrontendHost, id), logic.StringIfElse("ws", "wss", constants.DevMode), constants.FrontendHost, id)
+	@logic.EmbedMinifiedScript(customLiveWidgetScript(logic.StringIfElse("ws", "wss", constants.DevMode), constants.FrontendHost, id, version), logic.StringIfElse("ws", "wss", constants.DevMode), constants.FrontendHost, id, version)
 }
 
-script customLiveWidgetScript(protocol, host, id string) {
+script customLiveWidgetScript(protocol, host, id, version string) {
 	const socket = new WebSocket(`${protocol}://${host}/api/p/realtime/widget/custom/${id}/`);
 	socket.addEventListener("open", (event) => {
 		console.log("connected")
@@ -138,7 +129,7 @@ script customLiveWidgetScript(protocol, host, id string) {
 	socket.addEventListener("message", (event) => {
 		try {
 			const data = JSON.parse(event.data)
-			if (data.command === "reload") {
+			if (data.command === "reload" || (data.version && data.version !== version)) {
 				window.location.reload();
 			}
 		} catch (e) {

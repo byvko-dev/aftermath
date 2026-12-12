@@ -8,6 +8,7 @@ import (
 	"github.com/cufee/aftermath/internal/json"
 
 	"github.com/cufee/aftermath/cmd/frontend/handler"
+	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/realtime"
 	"github.com/gorilla/websocket"
 	"github.com/pkg/errors"
@@ -42,7 +43,13 @@ var WidgetSettings handler.WebSocket = func(ctx *handler.Context) (*websocket.Up
 		if err != nil {
 			return conn.Close()
 		}
-		data := map[string]any{"widgetId": settings.ID}
+		// Check for saves between rendering the page and subscribing to notifications.
+		latest, err := ctx.Database().GetWidgetSettings(ctx.Context, settings.ID)
+		if err != nil {
+			closeListener()
+			return conn.Close()
+		}
+		data := map[string]any{"widgetId": settings.ID, "version": models.TimeToString(latest.UpdatedAt)}
 		err = conn.WriteJSON(data)
 		if err != nil {
 			closeListener()

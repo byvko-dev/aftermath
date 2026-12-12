@@ -83,7 +83,8 @@ func main() {
 		return l.Level(level)
 	})
 
-	pubsub, closePubSub, err := realtime.NewPostgresClient(db.Unsafe(), constants.DatabaseConnString)
+	pubsub := realtime.NewClient()
+	closePubSub, err := pubsub.ListenForWidgetReloads(constants.DatabaseConnString)
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to listen for widget reloads")
 	}

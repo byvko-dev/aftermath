@@ -50,7 +50,17 @@ func (c *client) CreateSnapshot(ctx context.Context, account *models.AccountSnap
 		if _, err := tx.exec(ctx, t.AccountSnapshot.INSERT(t.AccountSnapshot.AllColumns).MODEL(account.Model())); err != nil {
 			return err
 		}
-		return tx.createVehicleSnapshots(ctx, vehicles...)
+		if err := tx.createVehicleSnapshots(ctx, vehicles...); err != nil {
+			return err
+		}
+		if account.Type == models.SnapshotTypeWidget {
+			// A session reset can finish while the widget page is still rendering.
+			if _, err := tx.tx.ExecContext(ctx, `UPDATE widget_settings SET updated_at = $1 WHERE id = $2`, models.TimeToString(time.Now()), account.ReferenceID); err != nil {
+				return err
+			}
+			return tx.notifyWidget(ctx, account.ReferenceID)
+		}
+		return nil
 	})
 }
 
