@@ -18,11 +18,8 @@ type scheduler struct {
 }
 
 func New() (*scheduler, error) {
-	// v1 waited for running jobs indefinitely. Keep that behavior in practice,
-	// including the averages worker's fifteen-minute jitter, instead of v2's
-	// default ten-second timeout. Reserve room for gocron's two-second margin.
 	cron, err := gocron.NewScheduler(gocron.WithLocation(time.UTC),
-		gocron.WithStopTimeout(time.Duration(1<<63-1)-2*time.Second))
+		gocron.WithStopTimeout(20*time.Second))
 	if err != nil {
 		return nil, err
 	}

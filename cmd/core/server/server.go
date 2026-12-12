@@ -12,7 +12,7 @@ type Handler struct {
 	Func http.HandlerFunc
 }
 
-func NewServer(port string, handlers []Handler, middleware ...func(http.Handler) http.Handler) func() {
+func NewServer(port string, handlers []Handler, middleware ...func(http.Handler) http.Handler) *http.Server {
 	mux := http.NewServeMux()
 	for _, h := range handlers {
 		mux.Handle(h.Path, h.Func)
@@ -23,14 +23,17 @@ func NewServer(port string, handlers []Handler, middleware ...func(http.Handler)
 		finalHandler = middleware[i](finalHandler)
 	}
 
-	srv := &http.Server{
+	return &http.Server{
 		Addr:         "0.0.0.0:" + port,
 		WriteTimeout: 15 * time.Second,
 		ReadTimeout:  5 * time.Second,
 		Handler:      finalHandler,
 	}
-	return func() {
-		log.Info().Str("port", port).Msg("starting a server")
-		panic(srv.ListenAndServe())
+}
+
+func Serve(srv *http.Server) {
+	log.Info().Str("addr", srv.Addr).Msg("starting a server")
+	if err := srv.ListenAndServe(); err != http.ErrServerClosed {
+		log.Fatal().Err(err).Msg("HTTP server stopped")
 	}
 }
