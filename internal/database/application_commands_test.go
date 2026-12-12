@@ -17,10 +17,11 @@ func TestCommandSchemaGuard(t *testing.T) {
 	app := t.Name()
 	defer c.db.ExecContext(ctx, `DELETE FROM app_configuration WHERE key = $1`, "discord_commands:"+app)
 	partial := errors.New("interrupted sync")
-	err := c.SyncCommands(ctx, app, 10, func() error {
+	err := c.SyncCommands(ctx, app, 10, func(check func() error) error {
+		is.NoErr(check())
 		other, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
 		defer cancel()
-		err := c.SyncCommands(other, app, 10, func() error {
+		err := c.SyncCommands(other, app, 10, func(func() error) error {
 			t.Fatal("concurrent sync")
 			return nil
 		})
@@ -28,9 +29,9 @@ func TestCommandSchemaGuard(t *testing.T) {
 		return partial
 	})
 	is.True(err == partial)
-	is.NoErr(c.SyncCommands(ctx, app, 9, func() error { return errors.New("older pod overwrote commands") }))
+	is.NoErr(c.SyncCommands(ctx, app, 9, func(func() error) error { return errors.New("older pod overwrote commands") }))
 	repaired := false
-	is.NoErr(c.SyncCommands(ctx, app, 10, func() error { repaired = true; return nil }))
+	is.NoErr(c.SyncCommands(ctx, app, 10, func(check func() error) error { repaired = true; return check() }))
 	is.True(repaired)
 }
 

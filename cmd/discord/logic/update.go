@@ -22,12 +22,12 @@ type command struct {
 const commandSchemaVersion = 1
 
 func UpdateCommands(ctx context.Context, db database.Client, rest *rest.Client, commands []builder.Command) error {
-	return db.SyncCommands(ctx, rest.ApplicationID(), commandSchemaVersion, func() error {
-		return updateCommands(ctx, db, rest, commands)
+	return db.SyncCommands(ctx, rest.ApplicationID(), commandSchemaVersion, func(check func() error) error {
+		return updateCommands(ctx, db, rest, commands, check)
 	})
 }
 
-func updateCommands(ctx context.Context, db database.Client, rest *rest.Client, commands []builder.Command) error {
+func updateCommands(ctx context.Context, db database.Client, rest *rest.Client, commands []builder.Command, check func() error) error {
 	var commandByName = make(map[string]command)
 	for _, cmd := range commands {
 		if cmd.Type != builder.CommandTypeChat {
@@ -69,7 +69,7 @@ func updateCommands(ctx context.Context, db database.Client, rest *rest.Client, 
 			if err != nil {
 				return err
 			}
-			command, err := rest.CreateGlobalApplicationCommand(ctx, data.requested.ApplicationCommand)
+			command, err := rest.CreateGlobalApplicationCommand(ctx, data.requested.ApplicationCommand, check)
 			if err != nil {
 				return err
 			}
@@ -81,7 +81,7 @@ func updateCommands(ctx context.Context, db database.Client, rest *rest.Client, 
 
 		case data.requested == nil && data.current != nil:
 			log.Debug().Str("name", data.current.Name).Str("id", data.current.ID).Msg("deleting a global command")
-			err := rest.DeleteGlobalApplicationCommand(ctx, data.current.ID)
+			err := rest.DeleteGlobalApplicationCommand(ctx, data.current.ID, check)
 			if err != nil {
 				return err
 			}
@@ -98,7 +98,7 @@ func updateCommands(ctx context.Context, db database.Client, rest *rest.Client, 
 				if err != nil {
 					return err
 				}
-				command, err := rest.UpdateGlobalApplicationCommand(ctx, data.current.ID, data.requested.ApplicationCommand)
+				command, err := rest.UpdateGlobalApplicationCommand(ctx, data.current.ID, data.requested.ApplicationCommand, check)
 				if err != nil {
 					return err
 				}

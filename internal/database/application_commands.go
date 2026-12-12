@@ -13,7 +13,7 @@ import (
 // SyncCommands records the highest schema version before the first external write.
 // A crash partway through must not let an older pod undo those writes. Lock and
 // recheck the row for the duration of sync; the same version can repair a partial run.
-func (c *client) SyncCommands(ctx context.Context, appID string, version int, sync func() error) error {
+func (c *client) SyncCommands(ctx context.Context, appID string, version int, sync func(check func() error) error) error {
 	key := "discord_commands:" + appID
 	_, err := c.db.ExecContext(ctx, `
 INSERT INTO app_configuration AS cfg (id, key, created_at, updated_at, value)
@@ -37,7 +37,11 @@ WHERE convert_from(cfg.value, 'UTF8')::int < $3`, key, models.TimeToString(time.
 	if err != nil || current != version {
 		return err
 	}
-	return sync()
+	return sync(func() error {
+		// Only the original connection can confirm it still holds the row lock.
+		_, err := tx.ExecContext(ctx, `SELECT 1`)
+		return err
+	})
 }
 
 func (c *client) GetCommandsByID(ctx context.Context, commandIDs ...string) ([]models.ApplicationCommand, error) {

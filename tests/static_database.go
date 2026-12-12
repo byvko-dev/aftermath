@@ -198,7 +198,7 @@ func (c *staticTestingDatabase) ClaimIdentifySlot(ctx context.Context, spacing t
 	return false, errors.New("ClaimIdentifySlot not implemented")
 }
 
-func (c *staticTestingDatabase) SyncCommands(ctx context.Context, appID string, version int, sync func() error) error {
+func (c *staticTestingDatabase) SyncCommands(ctx context.Context, appID string, version int, sync func(check func() error) error) error {
 	return errors.New("SyncCommands not implemented")
 }
 
