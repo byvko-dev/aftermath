@@ -118,26 +118,6 @@ func main() {
 
 	restObserver := rest.WithObserver(errorTracker)
 
-	// Discord Gateway - commands public commands are handled through the gateway
-	gw, err := discordGatewayFromEnv(globalCtx, liveCoreClient, instrument, errorTracker, restObserver)
-	if err != nil {
-		log.Fatal().Err(err).Msg("discordGatewayFromEnv failed")
-	}
-	registerHealthTransitionSinks(gw, errorTracker, alertClient)
-	go errorTracker.Start(globalCtx)
-
-	stopQueue, err := startQueueFromEnv(globalCtx, cacheCoreClient)
-	if err != nil {
-		log.Fatal().Err(err).Msg("startQueueFromEnv failed")
-	}
-
-	stopScheduler, err := startSchedulerFromEnv(globalCtx, cacheCoreClient)
-	if err != nil {
-		log.Fatal().Err(err).Msg("startSchedulerFromEnv failed")
-	}
-
-	go scheduler.UpdateGlossaryWorker(liveCoreClient)()
-
 	// Load some init options to registered admin accounts and etc
 	logic.ApplyInitOptions(liveCoreClient.Database())
 
@@ -198,6 +178,25 @@ func main() {
 
 	c := make(chan os.Signal, 1)
 	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
+
+	// Start claiming work only after command sync succeeds and SIGTERM is handled.
+	gw, err := discordGatewayFromEnv(globalCtx, liveCoreClient, instrument, errorTracker, restObserver)
+	if err != nil {
+		log.Fatal().Err(err).Msg("discordGatewayFromEnv failed")
+	}
+	registerHealthTransitionSinks(gw, errorTracker, alertClient)
+	go errorTracker.Start(globalCtx)
+
+	stopQueue, err := startQueueFromEnv(globalCtx, cacheCoreClient)
+	if err != nil {
+		log.Fatal().Err(err).Msg("startQueueFromEnv failed")
+	}
+	stopScheduler, err := startSchedulerFromEnv(globalCtx, cacheCoreClient)
+	if err != nil {
+		log.Fatal().Err(err).Msg("startSchedulerFromEnv failed")
+	}
+	go scheduler.UpdateGlossaryWorker(liveCoreClient)()
+
 	for _, srv := range servers {
 		go server.Serve(srv)
 	}

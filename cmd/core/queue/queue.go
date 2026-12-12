@@ -2,6 +2,7 @@ package queue
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"runtime/debug"
 	"sync"
@@ -154,7 +155,7 @@ func (q *queue) processTask(ctx context.Context, task models.Task) {
 		err = handler.Process(wctx, coreClient, &task)
 	}
 	// Never release a running handler's claim. A successful handler still commits normally.
-	if err != nil && wctx.Err() == context.Canceled {
+	if err != nil && errors.Is(wctx.Err(), context.Canceled) {
 		uctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		if err := coreClient.Database().AbandonTasks(uctx, task); err != nil {
