@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"sync"
 
 	"github.com/cufee/aftermath/cmd/core"
 	"github.com/cufee/aftermath/cmd/discord"
@@ -16,7 +15,7 @@ import (
 
 type Router interface {
 	discord.Commander
-	HTTPHandler(*sync.WaitGroup) (http.HandlerFunc, error)
+	HTTPHandler() (http.HandlerFunc, error)
 }
 
 type applyRouterOption func(*routerOptions)

@@ -55,7 +55,8 @@ func customWidgetFromID(ctx context.Context, core core.Client, widgetID string) 
 	cards, _, err := core.Stats(language.English).SessionCards(context.Background(), account.ID, time.Now(), opts...)
 	if err != nil {
 		if errors.Is(err, fetch.ErrSessionNotFound) {
-			go func(widget, account string) {
+			core.Background().Go(func() {
+				widget, account := settings.ID, settings.AccountID
 				c, cancel := context.WithTimeout(context.Background(), time.Second*15)
 				defer cancel()
 
@@ -78,7 +79,7 @@ func customWidgetFromID(ctx context.Context, core core.Client, widgetID string) 
 				if err != nil && !errors.Is(err, realtime.ErrInvalidTopic) && !errors.Is(err, realtime.ErrTopicHasNoListeners) {
 					log.Err(err).Str("topic", topicID).Str("widget", settings.ID).Msg("failed to update the live widget through pubsub")
 				}
-			}(settings.ID, settings.AccountID)
+			})
 
 			cards, _, err = core.Stats(language.English).EmptySessionCards(ctx, account.ID)
 			if err == nil {

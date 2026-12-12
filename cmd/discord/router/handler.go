@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"runtime/debug"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/cufee/aftermath/internal/json"
@@ -28,7 +27,7 @@ var supportedInteractionTypes = []discordgo.InteractionType{discordgo.Interactio
 /*
 Returns a handler for the current router
 */
-func (router *router) HTTPHandler(replies *sync.WaitGroup) (http.HandlerFunc, error) {
+func (router *router) HTTPHandler() (http.HandlerFunc, error) {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if ok, _ := router.validator.Validate(r); !ok {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
@@ -84,7 +83,7 @@ func (router *router) HTTPHandler(replies *sync.WaitGroup) (http.HandlerFunc, er
 		}
 
 		// run the interaction handler
-		replies.Go(func() {
+		router.core.Background().Go(func() {
 			// while the limit for a deferred reply is on a scale of minutes, we probably do not want a user to wait that long
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second*15)
 			defer cancel()

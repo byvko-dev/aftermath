@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"os/signal"
 	"strings"
-	"sync"
 	"syscall"
 
 	"os"
@@ -169,9 +168,8 @@ func main() {
 	handlers = append(handlers, frontendHandlers...)
 	handlers = append(handlers, redirectHandlersFromEnv()...)
 
-	var replies sync.WaitGroup
-	handlers = append(handlers, discordPublicHandlersFromEnv(liveCoreClient, instrument, &replies, restObserver)...)
-	handlers = append(handlers, discordInternalHandlersFromEnv(liveCoreClient, instrument, &replies, restObserver)...)
+	handlers = append(handlers, discordPublicHandlersFromEnv(liveCoreClient, instrument, restObserver)...)
+	handlers = append(handlers, discordInternalHandlersFromEnv(liveCoreClient, instrument, restObserver)...)
 
 	port := os.Getenv("PORT")
 	servers = append(servers, server.NewServer(port, handlers, log.NewMiddleware(log.Logger(), "/discord/public/callback", "/livez", "/readyz")))
@@ -204,7 +202,12 @@ func main() {
 	sig := <-c
 	log.Info().Msgf("received %s, exiting after cleanup", sig.String())
 	cancel()
-	var shutdown sync.WaitGroup
+	shutdown := liveCoreClient.Background()
+	shutdown.Go(func() {
+		if err := gw.Disconnect(); err != nil {
+			log.Err(err).Msg("failed to release discord gateway shards")
+		}
+	})
 	shutdown.Go(stopScheduler)
 	shutdown.Go(stopQueue)
 	for _, srv := range servers {
@@ -218,14 +221,10 @@ func main() {
 	}
 	done := make(chan struct{})
 	go func() {
+		// Disconnect and Shutdown keep the group active until no new handlers can start.
 		shutdown.Wait()
-		// Only after Shutdown returns can no new callback start a deferred reply.
-		replies.Wait()
 		close(done)
 	}()
-	if err := gw.Disconnect(); err != nil {
-		log.Err(err).Msg("failed to release discord gateway shards")
-	}
 	select {
 	case <-done:
 		log.Info().Msg("finished cleanup tasks")
@@ -301,7 +300,7 @@ func discordGatewayFromEnv(globalCtx context.Context, core core.Client, instrume
 	return gw, nil
 }
 
-func discordPublicHandlersFromEnv(coreClient core.Client, instrument metrics.Instrument, replies *sync.WaitGroup, restOpts ...rest.ClientOption) []server.Handler {
+func discordPublicHandlersFromEnv(coreClient core.Client, instrument metrics.Instrument, restOpts ...rest.ClientOption) []server.Handler {
 	collector := metrics.NewDiscordInteractionCollector("public")
 	instrument.Register(collector)
 
@@ -331,7 +330,7 @@ func discordPublicHandlersFromEnv(coreClient core.Client, instrument metrics.Ins
 		log.Fatal().Msgf("router#UpdateLoadedCommands failed %s", err)
 	}
 
-	fn, err := router.HTTPHandler(replies)
+	fn, err := router.HTTPHandler()
 	if err != nil {
 		log.Fatal().Msgf("router#HTTPHandler failed %s", err)
 	}
@@ -343,7 +342,7 @@ func discordPublicHandlersFromEnv(coreClient core.Client, instrument metrics.Ins
 	return handlers
 }
 
-func discordInternalHandlersFromEnv(coreClient core.Client, _ metrics.Instrument, replies *sync.WaitGroup, restOpts ...rest.ClientOption) []server.Handler {
+func discordInternalHandlersFromEnv(coreClient core.Client, _ metrics.Instrument, restOpts ...rest.ClientOption) []server.Handler {
 	var handlers []server.Handler
 	// secondary Discord bot with mod/admin commands - permissions are still checked
 	if constants.DiscordPrivateBotEnabled {
@@ -369,7 +368,7 @@ func discordInternalHandlersFromEnv(coreClient core.Client, _ metrics.Instrument
 			log.Fatal().Msgf("router#UpdateLoadedCommands failed %s", err)
 		}
 
-		fn, err := router.HTTPHandler(replies)
+		fn, err := router.HTTPHandler()
 		if err != nil {
 			log.Fatal().Msgf("router#HTTPHandler failed %s", err)
 		}

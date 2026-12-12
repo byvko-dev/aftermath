@@ -176,12 +176,16 @@ func (c *gatewayClient) every(interval time.Duration, fn func()) {
 	}
 }
 
-// owns reports whether this replica may answer an event that arrived on session s.
-func (c *gatewayClient) owns(s *discordgo.Session) bool {
+// Admit and track the handler under the same lock Disconnect takes to stop admission.
+func (c *gatewayClient) beginEvent(s *discordgo.Session) bool {
 	c.mx.Lock()
 	defer c.mx.Unlock()
 	sh := c.shards[s.ShardID]
-	return sh != nil && sh.session == s && !sh.fenced()
+	if sh == nil || sh.session != s || sh.fenced() {
+		return false
+	}
+	c.core.Background().Add(1)
+	return true
 }
 
 // drop forgets a shard, so its events are ignored at once, and closes its session.

@@ -322,7 +322,8 @@ var ResetSession handler.Partial = func(ctx *handler.Context) (templ.Component, 
 		return nil, ctx.Err(err, "failed to update widget settings")
 	}
 
-	go func(widgetID, accountID string) {
+	ctx.Client.Background().Go(func() {
+		widgetID, accountID := updated.ID, updated.AccountID
 		c, cancel := context.WithTimeout(context.Background(), time.Second*15)
 		defer cancel()
 
@@ -332,7 +333,7 @@ var ResetSession handler.Partial = func(ctx *handler.Context) (templ.Component, 
 			return
 		}
 
-		_, err = logic.RecordAccountSnapshots(c, ctx.Wargaming(), ctx.Database(), realm, logic.WithReference(accountID, widgetID), logic.WithType(models.SnapshotTypeWidget))
+		_, err := logic.RecordAccountSnapshots(c, ctx.Wargaming(), ctx.Database(), realm, logic.WithReference(accountID, widgetID), logic.WithType(models.SnapshotTypeWidget))
 		if err != nil {
 			log.Err(err).Str("widgetId", widgetID).Str("accountId", accountID).Msg("failed to refresh a session for widget")
 		}
@@ -344,7 +345,7 @@ var ResetSession handler.Partial = func(ctx *handler.Context) (templ.Component, 
 		if err != nil && !errors.Is(err, realtime.ErrInvalidTopic) && !errors.Is(err, realtime.ErrTopicHasNoListeners) {
 			log.Err(err).Str("topic", topicID).Str("widget", widgetID).Msg("failed to update the live widget through pubsub")
 		}
-	}(updated.ID, updated.AccountID)
+	})
 
 	return widget.SessionResetButton(updated.ID, constants.WidgetSessionResetTimeout.Seconds()), nil
 }

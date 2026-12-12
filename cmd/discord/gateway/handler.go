@@ -13,9 +13,10 @@ import (
 
 func ToGatewayHandler[T any](client *gatewayClient, handler common.EventHandler[T]) func(s *discordgo.Session, e *T) {
 	return func(s *discordgo.Session, e *T) {
-		if !client.owns(s) {
+		if !client.beginEvent(s) {
 			return // another replica holds this shard now, or this one lost touch with the database
 		}
+		defer client.core.Background().Done()
 		if !handler.Match(client.core.Database(), s, e) {
 			return
 		}
