@@ -9,6 +9,7 @@ import (
 	"github.com/cufee/aftermath/cmd/core"
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
+	"github.com/cufee/aftermath/internal/log"
 )
 
 func init() {
@@ -43,8 +44,9 @@ func init() {
 			if err != nil {
 				return errors.Wrap(err, "failed to parse expiration_snapshots to time")
 			}
-			_, err = client.Database().DeleteExpiredSnapshots(ctx, expiration.Add(-time.Hour), expiration)
-			return err
+			deleted, err := client.Database().DeleteExpiredSnapshots(ctx, expiration.Add(-time.Hour), expiration)
+			log.Debug().Time("expiration", expiration).Int("deleted", deleted).Err(err).Msg("snapshot cleanup")
+			return errors.Wrap(err, "failed to delete expired snapshots")
 		},
 	}
 }
@@ -69,7 +71,8 @@ func CreateCleanupTasks(client core.Client) error {
 	// Retry each hour independently. Overlap two days in case a daily firing was missed.
 	tasks := []models.Task{task}
 	cutoff := now.UTC().AddDate(-1, 0, 0).Truncate(time.Hour)
-	for end := cutoff; end.After(cutoff.AddDate(0, 0, -3)); end = end.Add(-time.Hour) {
+	for i := range 72 {
+		end := cutoff.Add(-time.Duration(i) * time.Hour)
 		tasks = append(tasks, models.Task{
 			Type:           models.TaskTypeSnapshotCleanup,
 			ReferenceID:    "snapshot_cleanup",

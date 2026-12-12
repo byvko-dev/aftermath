@@ -66,7 +66,13 @@ func TestSnapshotCleanup(t *testing.T) {
 
 		err := client.CreateVehicleSnapshots(ctx, &expired, &baseline, &notExpired)
 		is.NoErr(err)
-		for _, expected := range []int{1, 0} {
+		// One baseline supersedes more rows than a single delete can commit.
+		_, err = client.db.ExecContext(ctx, `
+INSERT INTO vehicle_snapshot (id, created_at, type, vehicle_id, reference_id, battles, last_battle_time, account_id)
+SELECT 'older-' || i, created_at, type, vehicle_id, reference_id, battles, last_battle_time, account_id
+FROM vehicle_snapshot CROSS JOIN generate_series(1, 5000) i WHERE id = $1`, expired.ID)
+		is.NoErr(err)
+		for _, expected := range []int{5001, 0} {
 			count, err := client.DeleteExpiredSnapshots(ctx, baseline.CreatedAt, cutoff)
 			is.NoErr(err)
 			is.Equal(count, expected)

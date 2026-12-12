@@ -38,7 +38,7 @@ func (c *client) DeleteExpiredSnapshots(ctx context.Context, from, expiration ti
 		// Probe the series index for each baseline instead of scanning the entire history.
 		query := fmt.Sprintf(`
 WITH expired AS MATERIALIZED (
-    SELECT older.id FROM %[1]s b
+    SELECT older.id, b.created_at FROM %[1]s b
     CROSS JOIN LATERAL (
         SELECT old.id FROM %[1]s old
         WHERE old.type = b.type AND old.account_id = b.account_id
@@ -47,21 +47,22 @@ WITH expired AS MATERIALIZED (
         LIMIT $5 FOR UPDATE SKIP LOCKED
     ) older
     WHERE b.created_at >= $1 AND b.created_at < $2 AND b.type IN ($3, $4)
+    ORDER BY b.created_at
     LIMIT $5
+), deleted AS (
+    DELETE FROM %[1]s USING expired WHERE %[1]s.id = expired.id RETURNING expired.created_at
 )
-DELETE FROM %[1]s USING expired WHERE %[1]s.id = expired.id`, snapshot.table, snapshot.vehicle)
-		// Commit each batch independently so retries only find work that remains.
+SELECT count(*), coalesce(max(created_at), '') FROM deleted`, snapshot.table, snapshot.vehicle)
+		// Revisit the last timestamp: a batch can end partway through a series or a tie.
+		start := from.UTC().Format(boundary)
 		for {
-			result, err := c.db.ExecContext(ctx, query, from.UTC().Format(boundary), expiration.UTC().Format(boundary),
-				models.SnapshotTypeDaily, models.SnapshotTypeWidget, batchSize)
+			var count int
+			err := c.db.QueryRowContext(ctx, query, start, expiration.UTC().Format(boundary),
+				models.SnapshotTypeDaily, models.SnapshotTypeWidget, batchSize).Scan(&count, &start)
 			if err != nil {
 				return total, err
 			}
-			count, err := result.RowsAffected()
-			if err != nil {
-				return total, err
-			}
-			total += int(count)
+			total += count
 			// Several baselines may match the same row, so a short delete need not be the last.
 			if count == 0 {
 				break
