@@ -100,7 +100,6 @@ type TasksClient interface {
 	CreateTasks(ctx context.Context, tasks ...models.Task) error
 	GetTasks(ctx context.Context, ids ...string) ([]models.Task, error)
 	DeleteTasks(ctx context.Context, ids ...string) error
-	AbandonTasks(ctx context.Context, tasks ...models.Task) error
 	FinishTask(ctx context.Context, task models.Task) (bool, error)
 
 	RequeueStaleTasks(ctx context.Context) (int64, error)

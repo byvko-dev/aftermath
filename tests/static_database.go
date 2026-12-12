@@ -171,9 +171,6 @@ func (c *staticTestingDatabase) DeleteTasks(ctx context.Context, ids ...string) 
 func (c *staticTestingDatabase) FinishTask(ctx context.Context, task models.Task) (bool, error) {
 	return false, errors.New("FinishTask not implemented")
 }
-func (c *staticTestingDatabase) AbandonTasks(ctx context.Context, tasks ...models.Task) error {
-	return errors.New("AbandonTasks not implemented")
-}
 
 func (c *staticTestingDatabase) RequeueStaleTasks(ctx context.Context) (int64, error) {
 	return 0, errors.New("RequeueStaleTasks not implemented")

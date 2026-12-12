@@ -136,46 +136,6 @@ func (c *client) GetAndStartTasks(ctx context.Context, limit int) ([]models.Task
 }
 
 /*
-AbandonTasks returns an interrupted attempt after its handler stops. Save any batch
-cursor and remaining targets, but only while the original claim is still current.
-*/
-func (c *client) AbandonTasks(ctx context.Context, tasks ...models.Task) error {
-	return c.withTx(ctx, func(tx *transaction) error {
-		now := time.Now()
-		for _, task := range tasks {
-			claimedAt := task.LastRun
-			task.OnUpdated()
-			task.Status = models.TaskStatusScheduled
-			task.TriesLeft += 1
-			task.LogAttempt(models.TaskLog{
-				Comment:   "task was abandoned",
-				Timestamp: now,
-			})
-
-			stmt := t.CronTask.
-				UPDATE(
-					t.CronTask.Data,
-					t.CronTask.Targets,
-					t.CronTask.ScheduledAfter,
-					t.CronTask.Logs,
-					t.CronTask.Status,
-					t.CronTask.TriesLeft,
-					t.CronTask.LastRun,
-					t.CronTask.UpdatedAt,
-				).
-				MODEL(task.Model()).
-				WHERE(claimIsCurrent(task.ID, claimedAt))
-
-			_, err := tx.exec(ctx, stmt)
-			if err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-}
-
-/*
 FinishTask saves a worker's result while its claim is still current, and reports whether it did.
 A task requeued since the claim belongs to a newer attempt, which this result must not overwrite.
 */
@@ -194,7 +154,11 @@ func (c *client) FinishTask(ctx context.Context, task models.Task) (bool, error)
 			t.CronTask.Data,
 		).
 		MODEL(task.Model()).
-		WHERE(claimIsCurrent(task.ID, claimedAt))
+		WHERE(s.AND(
+			t.CronTask.ID.EQ(s.String(task.ID)),
+			t.CronTask.Status.EQ(s.String(string(models.TaskStatusInProgress))),
+			t.CronTask.LastRun.EQ(timeToField(claimedAt)),
+		))
 
 	result, err := c.exec(ctx, stmt)
 	if err != nil {
@@ -202,15 +166,6 @@ func (c *client) FinishTask(ctx context.Context, task models.Task) (bool, error)
 	}
 	saved, err := result.RowsAffected()
 	return saved == 1, err
-}
-
-// claimIsCurrent matches a task still in progress under the claim GetAndStartTasks made at claimedAt.
-func claimIsCurrent(id string, claimedAt time.Time) s.BoolExpression {
-	return s.AND(
-		t.CronTask.ID.EQ(s.String(id)),
-		t.CronTask.Status.EQ(s.String(string(models.TaskStatusInProgress))),
-		t.CronTask.LastRun.EQ(timeToField(claimedAt)),
-	)
 }
 
 func (c *client) CreateTasks(ctx context.Context, tasks ...models.Task) error {

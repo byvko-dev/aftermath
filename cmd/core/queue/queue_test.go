@@ -22,9 +22,9 @@ func (db *cleanupDB) GetAndStartTasks(context.Context, int) ([]models.Task, erro
 	return []models.Task{{Type: models.TaskTypeDatabaseCleanup, LastRun: time.Now()}}, nil
 }
 
-func (db *cleanupDB) AbandonTasks(ctx context.Context, claims ...models.Task) error {
-	db.returned = db.finished && ctx.Err() == nil && len(claims) == 1 && claims[0].TriesLeft == 0
-	return nil
+func (db *cleanupDB) FinishTask(ctx context.Context, task models.Task) (bool, error) {
+	db.returned = db.finished && ctx.Err() == nil && task.Status == models.TaskStatusScheduled && task.TriesLeft == 1 && !task.ScheduledAfter.After(time.Now())
+	return true, nil
 }
 
 func TestShutdownReturnsLastTryAfterCleanupStops(t *testing.T) {

@@ -73,8 +73,11 @@ func TestCronTasks(t *testing.T) {
 
 		started[0].Data = map[string]string{"cursor": "last committed batch"}
 		started[0].Targets = []string{"remaining"}
-		err = client.AbandonTasks(context.Background(), started[0])
+		started[0].Status = models.TaskStatusScheduled
+		started[0].TriesLeft++
+		saved, err := client.FinishTask(context.Background(), started[0])
 		is.NoErr(err)
+		is.True(saved)
 
 		abandoned, err := client.GetTaskByID(context.Background(), started[0].ID)
 		is.NoErr(err)
@@ -82,7 +85,7 @@ func TestCronTasks(t *testing.T) {
 		is.True(abandoned.Status == models.TaskStatusScheduled)
 		is.Equal(abandoned.Data, started[0].Data)
 		is.Equal(abandoned.Targets, started[0].Targets)
-		is.Equal(abandoned.TriesLeft, started[0].TriesLeft+1) // abandoning returns the attempt
+		is.Equal(abandoned.TriesLeft, claimed.TriesLeft+1)
 	}
 
 	{
@@ -132,13 +135,12 @@ func TestTaskClaimsAreFenced(t *testing.T) {
 	is.Equal(len(second), 1)
 	is.Equal(second[0].TriesLeft, 0)
 
-	// the frozen replica wakes: its result and its abandon must not touch the newer claim
+	// The frozen replica wakes: its result must not touch the newer claim.
 	stale := first[0]
 	stale.Status = models.TaskStatusComplete
 	saved, err := client.FinishTask(ctx, stale)
 	is.NoErr(err)
 	is.True(!saved)
-	is.NoErr(client.AbandonTasks(ctx, first[0]))
 	current, err := client.GetTaskByID(ctx, "fenced")
 	is.NoErr(err)
 	is.Equal(current.Status, models.TaskStatusInProgress)

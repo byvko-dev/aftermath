@@ -2,7 +2,6 @@ package queue
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"runtime/debug"
 	"sync"
@@ -150,18 +149,9 @@ func (q *queue) processTask(ctx context.Context, task models.Task) {
 	wctx, cancel := context.WithDeadline(ctx, task.LastRun.Add(q.workerTimeout))
 	defer cancel()
 
-	err := ctx.Err()
+	err := wctx.Err()
 	if err == nil {
 		err = handler.Process(wctx, coreClient, &task)
-	}
-	// Never release a running handler's claim. A successful handler still commits normally.
-	if err != nil && errors.Is(wctx.Err(), context.Canceled) {
-		uctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		if err := coreClient.Database().AbandonTasks(uctx, task); err != nil {
-			log.Err(err).Msg("failed to return interrupted task")
-		}
-		return
 	}
 	task.Status = models.TaskStatusComplete
 	l := models.TaskLog{
@@ -170,7 +160,12 @@ func (q *queue) processTask(ctx context.Context, task models.Task) {
 	}
 	if err != nil {
 		l.Error = err.Error()
-		if task.TriesLeft > 0 {
+		if wctx.Err() == context.Canceled {
+			// The handler has stopped. Return its attempt without the failure backoff.
+			task.TriesLeft++
+			task.Status = models.TaskStatusScheduled
+			l.Comment = "shutdown interrupted task"
+		} else if task.TriesLeft > 0 {
 			task.Status = models.TaskStatusScheduled
 			task.ScheduledAfter = time.Now().Add(time.Minute * 5)
 		} else {
