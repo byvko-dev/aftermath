@@ -87,6 +87,8 @@ func (c *client) GetAndStartTasks(ctx context.Context, limit int) ([]models.Task
 		stmt := t.CronTask.
 			SELECT(t.CronTask.AllColumns).
 			WHERE(s.AND(
+				// Leave task types introduced during a rollout for newer replicas.
+				t.CronTask.Type.IN(stringsToExp(models.TaskType("").Values())...),
 				t.CronTask.TriesLeft.GT(s.Int32(0)),
 				t.CronTask.ScheduledAfter.LT(timeToField(time.Now())),
 				t.CronTask.Status.EQ(s.String(string(models.TaskStatusScheduled))),

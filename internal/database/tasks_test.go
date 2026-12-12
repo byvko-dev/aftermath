@@ -119,10 +119,14 @@ func TestTaskClaimsAreFenced(t *testing.T) {
 	client.db.Exec(fmt.Sprintf("DELETE FROM %s;", table.CronTask.TableName()))
 	defer client.db.Exec(fmt.Sprintf("DELETE FROM %s;", table.CronTask.TableName()))
 
-	is.NoErr(client.CreateTasks(ctx, models.Task{ID: "fenced", Type: models.TaskTypeRecordSnapshots, ReferenceID: "ref", ScheduledAfter: time.Now().Add(-time.Second), TriesLeft: 2}))
+	is.NoErr(client.CreateTasks(ctx,
+		models.Task{ID: "future", Type: "NEW_JOB", ReferenceID: "new", ScheduledAfter: time.Now().Add(-time.Minute), TriesLeft: 1},
+		models.Task{ID: "fenced", Type: models.TaskTypeRecordSnapshots, ReferenceID: "ref", ScheduledAfter: time.Now().Add(-time.Second), TriesLeft: 2},
+	))
 	first, err := client.GetAndStartTasks(ctx, 1)
 	is.NoErr(err)
 	is.Equal(len(first), 1)
+	is.Equal(first[0].ID, "fenced")
 
 	// the claim goes stale (its replica froze); the sweep requeues it and another replica claims it
 	_, err = client.db.Exec(`UPDATE cron_task SET last_run = $1 WHERE id = 'fenced'`, models.TimeToString(time.Now().Add(-11*time.Minute)))
