@@ -133,7 +133,7 @@ script customLiveWidgetScript(protocol, host, id, version string) {
 				window.location.reload();
 			}
 		} catch (e) {
-			console.error(r)
+			console.error(e)
 			setTimeout(() => {window.location.reload();}, 5000);
 		}
 	});
