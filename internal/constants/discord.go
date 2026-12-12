@@ -2,7 +2,6 @@ package constants
 
 import (
 	"os"
-	"strconv"
 	"time"
 )
 
@@ -12,9 +11,6 @@ var (
 	DiscordPrimaryGuildInviteURL = MustGetEnv("PRIMARY_GUILD_INVITE_LINK")
 	DiscordPrimaryGuildID        = MustGetEnv("DISCORD_PRIMARY_GUILD_ID")
 )
-
-// DiscordShardCount overrides the gateway shard count. Every replica must use the same count.
-var DiscordShardCount, _ = strconv.Atoi(os.Getenv("DISCORD_SHARD_COUNT"))
 
 var (
 	DiscordPrimaryToken     = MustGetEnv("DISCORD_TOKEN")

@@ -124,10 +124,8 @@ type DiscordDataClient interface {
 }
 
 type GatewayLeaseClient interface {
-	ClaimShardLease(ctx context.Context, shardID, shardCount int, owner string, ttl time.Duration) (int64, bool, error)
-	RenewShardLease(ctx context.Context, shardID, shardCount int, owner string, epoch int64, ttl time.Duration) (bool, error)
-	ReleaseShardLeases(ctx context.Context, owner string) error
-	ClaimIdentifySlot(ctx context.Context, spacing time.Duration) (bool, error)
+	HoldGateway(ctx context.Context, bot, owner string) (bool, error)
+	ReleaseGateway(ctx context.Context, bot, owner string) error
 }
 
 type ModerationClient interface {

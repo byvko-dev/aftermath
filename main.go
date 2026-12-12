@@ -126,7 +126,7 @@ func main() {
 		c.Reader(alertLogs, zerolog.ErrorLevel)
 	}
 
-	globalCtx, cancel := context.WithCancel(context.Background())
+	globalCtx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
 	restObserver := rest.WithObserver(errorTracker)
@@ -188,15 +188,13 @@ func main() {
 	port := os.Getenv("PORT")
 	servers = append(servers, server.NewServer(port, handlers, log.NewMiddleware(log.Logger(), "/discord/public/callback", "/livez", "/readyz")))
 
-	c := make(chan os.Signal, 1)
-	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
-
 	// Start claiming work only after command sync succeeds and SIGTERM is handled.
 	gw, err := discordGatewayFromEnv(globalCtx, liveCoreClient, instrument, errorTracker, restObserver)
 	if err != nil {
 		log.Fatal().Err(err).Msg("discordGatewayFromEnv failed")
 	}
 	registerHealthTransitionSinks(gw, errorTracker, alertClient)
+	liveCoreClient.Background().Go(func() { gw.Run(globalCtx, cancel) })
 	go errorTracker.Start(globalCtx)
 
 	stopQueue, err := startQueueFromEnv(globalCtx, cacheCoreClient)
@@ -213,15 +211,9 @@ func main() {
 		go server.Serve(srv)
 	}
 
-	sig := <-c
-	log.Info().Msgf("received %s, exiting after cleanup", sig.String())
-	cancel()
+	<-globalCtx.Done()
+	log.Info().Msg("draining pending work")
 	shutdown := liveCoreClient.Background()
-	shutdown.Go(func() {
-		if err := gw.Disconnect(); err != nil {
-			log.Err(err).Msg("failed to release discord gateway shards")
-		}
-	})
 	shutdown.Go(stopScheduler)
 	shutdown.Go(stopQueue)
 	for _, srv := range servers {
@@ -235,7 +227,7 @@ func main() {
 	}
 	done := make(chan struct{})
 	go func() {
-		// Disconnect and Shutdown keep the group active until no new handlers can start.
+		// Run and Shutdown keep the group active until no new handlers can start.
 		shutdown.Wait()
 		close(done)
 	}()
@@ -273,11 +265,6 @@ func discordGatewayFromEnv(globalCtx context.Context, core core.Client, instrume
 	gw.Handler(gateway.ToGatewayHandler(gw, public.ReplayFileHandler))
 	gw.Handler(gateway.ToGatewayHandler(gw, public.ReplayInteractionHandler))
 
-	err = gw.Connect()
-	if err != nil {
-		return nil, errors.Wrap(err, "gateway client failed to connect")
-	}
-
 	setHealthyStatus := func() {
 		if tracker.OverallState() != metrics.HealthStateHealthy {
 			return
@@ -287,7 +274,7 @@ func discordGatewayFromEnv(globalCtx context.Context, core core.Client, instrume
 		}
 	}
 
-	setHealthyStatus()
+	gw.Handler(func(*discordgo.Session, *discordgo.Connect) { setHealthyStatus() })
 	go func(ctx context.Context) {
 		// the status update gets stuck sometimes, probably due to some Discord cache
 		time.Sleep(time.Second * 15)
