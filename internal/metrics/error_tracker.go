@@ -6,6 +6,8 @@ import (
 	"sort"
 	"sync/atomic"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 type HealthState string
@@ -45,6 +47,9 @@ type Config struct {
 	WarningRate  float64
 	CriticalRate float64
 	RecoveryRate float64
+
+	// Sources are exported as healthy with zero samples before they record anything.
+	Sources []string
 }
 
 func DefaultErrorTrackerConfig() Config {
@@ -81,10 +86,48 @@ type ErrorTracker struct {
 
 	buckets     []errorBucket
 	sourceState map[string]HealthState
+	seen        map[string]struct{}
 	sinks       []func(Transition)
 
-	overall atomic.Value
+	overall  atomic.Value
+	snapshot atomic.Pointer[healthSnapshot]
+	requests *prometheus.CounterVec
 }
+
+// healthSnapshot is the result of the latest evaluation, read by Collect.
+type healthSnapshot struct {
+	at      time.Time
+	overall HealthState
+	sources []SourceHealth
+}
+
+var (
+	healthStateDesc = prometheus.NewDesc(
+		"aftermath_upstream_health_state",
+		"Error tracker state of an upstream source at the latest evaluation: 0 healthy, 1 warning, 2 critical.",
+		[]string{"source"}, nil,
+	)
+	overallHealthStateDesc = prometheus.NewDesc(
+		"aftermath_upstream_overall_health_state",
+		"Worst source state at the latest evaluation, the state Discord health alerts report: 0 healthy, 1 warning, 2 critical.",
+		nil, nil,
+	)
+	windowRequestsDesc = prometheus.NewDesc(
+		"aftermath_upstream_window_requests",
+		"Requests to an upstream source in the error tracker's rolling window at the latest evaluation.",
+		[]string{"source"}, nil,
+	)
+	windowFailuresDesc = prometheus.NewDesc(
+		"aftermath_upstream_window_failures",
+		"Failed requests to an upstream source in the error tracker's rolling window at the latest evaluation.",
+		[]string{"source"}, nil,
+	)
+	evaluatedAtDesc = prometheus.NewDesc(
+		"aftermath_upstream_health_evaluated_timestamp_seconds",
+		"Unix time of the error tracker's latest evaluation; 0 before the first one.",
+		nil, nil,
+	)
+)
 
 func NewErrorTracker(cfg Config) *ErrorTracker {
 	cfg = normalizeConfig(cfg)
@@ -103,9 +146,64 @@ func NewErrorTracker(cfg Config) *ErrorTracker {
 		records:     make(chan recordEvent, 4096),
 		buckets:     buckets,
 		sourceState: map[string]HealthState{},
+		seen:        map[string]struct{}{},
+		requests: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Name: "aftermath_upstream_requests_total",
+			Help: "Requests the error tracker counted for an upstream source, by result.",
+		}, []string{"source", "result"}),
+	}
+	for _, source := range cfg.Sources {
+		t.markSeen(source)
 	}
 	t.overall.Store(HealthStateHealthy)
+	t.snapshot.Store(&healthSnapshot{overall: HealthStateHealthy, sources: t.healthySources()})
 	return t
+}
+
+func (t *ErrorTracker) Describe(ch chan<- *prometheus.Desc) {
+	t.requests.Describe(ch)
+	ch <- healthStateDesc
+	ch <- overallHealthStateDesc
+	ch <- windowRequestsDesc
+	ch <- windowFailuresDesc
+	ch <- evaluatedAtDesc
+}
+
+func (t *ErrorTracker) Collect(ch chan<- prometheus.Metric) {
+	t.requests.Collect(ch)
+
+	snap := t.snapshot.Load()
+	var evaluatedAt float64
+	if !snap.at.IsZero() {
+		evaluatedAt = float64(snap.at.UnixNano()) / float64(time.Second)
+	}
+	ch <- prometheus.MustNewConstMetric(evaluatedAtDesc, prometheus.GaugeValue, evaluatedAt)
+	ch <- prometheus.MustNewConstMetric(overallHealthStateDesc, prometheus.GaugeValue, float64(severity(snap.overall)))
+	for _, s := range snap.sources {
+		ch <- prometheus.MustNewConstMetric(healthStateDesc, prometheus.GaugeValue, float64(severity(s.State)), s.Source)
+		ch <- prometheus.MustNewConstMetric(windowRequestsDesc, prometheus.GaugeValue, float64(s.Total), s.Source)
+		ch <- prometheus.MustNewConstMetric(windowFailuresDesc, prometheus.GaugeValue, float64(s.Failed), s.Source)
+	}
+}
+
+// markSeen keeps a source's series exported once it has recorded, so an idle
+// source reports healthy with zero samples instead of disappearing.
+func (t *ErrorTracker) markSeen(source string) {
+	if _, ok := t.seen[source]; ok {
+		return
+	}
+	t.seen[source] = struct{}{}
+	t.requests.WithLabelValues(source, "success")
+	t.requests.WithLabelValues(source, "failure")
+}
+
+func (t *ErrorTracker) healthySources() []SourceHealth {
+	sources := make([]SourceHealth, 0, len(t.seen))
+	for source := range t.seen {
+		sources = append(sources, SourceHealth{Source: source, State: HealthStateHealthy})
+	}
+	sort.Slice(sources, func(i, j int) bool { return sources[i].Source < sources[j].Source })
+	return sources
 }
 
 func (t *ErrorTracker) RegisterSink(sink func(Transition)) {
@@ -156,6 +254,13 @@ func (t *ErrorTracker) applyRecord(rec recordEvent) {
 		stats.Failed++
 	}
 	bucket.Sources[rec.source] = stats
+
+	t.markSeen(rec.source)
+	result := "success"
+	if rec.failed {
+		result = "failure"
+	}
+	t.requests.WithLabelValues(rec.source, result).Inc()
 }
 
 func (t *ErrorTracker) drainRecords() {
@@ -209,6 +314,14 @@ func (t *ErrorTracker) evaluate(now time.Time) {
 
 	t.sourceState = nextSourceState
 	t.overall.Store(overallState)
+
+	exported := sources
+	for _, idle := range t.healthySources() {
+		if _, ok := statsBySource[idle.Source]; !ok {
+			exported = append(exported, idle)
+		}
+	}
+	t.snapshot.Store(&healthSnapshot{at: now, overall: overallState, sources: exported})
 
 	if transition.From == transition.To {
 		return

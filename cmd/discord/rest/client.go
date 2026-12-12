@@ -21,6 +21,9 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
+// ObserverSource is the source name the error tracker reports Discord REST requests under.
+const ObserverSource = "discord"
+
 type RequestObserver interface {
 	Record(source, operation string, failed bool)
 }
@@ -280,7 +283,7 @@ func (c *Client) observe(operation string, err error) error {
 	}
 
 	failed := err != nil && shouldCountDiscordFailure(err)
-	c.observer.Record("discord", operation, failed)
+	c.observer.Record(ObserverSource, operation, failed)
 	return err
 }
 
