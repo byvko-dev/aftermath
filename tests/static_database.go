@@ -152,7 +152,7 @@ func (c *staticTestingDatabase) GetVehiclesLastBattleTimes(ctx context.Context, 
 func (c *staticTestingDatabase) GetVehicleSnapshots(ctx context.Context, accountID string, vehicleIDs []string, kind models.SnapshotType, options ...database.Query) ([]models.VehicleSnapshot, error) {
 	return nil, errors.New("GetVehicleSnapshots not implemented")
 }
-func (c *staticTestingDatabase) DeleteExpiredSnapshots(ctx context.Context, expiration time.Time) (int, error) {
+func (c *staticTestingDatabase) DeleteExpiredSnapshots(ctx context.Context, from, expiration time.Time) (int, error) {
 	return 0, errors.New("DeleteExpiredSnapshots not implemented")
 }
 

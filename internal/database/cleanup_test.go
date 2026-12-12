@@ -29,13 +29,15 @@ func TestSnapshotCleanup(t *testing.T) {
 
 	defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE id = '%s';", table.Account.TableName(), accountID))
 
-	t.Run("delete expired snapshot when a new one is present", func(t *testing.T) {
+	t.Run("keep the session baseline when a newer snapshot is present", func(t *testing.T) {
 		is := is.New(t)
 
 		id1, id2 := "s-1", "s-2"
-		defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE id IN ('%s', '%s');", table.VehicleSnapshot.TableName(), id1, id2))
+		defer client.db.Exec(`DELETE FROM vehicle_snapshot WHERE account_id = $1`, accountID)
 
-		expiredTime := time.Now().Add(time.Hour * -1)
+		ctx := context.Background()
+		cutoff := time.Now().UTC().AddDate(-1, 0, 0).Truncate(time.Second)
+		expiredTime := cutoff.AddDate(0, 0, -10)
 		expired := models.VehicleSnapshot{
 			ID:          id1,
 			VehicleID:   "v1",
@@ -47,7 +49,10 @@ func TestSnapshotCleanup(t *testing.T) {
 			LastBattleTime: expiredTime,
 		}
 
-		notExpiredTime := time.Now()
+		baseline := expired
+		baseline.ID = "baseline"
+		baseline.CreatedAt = cutoff.AddDate(0, 0, -1)
+		notExpiredTime := cutoff.Add(100 * time.Millisecond)
 		notExpired := models.VehicleSnapshot{
 			ID:          id2,
 			VehicleID:   "v1",
@@ -59,10 +64,23 @@ func TestSnapshotCleanup(t *testing.T) {
 			LastBattleTime: notExpiredTime,
 		}
 
-		err := client.CreateVehicleSnapshots(context.Background(), &expired, &notExpired)
+		err := client.CreateVehicleSnapshots(ctx, &expired, &baseline, &notExpired)
 		is.NoErr(err)
-		_, err = client.DeleteExpiredSnapshots(context.Background(), notExpiredTime.Add(time.Minute*-1))
+		// One baseline supersedes more rows than a single delete can commit.
+		_, err = client.db.ExecContext(ctx, `
+INSERT INTO vehicle_snapshot (id, created_at, type, vehicle_id, reference_id, battles, last_battle_time, account_id)
+SELECT 'older-' || i, created_at, type, vehicle_id, reference_id, battles, last_battle_time, account_id
+FROM vehicle_snapshot CROSS JOIN generate_series(1, 5000) i WHERE id = $1`, expired.ID)
 		is.NoErr(err)
+		for _, expected := range []int{5001, 0} {
+			count, err := client.DeleteExpiredSnapshots(ctx, baseline.CreatedAt, cutoff)
+			is.NoErr(err)
+			is.Equal(count, expected)
+		}
+		session, err := client.GetVehicleSnapshots(ctx, accountID, nil, models.SnapshotTypeDaily, WithCreatedBefore(cutoff.Add(-time.Second)))
+		is.NoErr(err)
+		is.Equal(len(session), 1)
+		is.Equal(session[0].ID, baseline.ID)
 		{
 			survived, err := client.GetVehicleSnapshots(context.Background(), accountID, nil, models.SnapshotTypeDaily)
 			is.NoErr(err)
@@ -96,7 +114,7 @@ func TestSnapshotCleanup(t *testing.T) {
 
 		err := client.CreateVehicleSnapshots(context.Background(), &expired)
 		is.NoErr(err)
-		_, err = client.DeleteExpiredSnapshots(context.Background(), expiredTime.Add(time.Hour))
+		_, err = client.DeleteExpiredSnapshots(context.Background(), expiredTime, expiredTime.Add(time.Hour))
 		is.NoErr(err)
 
 		survived, err := client.GetVehicleSnapshots(context.Background(), accountID, nil, models.SnapshotTypeDaily)
