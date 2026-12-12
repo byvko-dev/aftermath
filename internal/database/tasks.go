@@ -136,8 +136,8 @@ func (c *client) GetAndStartTasks(ctx context.Context, limit int) ([]models.Task
 }
 
 /*
-AbandonTasks puts claimed tasks that never started back on the schedule and returns their attempt.
-Each task is the one GetAndStartTasks returned: a task requeued or claimed again since then is left alone.
+AbandonTasks returns an interrupted attempt after its handler stops. Save any batch
+cursor and remaining targets, but only while the original claim is still current.
 */
 func (c *client) AbandonTasks(ctx context.Context, tasks ...models.Task) error {
 	return c.withTx(ctx, func(tx *transaction) error {
@@ -154,6 +154,9 @@ func (c *client) AbandonTasks(ctx context.Context, tasks ...models.Task) error {
 
 			stmt := t.CronTask.
 				UPDATE(
+					t.CronTask.Data,
+					t.CronTask.Targets,
+					t.CronTask.ScheduledAfter,
 					t.CronTask.Logs,
 					t.CronTask.Status,
 					t.CronTask.TriesLeft,

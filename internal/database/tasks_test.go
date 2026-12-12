@@ -71,6 +71,8 @@ func TestCronTasks(t *testing.T) {
 		is.NoErr(err)
 		is.Equal(claimed.TriesLeft, started[0].TriesLeft)
 
+		started[0].Data = map[string]string{"cursor": "last committed batch"}
+		started[0].Targets = []string{"remaining"}
 		err = client.AbandonTasks(context.Background(), started[0])
 		is.NoErr(err)
 
@@ -78,6 +80,8 @@ func TestCronTasks(t *testing.T) {
 		is.NoErr(err)
 		is.True(abandoned.ID == started[0].ID)
 		is.True(abandoned.Status == models.TaskStatusScheduled)
+		is.Equal(abandoned.Data, started[0].Data)
+		is.Equal(abandoned.Targets, started[0].Targets)
 		is.Equal(abandoned.TriesLeft, started[0].TriesLeft+1) // abandoning returns the attempt
 	}
 
