@@ -65,7 +65,7 @@ func customWidgetFromID(ctx context.Context, core core.Client, widgetID string) 
 					return
 				}
 
-				_, err = backend.RecordAccountSnapshots(c, core.Wargaming(), core.Database(), realm, backend.WithReference(account, widget), backend.WithType(models.SnapshotTypeWidget))
+				_, err := backend.RecordAccountSnapshots(c, core.Wargaming(), core.Database(), realm, backend.WithReference(account, widget), backend.WithType(models.SnapshotTypeWidget))
 				if err != nil {
 					log.Err(err).Str("widgetId", widget).Str("account", account).Msg("failed to record a new session for an existing widget")
 					return

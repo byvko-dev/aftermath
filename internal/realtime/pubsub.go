@@ -40,7 +40,7 @@ type PubSubClient struct {
 	listenersMx *sync.Mutex
 }
 
-func NewClient() Client {
+func NewClient() *PubSubClient {
 	return &PubSubClient{
 		listenersMx: &sync.Mutex{},
 		listeners:   make(map[string][]listener),
@@ -67,8 +67,8 @@ func (c *PubSubClient) NewTopic(topic string) error {
 
 func (c *PubSubClient) Send(ctx context.Context, data Message) error {
 	c.listenersMx.Lock()
+	defer c.listenersMx.Unlock()
 	listeners, ok := c.listeners[data.Topic]
-	c.listenersMx.Unlock()
 
 	if ok {
 		if len(listeners) < 1 {
@@ -103,7 +103,7 @@ func (c *PubSubClient) Listen(topic string) (chan Message, func(), error) {
 		return nil, nil, ErrInvalidTopic
 	}
 
-	ch := make(chan Message)
+	ch := make(chan Message, 1)
 
 	id := c.lastID + 1
 	c.lastID = id

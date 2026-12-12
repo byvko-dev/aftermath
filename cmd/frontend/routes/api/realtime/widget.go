@@ -37,16 +37,15 @@ var WidgetSettings handler.WebSocket = func(ctx *handler.Context) (*websocket.Up
 		return nil, nil, ctx.String("failed to register a pubsub topic")
 	}
 
-	listenCh, closeListener, err := ctx.PubSub().Listen(topicID)
-	if err != nil {
-		ctx.SetStatus(http.StatusInternalServerError)
-		return nil, nil, ctx.String("failed to register a pubsub listener")
-	}
-
 	return defaultUpgrader, func(conn *websocket.Conn) error {
+		listenCh, closeListener, err := ctx.PubSub().Listen(topicID)
+		if err != nil {
+			return conn.Close()
+		}
 		data := map[string]any{"widgetId": settings.ID}
 		err = conn.WriteJSON(data)
 		if err != nil {
+			closeListener()
 			defer conn.Close()
 			return conn.WriteMessage(websocket.TextMessage, []byte("failed to write message: "+err.Error()))
 		}
@@ -62,12 +61,7 @@ var WidgetSettings handler.WebSocket = func(ctx *handler.Context) (*websocket.Up
 
 			for {
 				var data map[string]any
-				err := conn.ReadJSON(&data)
-				if err != nil {
-					if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
-						return
-					}
-					_ = conn.WriteMessage(websocket.TextMessage, []byte("invalid message: "+err.Error()))
+				if err := conn.ReadJSON(&data); err != nil {
 					return
 				}
 

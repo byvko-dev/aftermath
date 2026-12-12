@@ -84,8 +84,13 @@ func main() {
 		return l.Level(level)
 	})
 
+	pubsub, closePubSub, err := realtime.NewPostgresClient(db.Unsafe(), constants.DatabaseConnString)
+	if err != nil {
+		log.Fatal().Err(err).Msg("failed to listen for widget reloads")
+	}
+	defer closePubSub()
 	errorTracker := metrics.NewErrorTracker(metrics.DefaultErrorTrackerConfig())
-	liveCoreClient, cacheCoreClient := coreClientsFromEnv(db, errorTracker)
+	liveCoreClient, cacheCoreClient := coreClientsFromEnv(db, pubsub, errorTracker)
 
 	// Metrics instrument
 	instrument, err := metrics.NewInstrument(wargaming.IncompleteVehicleStats)
@@ -400,7 +405,7 @@ func startQueueFromEnv(ctx context.Context, coreClient core.Client) (func(), err
 	return q.Start(ctx)
 }
 
-func coreClientsFromEnv(db database.Client, observer metrics.ErrorObserver) (core.Client, core.Client) {
+func coreClientsFromEnv(db database.Client, pubsub realtime.Client, observer metrics.ErrorObserver) (core.Client, core.Client) {
 	bsClient, err := blitzstars.NewClient(constants.BlitzStarsApiURL, time.Second*10)
 	if err != nil {
 		log.Fatal().Msgf("failed to init a blitzstars client %s", err)
@@ -423,9 +428,6 @@ func coreClientsFromEnv(db database.Client, observer metrics.ErrorObserver) (cor
 	if err != nil {
 		log.Fatal().Msgf("fetch#NewMultiSourceClient failed %s", err)
 	}
-
-	// PubSub client - shared across fetch clients
-	pubsub := realtime.NewClient()
 
 	return core.NewClient(liveFetchClient, liveClient, db, pubsub), core.NewClient(cacheFetchClient, cacheClient, db, pubsub)
 }
