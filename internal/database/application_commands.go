@@ -2,12 +2,47 @@ package database
 
 import (
 	"context"
+	"time"
 
 	m "github.com/cufee/aftermath/internal/database/gen/public/model"
 	t "github.com/cufee/aftermath/internal/database/gen/public/table"
 	"github.com/cufee/aftermath/internal/database/models"
 	s "github.com/go-jet/jet/v2/postgres"
 )
+
+// SyncCommands records the highest schema version before the first external write.
+// A crash partway through must not let an older pod undo those writes. Lock and
+// recheck the row for the duration of sync; the same version can repair a partial run.
+func (c *client) SyncCommands(ctx context.Context, appID string, version int, sync func(check func() error) error) error {
+	key := "discord_commands:" + appID
+	_, err := c.db.ExecContext(ctx, `
+INSERT INTO app_configuration AS cfg (id, key, created_at, updated_at, value)
+VALUES ($1, $1, $2, $2, convert_to($3::int::text, 'UTF8'))
+ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+WHERE convert_from(cfg.value, 'UTF8')::int < $3`, key, models.TimeToString(time.Now()), version)
+	if err != nil {
+		return err
+	}
+	tx, err := c.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	// Command sync has a 30s deadline. Release the lock even on a lost node.
+	if _, err := tx.ExecContext(ctx, `SET LOCAL idle_in_transaction_session_timeout = '35s'`); err != nil {
+		return err
+	}
+	var current int
+	err = tx.QueryRowContext(ctx, `SELECT convert_from(value, 'UTF8')::int FROM app_configuration WHERE key = $1 FOR UPDATE`, key).Scan(&current)
+	if err != nil || current != version {
+		return err
+	}
+	return sync(func() error {
+		// Only the original connection can confirm it still holds the row lock.
+		_, err := tx.ExecContext(ctx, `SELECT 1`)
+		return err
+	})
+}
 
 func (c *client) GetCommandsByID(ctx context.Context, commandIDs ...string) ([]models.ApplicationCommand, error) {
 	if len(commandIDs) < 1 {

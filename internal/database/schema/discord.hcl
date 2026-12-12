@@ -202,3 +202,45 @@ table "discord_ad_run" {
     columns = [column.message_id]
   }
 }
+
+table "gateway_shard_lease" {
+  schema = schema.main
+  column "shard_id" {
+    null = false
+    type = integer
+  }
+  column "shard_count" {
+    null = false
+    type = integer
+  }
+  column "owner" {
+    null = false
+    type = text
+  }
+  column "epoch" {
+    null = false
+    type = bigint
+  }
+  column "expires_at" {
+    null = false
+    type = timestamptz
+  }
+  primary_key {
+    columns = [column.shard_id]
+  }
+}
+
+table "gateway_identify" {
+  schema = schema.main
+  column "bucket" {
+    null = false
+    type = integer
+  }
+  column "last_at" {
+    null = false
+    type = timestamptz
+  }
+  primary_key {
+    columns = [column.bucket]
+  }
+}
