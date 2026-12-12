@@ -56,7 +56,7 @@ func RegisterDefaultTasks(s *scheduler, coreClient core.Client) error {
 		// Import around the time WG releases game updates, then reload every replica's search cache.
 		{"10 10,12 * * *", "update_glossary", UpdateGlossaryWorker(coreClient)},
 		{"15 10,12 * * *", "", RefreshGlossaryCacheWorker(coreClient)},
-		{"0 0 * * *", "update_averages", UpdateAveragesWorker(coreClient)},
+		{"7 0 * * *", "update_averages", UpdateAveragesWorker(coreClient)},
 		{"0 9 * * *", "create_snapshot_tasks_NA", CreateSnapshotTasksWorker(coreClient, "NA")},
 		{"0 1 * * *", "create_snapshot_tasks_EU", CreateSnapshotTasksWorker(coreClient, "EU")},
 		{"0 18 * * *", "create_snapshot_tasks_AS", CreateSnapshotTasksWorker(coreClient, "AS")},
