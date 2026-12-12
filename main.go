@@ -79,7 +79,7 @@ func main() {
 		case len(os.Args) == 3 && os.Args[2] == "cleanup":
 			err = tasks.CreateCleanupTasks(db)
 		case len(os.Args) == 4 && os.Args[2] == "snapshots" && (os.Args[3] == "NA" || os.Args[3] == "EU" || os.Args[3] == "AS"):
-			err = tasks.CreateRecordSnapshotsTasks(db, os.Args[3], true)
+			err = tasks.CreateDailySnapshotTasks(db, os.Args[3])
 		default:
 			log.Fatal().Msg("usage: schedule cleanup | schedule snapshots NA|EU|AS")
 		}

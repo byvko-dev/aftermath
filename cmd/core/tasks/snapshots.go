@@ -64,7 +64,17 @@ func init() {
 	}
 }
 
-func CreateRecordSnapshotsTasks(db database.Client, realm string, daily bool) error {
+func CreateDailySnapshotTasks(db database.Client, realm string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	tasks, err := BuildSnapshotTasks(ctx, db, realm)
+	if err != nil || len(tasks) == 0 {
+		return err
+	}
+	return database.CreateDailyTasks(ctx, db, tasks...)
+}
+
+func BuildSnapshotTasks(ctx context.Context, db database.AccountsClient, realm string) ([]models.Task, error) {
 	realm = strings.ToUpper(realm)
 	task := models.Task{
 		Type:           models.TaskTypeRecordSnapshots,
@@ -77,16 +87,13 @@ func CreateRecordSnapshotsTasks(db database.Client, realm string, daily bool) er
 		TriesLeft: 3,
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
-	defer cancel()
-
 	accounts, err := db.GetRealmAccountIDs(ctx, realm)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(accounts) < 1 {
 		log.Warn().Str("realm", realm).Msg("no accounts on realm")
-		return nil
+		return nil, nil
 	}
 
 	// This update requires (3 + 2n) requests per n players
@@ -100,14 +107,5 @@ func CreateRecordSnapshotsTasks(db database.Client, realm string, daily bool) er
 		task.Targets = batch
 		tasks = append(tasks, task)
 	}
-	if daily {
-		return database.CreateDailyTasks(ctx, db, tasks...)
-	}
-	err = db.CreateTasks(ctx, tasks...)
-	if err != nil {
-		return err
-	}
-
-	log.Debug().Int("count", len(tasks)).Msg("scheduled realm account snapshots tasks")
-	return nil
+	return tasks, nil
 }

@@ -1,9 +1,11 @@
 package private
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/cufee/aftermath/cmd/core"
 	"github.com/cufee/aftermath/cmd/core/tasks"
@@ -23,7 +25,13 @@ func SaveRealmSnapshots(client core.Client) http.HandlerFunc {
 			return
 		}
 
-		err := tasks.CreateRecordSnapshotsTasks(client.Database(), realm, false)
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		db := client.Database()
+		batch, err := tasks.BuildSnapshotTasks(ctx, db, realm)
+		if err == nil {
+			err = db.CreateTasks(ctx, batch...)
+		}
 		if err != nil {
 			http.Error(w, "failed to create tasks: "+err.Error(), http.StatusBadRequest)
 			return
