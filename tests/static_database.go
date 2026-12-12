@@ -189,7 +189,7 @@ func (c *staticTestingDatabase) ReleaseGateway(ctx context.Context, bot, owner s
 	return errors.New("ReleaseGateway not implemented")
 }
 
-func (c *staticTestingDatabase) SyncCommands(ctx context.Context, appID string, version int, sync func(check func() error) error) error {
+func (c *staticTestingDatabase) SyncCommands(ctx context.Context, appID string, sync func(check func() error) error) error {
 	return errors.New("SyncCommands not implemented")
 }
 

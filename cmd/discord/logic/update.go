@@ -18,11 +18,8 @@ type command struct {
 	cached    *models.ApplicationCommand
 }
 
-// Increment whenever the public or private slash command definitions change.
-const commandSchemaVersion = 1
-
 func UpdateCommands(ctx context.Context, db database.Client, rest *rest.Client, commands []builder.Command) error {
-	return db.SyncCommands(ctx, rest.ApplicationID(), commandSchemaVersion, func(check func() error) error {
+	return db.SyncCommands(ctx, rest.ApplicationID(), func(check func() error) error {
 		return updateCommands(ctx, db, rest, commands, check)
 	})
 }
@@ -92,12 +89,8 @@ func updateCommands(ctx context.Context, db database.Client, rest *rest.Client, 
 			if err != nil {
 				return err
 			}
-			if data.cached == nil || data.cached.Hash != hash || os.Getenv("FORCE_UPDATE_DISCORD_COMMANDS") == "true" {
+			if data.cached == nil || data.cached.Hash != hash || data.cached.Version != data.current.Version || os.Getenv("FORCE_UPDATE_DISCORD_COMMANDS") == "true" {
 				log.Debug().Str("name", data.current.Name).Str("id", data.current.ID).Msg("updating a global command")
-				hash, err := hashAny(data.requested.ApplicationCommand)
-				if err != nil {
-					return err
-				}
 				command, err := rest.UpdateGlobalApplicationCommand(ctx, data.current.ID, data.requested.ApplicationCommand, check)
 				if err != nil {
 					return err

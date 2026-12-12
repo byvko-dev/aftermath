@@ -109,7 +109,7 @@ type TasksClient interface {
 }
 
 type DiscordDataClient interface {
-	SyncCommands(ctx context.Context, appID string, version int, sync func(check func() error) error) error
+	SyncCommands(ctx context.Context, appID string, sync func(check func() error) error) error
 	UpsertCommands(ctx context.Context, commands ...models.ApplicationCommand) error
 	GetCommandsByID(ctx context.Context, commandIDs ...string) ([]models.ApplicationCommand, error)
 
