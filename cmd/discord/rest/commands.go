@@ -7,6 +7,10 @@ import (
 	"github.com/cufee/aftermath/internal/discord"
 )
 
+func (c *Client) ApplicationID() string {
+	return c.applicationID
+}
+
 func (c *Client) OverwriteGlobalApplicationCommands(ctx context.Context, data []discord.ApplicationCommand) error {
 	req, err := c.request("PUT", discordgo.EndpointApplicationGlobalCommands(c.applicationID), data)
 	if err != nil {

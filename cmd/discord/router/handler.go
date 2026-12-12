@@ -53,8 +53,13 @@ func (router *router) HTTPHandler(replies *sync.WaitGroup) (http.HandlerFunc, er
 
 		cmd, err := router.routeInteraction(data)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			log.Err(err).Str("id", data.ID).Msg("failed to route interaction")
+			log.Warn().Err(err).Str("id", data.ID).Msg("failed to route interaction")
+			w.Header().Set("Content-Type", "application/json")
+			if data.Type == discordgo.InteractionApplicationCommandAutocomplete {
+				w.Write([]byte(`{"type":8,"data":{"choices":[]}}`))
+			} else {
+				w.Write([]byte(`{"type":4,"data":{"flags":64,"content":"Aftermath is updating. Please try again in a minute."}}`))
+			}
 			return
 		}
 

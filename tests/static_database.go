@@ -204,6 +204,10 @@ func (c *staticTestingDatabase) ClaimIdentifySlot(ctx context.Context, spacing t
 	return false, errors.New("ClaimIdentifySlot not implemented")
 }
 
+func (c *staticTestingDatabase) SyncCommands(ctx context.Context, appID string, version int, sync func() error) error {
+	return errors.New("SyncCommands not implemented")
+}
+
 func (c *staticTestingDatabase) UpsertCommands(ctx context.Context, commands ...models.ApplicationCommand) error {
 	return errors.New("UpsertCommands not implemented")
 }

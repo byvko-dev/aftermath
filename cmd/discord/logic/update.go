@@ -18,7 +18,16 @@ type command struct {
 	cached    *models.ApplicationCommand
 }
 
+// Increment whenever the public or private slash command definitions change.
+const commandSchemaVersion = 1
+
 func UpdateCommands(ctx context.Context, db database.Client, rest *rest.Client, commands []builder.Command) error {
+	return db.SyncCommands(ctx, rest.ApplicationID(), commandSchemaVersion, func() error {
+		return updateCommands(ctx, db, rest, commands)
+	})
+}
+
+func updateCommands(ctx context.Context, db database.Client, rest *rest.Client, commands []builder.Command) error {
 	var commandByName = make(map[string]command)
 	for _, cmd := range commands {
 		if cmd.Type != builder.CommandTypeChat {
@@ -41,7 +50,7 @@ func UpdateCommands(ctx context.Context, db database.Client, rest *rest.Client, 
 		currentIDs = append(currentIDs, cmd.ID)
 	}
 
-	cachedCommands, err := db.GetCommandsByID(context.Background(), currentIDs...)
+	cachedCommands, err := db.GetCommandsByID(ctx, currentIDs...)
 	if err != nil {
 		return err
 	}
@@ -64,7 +73,7 @@ func UpdateCommands(ctx context.Context, db database.Client, rest *rest.Client, 
 			if err != nil {
 				return err
 			}
-			err = db.UpsertCommands(context.Background(), models.ApplicationCommand{ID: command.ID, Name: command.Name, Hash: hash, Version: command.Version})
+			err = db.UpsertCommands(ctx, models.ApplicationCommand{ID: command.ID, Name: command.Name, Hash: hash, Version: command.Version})
 			if err != nil {
 				return err
 			}
@@ -93,7 +102,7 @@ func UpdateCommands(ctx context.Context, db database.Client, rest *rest.Client, 
 				if err != nil {
 					return err
 				}
-				err = db.UpsertCommands(context.Background(), models.ApplicationCommand{ID: command.ID, Name: command.Name, Hash: hash, Version: command.Version})
+				err = db.UpsertCommands(ctx, models.ApplicationCommand{ID: command.ID, Name: command.Name, Hash: hash, Version: command.Version})
 				if err != nil {
 					return err
 				}
