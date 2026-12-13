@@ -15,7 +15,7 @@ import (
 	pg "github.com/go-jet/jet/v2/postgres"
 	"golang.org/x/text/language"
 
-	_ "github.com/lib/pq"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 //go:generate go run ./generate.go
@@ -179,14 +179,18 @@ func NewPostgresClient(ctx context.Context, connString string, options ...Client
 		apply(&opts)
 	}
 
-	sqldb, err := sql.Open("postgres", connString)
+	// pgx interrupts the socket on cancellation even when the old primary
+	// cannot receive a separate PostgreSQL cancel request.
+	sqldb, err := sql.Open("pgx", connString)
 	if err != nil {
 		return nil, err
 	}
 	sqldb.SetMaxOpenConns(25)
 	sqldb.SetMaxIdleConns(10)
+	sqldb.SetConnMaxIdleTime(10 * time.Second)
 
 	if err := sqldb.PingContext(ctx); err != nil {
+		sqldb.Close()
 		return nil, err
 	}
 
