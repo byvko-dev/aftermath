@@ -4,6 +4,18 @@ This is the most recent revision/rewrite of Aftermath. The main goal of this pro
 ## Deploying
 Deploying Aftermath is relatively simple. You can build the binary manually, use Docker Compose, or build a Docker image.
 
+### Daily tasks
+Run these commands as Kubernetes CronJobs or with your host scheduler. Use the same image and environment as the service. Each invocation queues work in Postgres and exits. The service processes it. Retries on the same UTC day do not queue a second batch.
+
+| UTC | Command |
+| --- | --- |
+| 01:00 | `/app schedule snapshots EU` |
+| 05:00 | `/app schedule cleanup` |
+| 09:00 | `/app schedule snapshots NA` |
+| 18:00 | `/app schedule snapshots AS` |
+
+Keep `SCHEDULER_ENABLED=true` for cache refreshes and stale task recovery. When upgrading, stop the old in-process scheduler before enabling the four external jobs.
+
 ### Docker Compose with [Dokploy](https://dokploy.com/)
 - Get a VPS instalnce. Purchase a domain and point it to this instance.
 - Create a new Bot Application in Discord

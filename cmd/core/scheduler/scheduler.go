@@ -16,11 +16,8 @@ type scheduler struct {
 }
 
 func New() (*scheduler, error) {
-	// v1 waited for running jobs indefinitely. Keep that behavior in practice,
-	// including the averages worker's fifteen-minute jitter, instead of v2's
-	// default ten-second timeout. Reserve room for gocron's two-second margin.
 	cron, err := gocron.NewScheduler(gocron.WithLocation(time.UTC),
-		gocron.WithStopTimeout(time.Duration(1<<63-1)-2*time.Second))
+		gocron.WithStopTimeout(20*time.Second))
 	if err != nil {
 		return nil, err
 	}
@@ -50,16 +47,10 @@ func RegisterDefaultTasks(s *scheduler, coreClient core.Client) error {
 		cron string
 		fn   func()
 	}{
-		{"0 * * * *", RestartTasksWorker(coreClient)},
-		{"0 15 * * *", CleanupPubSubWorker(coreClient)},
-		{"0 5 * * *", CreateCleanupTaskWorker(coreClient)},
+		{"*/5 * * * *", RestartTasksWorker(coreClient)},
 		// Refresh around the time WG releases game updates.
-		{"10 12 * * *", UpdateGlossaryWorker(coreClient)},
-		{"10 10 * * *", UpdateGlossaryWorker(coreClient)},
-		{"0 0 * * *", UpdateAveragesWorker(coreClient)},
-		{"0 9 * * *", CreateSnapshotTasksWorker(coreClient, "NA")},
-		{"0 1 * * *", CreateSnapshotTasksWorker(coreClient, "EU")},
-		{"0 18 * * *", CreateSnapshotTasksWorker(coreClient, "AS")},
+		{"10 10,12 * * *", UpdateGlossaryWorker(coreClient)},
+		{"7 0 * * *", UpdateAveragesWorker(coreClient)},
 	}
 	for _, job := range jobs {
 		if _, err := s.Add(job.cron, job.fn); err != nil {

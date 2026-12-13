@@ -12,6 +12,19 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func (c *client) CreateVehicleSnapshots(ctx context.Context, snapshots ...*models.VehicleSnapshot) error {
+	return c.withTx(ctx, func(tx *transaction) error { return tx.createVehicleSnapshots(ctx, snapshots...) })
+}
+
+func (c *client) CreateAccountSnapshots(ctx context.Context, snapshots ...*models.AccountSnapshot) error {
+	for _, snapshot := range snapshots {
+		if err := c.CreateSnapshot(ctx, snapshot); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func TestVehicleSnapshots(t *testing.T) {
 	client := MustTestClient(t)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*15)
@@ -25,6 +38,15 @@ func TestVehicleSnapshots(t *testing.T) {
 	assert.NoError(t, err, "failed to upsert an account")
 
 	defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE id = '%s';", table.Account.TableName(), accountID))
+
+	t.Run("failed vehicle batch rolls back the account marker", func(t *testing.T) {
+		account := &models.AccountSnapshot{ID: t.Name(), AccountID: accountID, Type: models.SnapshotTypeDaily}
+		vehicle := &models.VehicleSnapshot{ID: t.Name(), AccountID: accountID, Type: models.SnapshotTypeDaily}
+		assert.Error(t, client.CreateSnapshot(ctx, account, vehicle, vehicle))
+		assert.NoError(t, client.CreateSnapshot(ctx, account, vehicle))
+		client.db.Exec(`DELETE FROM account_snapshot WHERE id = $1`, account.ID)
+		client.db.Exec(`DELETE FROM vehicle_snapshot WHERE id = $1`, vehicle.ID)
+	})
 
 	createdAtVehicle1 := time.Date(2023, 6, 1, 0, 0, 0, 0, time.UTC)
 	createdAtVehicle2 := time.Date(2023, 8, 1, 0, 0, 0, 100, time.UTC)

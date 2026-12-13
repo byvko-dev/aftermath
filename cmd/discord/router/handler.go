@@ -52,8 +52,13 @@ func (router *router) HTTPHandler() (http.HandlerFunc, error) {
 
 		cmd, err := router.routeInteraction(data)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			log.Err(err).Str("id", data.ID).Msg("failed to route interaction")
+			log.Warn().Err(err).Str("id", data.ID).Msg("failed to route interaction")
+			w.Header().Set("Content-Type", "application/json")
+			if data.Type == discordgo.InteractionApplicationCommandAutocomplete {
+				w.Write([]byte(`{"type":8,"data":{"choices":[]}}`))
+			} else {
+				w.Write([]byte(`{"type":4,"data":{"flags":64,"content":"Aftermath is updating. Please try again in a minute."}}`))
+			}
 			return
 		}
 
@@ -78,13 +83,13 @@ func (router *router) HTTPHandler() (http.HandlerFunc, error) {
 		}
 
 		// run the interaction handler
-		go func() {
+		router.core.Background().Go(func() {
 			// while the limit for a deferred reply is on a scale of minutes, we probably do not want a user to wait that long
 			ctx, cancel := context.WithTimeout(context.Background(), time.Second*15)
 			defer cancel()
 
 			router.handleInteraction(ctx, data, cmd)
-		}()
+		})
 	}, nil
 }
 

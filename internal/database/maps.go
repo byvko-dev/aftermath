@@ -2,6 +2,8 @@ package database
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/cufee/aftermath-assets/types"
@@ -23,13 +25,14 @@ func toMap(record *m.GameMap) types.Map {
 	return data
 }
 
-func (c *client) UpsertMaps(ctx context.Context, maps map[string]types.Map) error {
-	if len(maps) < 1 {
+func (c *client) UpsertMaps(ctx context.Context, dataByID map[string]types.Map) error {
+	if len(dataByID) < 1 {
 		return nil
 	}
 
 	return c.withTx(ctx, func(tx *transaction) error {
-		for id, data := range maps {
+		for _, id := range slices.Sorted(maps.Keys(dataByID)) {
+			data := dataByID[id]
 			model := m.GameMap{
 				ID:              id,
 				CreatedAt:       models.TimeToString(time.Now()),

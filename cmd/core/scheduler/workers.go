@@ -5,15 +5,12 @@ import (
 	"bytes"
 	"context"
 	"io"
-	"math/rand/v2"
 	"time"
 
 	"github.com/cufee/aftermath-assets/types"
 	"github.com/cufee/aftermath/cmd/core"
-	"github.com/cufee/aftermath/cmd/core/tasks"
 	"golang.org/x/text/language"
 
-	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/external/github"
 	"github.com/cufee/aftermath/internal/glossary"
@@ -21,68 +18,23 @@ import (
 	"github.com/cufee/aftermath/internal/log"
 )
 
-func CreateCleanupTaskWorker(client core.Client) func() {
-	return func() {
-		err := tasks.CreateCleanupTasks(client)
-		if err != nil {
-			log.Err(err).Msg("failed to schedule a cleanup tasks")
-		}
-	}
-}
-
-func CreateSnapshotTasksWorker(client core.Client, realm string) func() {
-	return func() {
-		err := tasks.CreateRecordSnapshotsTasks(client, realm)
-		if err != nil {
-			log.Err(err).Str("realm", realm).Msg("failed to schedule session update tasks")
-		}
-	}
-}
-
 func RestartTasksWorker(core core.Client) func() {
 	return func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second*15)
 		defer cancel()
 
-		staleTasks, err := core.Database().GetStaleTasks(ctx, 100)
+		requeued, err := core.Database().RequeueStaleTasks(ctx)
 		if err != nil {
-			if database.IsNotFound(err) {
-				log.Debug().Msg("no stale tasks found")
-				return
-			}
 			log.Err(err).Msg("failed to reschedule stale tasks")
 			return
 		}
-		if len(staleTasks) < 1 {
-			log.Debug().Msg("no stale tasks found")
-			return
-		}
-		log.Debug().Int("count", len(staleTasks)).Msg("fetched stale tasks from database")
-
-		now := time.Now()
-		for i, task := range staleTasks {
-			task.Status = models.TaskStatusScheduled
-			task.ScheduledAfter = now
-			staleTasks[i] = task
-		}
-
-		log.Debug().Int("count", len(staleTasks)).Msg("updating stale tasks")
-		err = core.Database().UpdateTasks(ctx, staleTasks...)
-		if err != nil {
-			log.Err(err).Msg("failed to update stale tasks")
-			return
-		}
-		log.Debug().Int("count", len(staleTasks)).Msg("rescheduled stale tasks")
+		log.Debug().Int64("count", requeued).Msg("rescheduled stale tasks")
 	}
 }
 
 func UpdateAveragesWorker(client core.Client) func() {
 	// we just run the logic directly as it's not a heavy task and it doesn't matter if it fails
 	return func() {
-		jitter := time.Duration(rand.IntN(int(15 * time.Minute)))
-		log.Info().Dur("jitter", jitter).Msg("updating tank averages cache after jitter")
-		time.Sleep(jitter)
-
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute*1)
 		defer cancel()
 
@@ -212,14 +164,5 @@ func UpdateGlossaryWorker(client core.Client) func() {
 		}
 
 		log.Info().Msg("glossary cache updated")
-	}
-}
-
-func CleanupPubSubWorker(client core.Client) func() {
-	return func() {
-		err := client.PubSub().Cleanup()
-		if err != nil {
-			log.Err(err).Msg("failed to cleanup pubsub")
-		}
 	}
 }

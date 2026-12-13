@@ -2,6 +2,8 @@ package database
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/cufee/aftermath/internal/json"
@@ -18,7 +20,9 @@ func (c *client) UpsertVehicles(ctx context.Context, vehicles map[string]models.
 	}
 
 	return c.withTx(ctx, func(tx *transaction) error {
-		for id, data := range vehicles {
+		// Concurrent imports must acquire row locks in the same order.
+		for _, id := range slices.Sorted(maps.Keys(vehicles)) {
+			data := vehicles[id]
 			model := m.Vehicle{
 				ID:        id,
 				CreatedAt: models.TimeToString(time.Now()),

@@ -9,6 +9,24 @@ import (
 	s "github.com/go-jet/jet/v2/postgres"
 )
 
+// Serialize startup sync per bot without pinning a version across rollbacks.
+func (c *client) SyncCommands(ctx context.Context, appID string, sync func(check func() error) error) error {
+	return c.withTx(ctx, func(tx *transaction) error {
+		// Command sync has a 30s deadline. Release the lock even on a lost node.
+		if _, err := tx.tx.ExecContext(ctx, `SET LOCAL idle_in_transaction_session_timeout = '35s'`); err != nil {
+			return err
+		}
+		if _, err := tx.tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, "discord_commands:"+appID); err != nil {
+			return err
+		}
+		return sync(func() error {
+			// Only the original connection can confirm it still holds the lock.
+			_, err := tx.tx.ExecContext(ctx, `SELECT 1`)
+			return err
+		})
+	})
+}
+
 func (c *client) GetCommandsByID(ctx context.Context, commandIDs ...string) ([]models.ApplicationCommand, error) {
 	if len(commandIDs) < 1 {
 		return nil, nil
