@@ -102,11 +102,13 @@ func main() {
 		log.Fatal().Err(err).Msg("failed to listen for widget reloads")
 	}
 	defer closePubSub()
-	errorTracker := metrics.NewErrorTracker(metrics.DefaultErrorTrackerConfig())
+	trackerConfig := metrics.DefaultErrorTrackerConfig()
+	trackerConfig.Sources = []string{rest.ObserverSource, wargaming.ObserverSource}
+	errorTracker := metrics.NewErrorTracker(trackerConfig)
 	liveCoreClient, cacheCoreClient := coreClientsFromEnv(db, pubsub, errorTracker)
 
 	// Metrics instrument
-	instrument, err := metrics.NewInstrument(wargaming.IncompleteVehicleStats)
+	instrument, err := metrics.NewInstrument(wargaming.IncompleteVehicleStats, errorTracker)
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to create a new metrics instrument")
 	}
@@ -169,6 +171,13 @@ func main() {
 			},
 		}, log.NewMiddleware(log.Logger(), "/metrics"))
 		servers = append(servers, privateServer)
+	}
+
+	if constants.ServeMetricsPort != "" {
+		// metrics only, so a scraper does not need access to the private admin endpoints
+		servers = append(servers, server.NewServer(constants.ServeMetricsPort, []server.Handler{
+			{Path: "GET /metrics", Func: instrument.Handler()},
+		}))
 	}
 
 	// will handle all GET routes with a wildcard

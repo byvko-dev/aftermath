@@ -14,6 +14,8 @@ var (
 var (
 	ServePrivateEndpointsEnabled = os.Getenv("PRIVATE_SERVER_ENABLED") == "true"
 	ServePrivateEndpointsPort    = os.Getenv("PRIVATE_SERVER_PORT")
+
+	ServeMetricsPort = os.Getenv("METRICS_SERVER_PORT")
 )
 
 func init() {
