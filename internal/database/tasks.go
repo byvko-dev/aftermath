@@ -10,7 +10,7 @@ import (
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/utils"
 	s "github.com/go-jet/jet/v2/postgres"
-	"github.com/lib/pq"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func (c *client) GetTaskByID(ctx context.Context, id string) (models.Task, error) {
@@ -178,8 +178,8 @@ func CreateDailyTasks(ctx context.Context, db TasksClient, tasks ...models.Task)
 	first := &tasks[0]
 	first.ID = first.ReferenceID + ":" + first.ScheduledAfter.UTC().Format(time.DateOnly)
 	err := db.CreateTasks(ctx, tasks...)
-	var pgErr *pq.Error
-	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.Constraint == "cron_task_pkey" {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "cron_task_pkey" {
 		return nil
 	}
 	return err
