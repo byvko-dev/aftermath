@@ -45,7 +45,7 @@ func init() {
 				return errors.Wrap(err, "failed to parse expiration_snapshots to time")
 			}
 			deleted, err := client.Database().DeleteExpiredSnapshots(ctx, expiration.Add(-time.Hour), expiration)
-			log.Debug().Time("expiration", expiration).Int("deleted", deleted).Err(err).Msg("snapshot cleanup")
+			log.Info().Time("expiration", expiration).Int("deleted", deleted).Err(err).Msg("snapshot cleanup")
 			return errors.Wrap(err, "failed to delete expired snapshots")
 		},
 	}
