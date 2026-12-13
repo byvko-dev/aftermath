@@ -2,6 +2,8 @@ package database
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"time"
 
 	m "github.com/cufee/aftermath/internal/database/gen/public/model"
@@ -18,8 +20,8 @@ func (c *client) UpsertGameModes(ctx context.Context, modes map[string]map[langu
 	}
 
 	return c.withTx(ctx, func(tx *transaction) error {
-		for id, locales := range modes {
-			encoded, err := json.Marshal(locales)
+		for _, id := range slices.Sorted(maps.Keys(modes)) {
+			encoded, err := json.Marshal(modes[id])
 			if err != nil {
 				return err
 			}

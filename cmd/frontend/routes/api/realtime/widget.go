@@ -5,12 +5,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/cufee/aftermath/internal/json"
-
 	"github.com/cufee/aftermath/cmd/frontend/handler"
-	"github.com/cufee/aftermath/internal/realtime"
+	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/gorilla/websocket"
-	"github.com/pkg/errors"
 )
 
 var widgetWsMaxMessageSize int64 = 512
@@ -31,22 +28,19 @@ var WidgetSettings handler.WebSocket = func(ctx *handler.Context) (*websocket.Up
 	}
 
 	topicID := fmt.Sprintf("widget-settings-%s", settings.ID)
-	err = ctx.PubSub().NewTopic(topicID)
-	if err != nil && !errors.Is(err, realtime.ErrTopicRegistered) {
-		ctx.SetStatus(http.StatusInternalServerError)
-		return nil, nil, ctx.String("failed to register a pubsub topic")
-	}
-
-	listenCh, closeListener, err := ctx.PubSub().Listen(topicID)
-	if err != nil {
-		ctx.SetStatus(http.StatusInternalServerError)
-		return nil, nil, ctx.String("failed to register a pubsub listener")
-	}
 
 	return defaultUpgrader, func(conn *websocket.Conn) error {
-		data := map[string]any{"widgetId": settings.ID}
+		listenCh, closeListener := ctx.PubSub().Listen(topicID)
+		// Check for saves between rendering the page and subscribing to notifications.
+		latest, err := ctx.Database().GetWidgetSettings(ctx.Context, settings.ID)
+		if err != nil {
+			closeListener()
+			return conn.Close()
+		}
+		data := map[string]any{"widgetId": settings.ID, "version": models.TimeToString(latest.UpdatedAt)}
 		err = conn.WriteJSON(data)
 		if err != nil {
+			closeListener()
 			defer conn.Close()
 			return conn.WriteMessage(websocket.TextMessage, []byte("failed to write message: "+err.Error()))
 		}
@@ -62,12 +56,7 @@ var WidgetSettings handler.WebSocket = func(ctx *handler.Context) (*websocket.Up
 
 			for {
 				var data map[string]any
-				err := conn.ReadJSON(&data)
-				if err != nil {
-					if websocket.IsUnexpectedCloseError(err, websocket.CloseGoingAway, websocket.CloseAbnormalClosure) {
-						return
-					}
-					_ = conn.WriteMessage(websocket.TextMessage, []byte("invalid message: "+err.Error()))
+				if err := conn.ReadJSON(&data); err != nil {
 					return
 				}
 
@@ -94,26 +83,14 @@ var WidgetSettings handler.WebSocket = func(ctx *handler.Context) (*websocket.Up
 						return
 					}
 
-				case data, ok := <-listenCh:
+				case _, ok := <-listenCh:
 					if !ok {
 						conn.WriteMessage(websocket.CloseMessage, []byte{})
 						return
 					}
 
-					command, ok := data.Data.(string)
-					if !ok {
-						continue
-					}
-
 					conn.SetWriteDeadline(time.Now().Add(time.Second * 5))
-					w, err := conn.NextWriter(websocket.TextMessage)
-					if err != nil {
-						return
-					}
-
-					payload, _ := json.Marshal(map[string]any{"command": command})
-					w.Write(payload)
-					if err := w.Close(); err != nil {
+					if err := conn.WriteJSON(map[string]string{"command": "reload"}); err != nil {
 						return
 					}
 				}

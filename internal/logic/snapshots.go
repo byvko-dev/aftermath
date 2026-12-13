@@ -10,7 +10,6 @@ import (
 	"github.com/cufee/aftermath/internal/utils"
 
 	"github.com/cufee/aftermath/internal/external/wargaming"
-	"github.com/cufee/aftermath/internal/log"
 	"github.com/cufee/aftermath/internal/retry"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	"github.com/cufee/am-wg-proxy-next/v2/types"
@@ -256,19 +255,11 @@ func RecordAccountSnapshots(ctx context.Context, wgClient wargaming.Client, dbCl
 		// update account cache
 		err := dbClient.UpsertAccounts(ctx, accountUpdates[accountSnapshot.AccountID])
 		if err != nil {
-			log.Err(err).Str("accountId", accountSnapshot.AccountID).Msg("failed to upsert account")
+			accountErrors[accountSnapshot.AccountID] = errors.Wrap(err, "failed to upsert account")
 			continue
 		}
 
-		// save account snapshot
-		err = dbClient.CreateAccountSnapshots(ctx, accountSnapshot)
-		if err != nil {
-			accountErrors[accountSnapshot.AccountID] = errors.Wrap(err, "failed to save account snapshots to database")
-			continue
-		}
-
-		// save all vehicle snapshots)
-		err = dbClient.CreateVehicleSnapshots(ctx, vehicleSnapshots[accountSnapshot.AccountID]...)
+		err = dbClient.CreateSnapshot(ctx, accountSnapshot, vehicleSnapshots[accountSnapshot.AccountID]...)
 		if err != nil {
 			accountErrors[accountSnapshot.AccountID] = err
 			continue

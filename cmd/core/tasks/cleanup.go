@@ -49,7 +49,7 @@ func init() {
 	}
 }
 
-func CreateCleanupTasks(client core.Client) error {
+func CreateCleanupTasks(db database.TasksClient) error {
 	now := time.Now()
 
 	task := models.Task{
@@ -67,5 +67,5 @@ func CreateCleanupTasks(client core.Client) error {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
 	defer cancel()
 
-	return client.Database().CreateTasks(ctx, task)
+	return database.CreateDailyTasks(ctx, db, task)
 }

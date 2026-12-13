@@ -85,11 +85,10 @@ type UsersClient interface {
 }
 
 type SnapshotsClient interface {
-	CreateVehicleSnapshots(ctx context.Context, snapshots ...*models.VehicleSnapshot) error
+	CreateSnapshot(ctx context.Context, account *models.AccountSnapshot, vehicles ...*models.VehicleSnapshot) error
 	GetAccountSnapshots(ctx context.Context, accountIDs []string, kind models.SnapshotType, options ...Query) ([]models.AccountSnapshot, error)
 	GetVehicleSnapshots(ctx context.Context, accountID string, vehicleIDs []string, kind models.SnapshotType, options ...Query) ([]models.VehicleSnapshot, error)
 
-	CreateAccountSnapshots(ctx context.Context, snapshots ...*models.AccountSnapshot) error
 	GetAccountLastBattleTimes(ctx context.Context, accountIDs []string, kind models.SnapshotType, options ...Query) (map[string]time.Time, error)
 	GetVehiclesLastBattleTimes(ctx context.Context, accountID string, vehicleIDs []string, kind models.SnapshotType, options ...Query) (map[string]time.Time, error)
 
@@ -99,11 +98,10 @@ type SnapshotsClient interface {
 type TasksClient interface {
 	CreateTasks(ctx context.Context, tasks ...models.Task) error
 	GetTasks(ctx context.Context, ids ...string) ([]models.Task, error)
-	UpdateTasks(ctx context.Context, tasks ...models.Task) error
 	DeleteTasks(ctx context.Context, ids ...string) error
-	AbandonTasks(ctx context.Context, ids ...string) error
+	FinishTask(ctx context.Context, task models.Task) (bool, error)
 
-	GetStaleTasks(ctx context.Context, limit int) ([]models.Task, error)
+	RequeueStaleTasks(ctx context.Context) (int64, error)
 	GetRecentTasks(ctx context.Context, createdAfter time.Time, status ...models.TaskStatus) ([]models.Task, error)
 	GetAndStartTasks(ctx context.Context, limit int) ([]models.Task, error)
 
@@ -111,6 +109,7 @@ type TasksClient interface {
 }
 
 type DiscordDataClient interface {
+	SyncCommands(ctx context.Context, appID string, sync func(check func() error) error) error
 	UpsertCommands(ctx context.Context, commands ...models.ApplicationCommand) error
 	GetCommandsByID(ctx context.Context, commandIDs ...string) ([]models.ApplicationCommand, error)
 
@@ -122,6 +121,11 @@ type DiscordDataClient interface {
 	GetChannelLastAdRun(ctx context.Context, channelID string) (time.Time, error)
 	CreateDiscordAdRun(ctx context.Context, data models.DiscordAdRun) (models.DiscordAdRun, error)
 	UpdateDiscordAdRun(ctx context.Context, data models.DiscordAdRun) (models.DiscordAdRun, error)
+}
+
+type GatewayLeaseClient interface {
+	HoldGateway(ctx context.Context, bot, owner string) (bool, error)
+	ReleaseGateway(ctx context.Context, bot, owner string) error
 }
 
 type ModerationClient interface {
@@ -147,6 +151,7 @@ type Client interface {
 	TasksClient
 
 	DiscordDataClient
+	GatewayLeaseClient
 
 	ModerationClient
 	Disconnect() error
