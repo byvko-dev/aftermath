@@ -68,14 +68,27 @@ import (
 var static embed.FS
 
 func main() {
-	loadStaticAssets(static)
-
 	loadCtx, cancelLoadCtx := context.WithTimeout(context.Background(), time.Second*5)
 	db, err := newDatabaseClientFromEnv(loadCtx)
 	if err != nil {
 		log.Fatal().Err(err).Msg("newDatabaseClientFromEnv failed")
 	}
 	cancelLoadCtx()
+	if len(os.Args) > 1 && os.Args[1] == "schedule" {
+		switch {
+		case len(os.Args) == 3 && os.Args[2] == "cleanup":
+			err = tasks.CreateCleanupTasks(db)
+		case len(os.Args) == 4 && os.Args[2] == "snapshots" && (os.Args[3] == "NA" || os.Args[3] == "EU" || os.Args[3] == "AS"):
+			err = tasks.CreateDailySnapshotTasks(db, os.Args[3])
+		default:
+			log.Fatal().Msg("usage: schedule cleanup | schedule snapshots NA|EU|AS")
+		}
+		if err != nil {
+			log.Fatal().Err(err).Msg("failed to enqueue scheduled tasks")
+		}
+		return
+	}
+	loadStaticAssets(static)
 
 	// Logger
 	level, _ := zerolog.ParseLevel(os.Getenv("LOG_LEVEL"))
@@ -83,8 +96,14 @@ func main() {
 		return l.Level(level)
 	})
 
+	pubsub := realtime.NewClient()
+	closePubSub, err := pubsub.ListenForWidgetReloads(constants.DatabaseConnString)
+	if err != nil {
+		log.Fatal().Err(err).Msg("failed to listen for widget reloads")
+	}
+	defer closePubSub()
 	errorTracker := metrics.NewErrorTracker(metrics.DefaultErrorTrackerConfig())
-	liveCoreClient, cacheCoreClient := coreClientsFromEnv(db, errorTracker)
+	liveCoreClient, cacheCoreClient := coreClientsFromEnv(db, pubsub, errorTracker)
 
 	// Metrics instrument
 	instrument, err := metrics.NewInstrument(wargaming.IncompleteVehicleStats)
@@ -107,37 +126,17 @@ func main() {
 		c.Reader(alertLogs, zerolog.ErrorLevel)
 	}
 
-	globalCtx, cancel := context.WithCancel(context.Background())
+	globalCtx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 
 	restObserver := rest.WithObserver(errorTracker)
 
-	// Discord Gateway - commands public commands are handled through the gateway
-	gw, err := discordGatewayFromEnv(globalCtx, liveCoreClient, instrument, errorTracker, restObserver)
-	if err != nil {
-		log.Fatal().Err(err).Msg("discordGatewayFromEnv failed")
-	}
-	registerHealthTransitionSinks(gw, errorTracker, alertClient)
-	go errorTracker.Start(globalCtx)
-
-	stopQueue, err := startQueueFromEnv(globalCtx, cacheCoreClient)
-	if err != nil {
-		log.Fatal().Err(err).Msg("startQueueFromEnv failed")
-	}
-	defer stopQueue()
-
-	stopScheduler, err := startSchedulerFromEnv(globalCtx, cacheCoreClient)
-	if err != nil {
-		log.Fatal().Err(err).Msg("startSchedulerFromEnv failed")
-	}
-
-	go scheduler.UpdateGlossaryWorker(liveCoreClient)()
-
 	// Load some init options to registered admin accounts and etc
 	logic.ApplyInitOptions(liveCoreClient.Database())
 
+	var servers []*http.Server
 	if constants.ServePrivateEndpointsEnabled {
-		servePrivate := server.NewServer(constants.ServePrivateEndpointsPort, []server.Handler{
+		privateServer := server.NewServer(constants.ServePrivateEndpointsPort, []server.Handler{
 			{
 				Path: "GET /metrics",
 				Func: instrument.Handler(),
@@ -169,7 +168,7 @@ func main() {
 				Func: private.SaveRealmSnapshots(cacheCoreClient),
 			},
 		}, log.NewMiddleware(log.Logger(), "/metrics"))
-		go servePrivate()
+		servers = append(servers, privateServer)
 	}
 
 	// will handle all GET routes with a wildcard
@@ -179,25 +178,65 @@ func main() {
 	}
 
 	var handlers []server.Handler
+	handlers = append(handlers, server.Probes(globalCtx, db.Unsafe().PingContext)...)
 	handlers = append(handlers, frontendHandlers...)
 	handlers = append(handlers, redirectHandlersFromEnv()...)
 
-	handlers = append(handlers, discordPublicHandlersFromEnv(liveCoreClient, instrument, restObserver)...)   // POST /discord/public/callback
-	handlers = append(handlers, discordInternalHandlersFromEnv(liveCoreClient, instrument, restObserver)...) // POST /discord/internal/callback
+	handlers = append(handlers, discordPublicHandlersFromEnv(liveCoreClient, instrument, restObserver)...)
+	handlers = append(handlers, discordInternalHandlersFromEnv(liveCoreClient, instrument, restObserver)...)
 
 	port := os.Getenv("PORT")
-	servePublic := server.NewServer(port, handlers, log.NewMiddleware(log.Logger(), "/discord/public/callback"))
-	go servePublic()
+	servers = append(servers, server.NewServer(port, handlers, log.NewMiddleware(log.Logger(), "/discord/public/callback", "/livez", "/readyz")))
 
-	c := make(chan os.Signal, 1)
-	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
+	// Start claiming work only after command sync succeeds and SIGTERM is handled.
+	gw, err := discordGatewayFromEnv(globalCtx, liveCoreClient, instrument, errorTracker, restObserver)
+	if err != nil {
+		log.Fatal().Err(err).Msg("discordGatewayFromEnv failed")
+	}
+	registerHealthTransitionSinks(gw, errorTracker, alertClient)
+	liveCoreClient.Background().Go(func() { gw.Run(globalCtx, cancel) })
+	go errorTracker.Start(globalCtx)
 
-	sig := <-c
-	log.Info().Msgf("received %s, exiting after cleanup", sig.String())
-	gw.SetStatus(gateway.StatusYellow, "🔄 Updating...", nil)
-	cancel()
-	stopScheduler()
-	log.Info().Msg("finished cleanup tasks")
+	stopQueue, err := startQueueFromEnv(globalCtx, cacheCoreClient)
+	if err != nil {
+		log.Fatal().Err(err).Msg("startQueueFromEnv failed")
+	}
+	stopScheduler, err := startSchedulerFromEnv(globalCtx, cacheCoreClient)
+	if err != nil {
+		log.Fatal().Err(err).Msg("startSchedulerFromEnv failed")
+	}
+	go scheduler.UpdateGlossaryWorker(liveCoreClient)()
+
+	for _, srv := range servers {
+		go server.Serve(srv)
+	}
+
+	<-globalCtx.Done()
+	log.Info().Msg("draining pending work")
+	shutdown := liveCoreClient.Background()
+	shutdown.Go(stopScheduler)
+	shutdown.Go(stopQueue)
+	for _, srv := range servers {
+		shutdown.Go(func() {
+			// Keep accepting traffic until ingress has removed the terminating endpoint.
+			time.Sleep(5 * time.Second)
+			if err := srv.Shutdown(context.Background()); err != nil {
+				log.Err(err).Str("addr", srv.Addr).Msg("HTTP drain failed")
+			}
+		})
+	}
+	done := make(chan struct{})
+	go func() {
+		// Run and Shutdown keep the group active until no new handlers can start.
+		shutdown.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		log.Info().Msg("finished cleanup tasks")
+	case <-time.After(45 * time.Second):
+		log.Error().Msg("shutdown timed out")
+	}
 }
 
 func discordGatewayFromEnv(globalCtx context.Context, core core.Client, instrument metrics.Instrument, tracker *metrics.ErrorTracker, restOpts ...rest.ClientOption) (gateway.Client, error) {
@@ -226,11 +265,6 @@ func discordGatewayFromEnv(globalCtx context.Context, core core.Client, instrume
 	gw.Handler(gateway.ToGatewayHandler(gw, public.ReplayFileHandler))
 	gw.Handler(gateway.ToGatewayHandler(gw, public.ReplayInteractionHandler))
 
-	err = gw.Connect()
-	if err != nil {
-		return nil, errors.Wrap(err, "gateway client failed to connect")
-	}
-
 	setHealthyStatus := func() {
 		if tracker.OverallState() != metrics.HealthStateHealthy {
 			return
@@ -240,7 +274,7 @@ func discordGatewayFromEnv(globalCtx context.Context, core core.Client, instrume
 		}
 	}
 
-	setHealthyStatus()
+	gw.Handler(func(*discordgo.Session, *discordgo.Connect) { setHealthyStatus() })
 	go func(ctx context.Context) {
 		// the status update gets stuck sometimes, probably due to some Discord cache
 		time.Sleep(time.Second * 15)
@@ -291,14 +325,11 @@ func discordPublicHandlersFromEnv(coreClient core.Client, instrument metrics.Ins
 	router.LoadCommands(public.Help().Build())
 	router.LoadCommands(commands.LoadedPublic.Compose()...)
 
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second*30)
-		defer cancel()
-		err = router.UpdateLoadedCommands(ctx)
-		if err != nil {
-			log.Fatal().Msgf("router#UpdateLoadedCommands failed %s", err)
-		}
-	}()
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second*30)
+	defer cancel()
+	if err := router.UpdateLoadedCommands(ctx); err != nil {
+		log.Fatal().Msgf("router#UpdateLoadedCommands failed %s", err)
+	}
 
 	fn, err := router.HTTPHandler()
 	if err != nil {
@@ -367,15 +398,13 @@ func startSchedulerFromEnv(ctx context.Context, coreClient core.Client) (func(),
 }
 
 func startQueueFromEnv(ctx context.Context, coreClient core.Client) (func(), error) {
-	q := queue.New(constants.SchedulerConcurrentWorkers, func() (core.Client, error) {
-		return coreClient, nil
-	})
+	q := queue.New(constants.SchedulerConcurrentWorkers, coreClient)
 
 	q.SetHandlers(tasks.DefaultHandlers())
 	return q.Start(ctx)
 }
 
-func coreClientsFromEnv(db database.Client, observer metrics.ErrorObserver) (core.Client, core.Client) {
+func coreClientsFromEnv(db database.Client, pubsub *realtime.Client, observer metrics.ErrorObserver) (core.Client, core.Client) {
 	bsClient, err := blitzstars.NewClient(constants.BlitzStarsApiURL, time.Second*10)
 	if err != nil {
 		log.Fatal().Msgf("failed to init a blitzstars client %s", err)
@@ -398,9 +427,6 @@ func coreClientsFromEnv(db database.Client, observer metrics.ErrorObserver) (cor
 	if err != nil {
 		log.Fatal().Msgf("fetch#NewMultiSourceClient failed %s", err)
 	}
-
-	// PubSub client - shared across fetch clients
-	pubsub := realtime.NewClient()
 
 	return core.NewClient(liveFetchClient, liveClient, db, pubsub), core.NewClient(cacheFetchClient, cacheClient, db, pubsub)
 }

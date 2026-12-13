@@ -8,9 +8,11 @@ import (
 	"github.com/pkg/errors"
 
 	"github.com/cufee/aftermath/cmd/core"
+	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/log"
 	"github.com/cufee/aftermath/internal/logic"
+	"github.com/cufee/aftermath/internal/utils"
 	"github.com/cufee/am-wg-proxy-next/v2/types"
 )
 
@@ -62,7 +64,17 @@ func init() {
 	}
 }
 
-func CreateRecordSnapshotsTasks(client core.Client, realm string) error {
+func CreateDailySnapshotTasks(db database.Client, realm string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	tasks, err := BuildSnapshotTasks(ctx, db, realm)
+	if err != nil || len(tasks) == 0 {
+		return err
+	}
+	return database.CreateDailyTasks(ctx, db, tasks...)
+}
+
+func BuildSnapshotTasks(ctx context.Context, db database.AccountsClient, realm string) ([]models.Task, error) {
 	realm = strings.ToUpper(realm)
 	task := models.Task{
 		Type:           models.TaskTypeRecordSnapshots,
@@ -75,18 +87,14 @@ func CreateRecordSnapshotsTasks(client core.Client, realm string) error {
 		TriesLeft: 3,
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
-	defer cancel()
-
-	accounts, err := client.Database().GetRealmAccountIDs(ctx, realm)
+	accounts, err := db.GetRealmAccountIDs(ctx, realm)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(accounts) < 1 {
 		log.Warn().Str("realm", realm).Msg("no accounts on realm")
-		return nil
+		return nil, nil
 	}
-	task.Targets = append(task.Targets, accounts...)
 
 	// This update requires (3 + 2n) requests per n players
 	// 1 - get all account stats
@@ -94,12 +102,10 @@ func CreateRecordSnapshotsTasks(client core.Client, realm string) error {
 	// 1 - get all account achievements
 	// n - get vehicle stats for each account
 	// n - get vehicle achievements for each account
-	tasks := splitTaskByTargets(task, 50)
-	err = client.Database().CreateTasks(ctx, tasks...)
-	if err != nil {
-		return err
+	var tasks []models.Task
+	for _, batch := range utils.Batch(accounts, 50) {
+		task.Targets = batch
+		tasks = append(tasks, task)
 	}
-
-	log.Debug().Int("count", len(tasks)).Msg("scheduled realm account snapshots tasks")
-	return nil
+	return tasks, nil
 }

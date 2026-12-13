@@ -81,10 +81,21 @@ func (c *client) UpdateWidgetSettings(ctx context.Context, id string, settings m
 		WHERE(t.WidgetSettings.ID.EQ(s.String(id))).
 		RETURNING(t.WidgetSettings.AllColumns)
 
-	err := c.query(ctx, stmt, &model)
+	err := c.withTx(ctx, func(tx *transaction) error {
+		if err := tx.query(ctx, stmt, &model); err != nil {
+			return err
+		}
+		return tx.notifyWidget(ctx, id)
+	})
 	if err != nil {
 		return models.WidgetOptions{}, err
 	}
 
 	return models.ToWidgetOptions(&model), nil
+}
+
+// Postgres delivers the reload only if the change commits.
+func (tx *transaction) notifyWidget(ctx context.Context, id string) error {
+	_, err := tx.tx.ExecContext(ctx, `SELECT pg_notify('widget_reload', $1)`, "widget-settings-"+id)
+	return err
 }

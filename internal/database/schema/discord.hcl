@@ -202,3 +202,22 @@ table "discord_ad_run" {
     columns = [column.message_id]
   }
 }
+
+table "gateway_lease" {
+  schema = schema.main
+  column "bot" {
+    null = false
+    type = text
+  }
+  column "owner" {
+    null = false
+    type = text
+  }
+  column "expires_at" {
+    null = false
+    type = timestamptz
+  }
+  primary_key {
+    columns = [column.bot]
+  }
+}
