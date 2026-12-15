@@ -17,10 +17,15 @@ func main() {
 		variant string
 	}{{1, "both"}, {5, "both"}, {10, "both"}, {12, "regular"}, {0, "rating"}, {0, "empty"}, {1, "selected"}} {
 		a, b := examples(test.n, test.variant)
-		for _, style := range []string{"Ridge", "Light"} {
+		for _, style := range []string{"Cards", "Ridge", "Light"} {
 			key := fmt.Sprintf("%s%d%s", style, test.n, test.variant)
 			for i, r := range []report{a, b} {
-				src := drawReport(r, style)
+				var src image.Image
+				if style == "Cards" {
+					src = cards(r)
+				} else {
+					src = drawReport(r, style)
+				}
 				f, err := os.Create(fmt.Sprintf(".amp/in/%s-%d.png", key, i))
 				check(err)
 				check(png.Encode(f, src))

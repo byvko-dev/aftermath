@@ -23,7 +23,7 @@ func compose(m canvas, height int, lead line, rows []line, style string) image.I
 				img.SetRGBA(x, y, color.RGBA{uint8(min(235., 30*blue+155*hot)), uint8(79*blue + 68*hot), uint8(143*blue + 24*hot), 255})
 			}
 		}
-	} else {
+	} else if style == "Ridge" {
 		drawWaves(img, lead, rows)
 	}
 	for y := range height * scale {
