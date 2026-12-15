@@ -48,6 +48,13 @@ body.noblob .blob { display: none; }
 .lens .n { font: 500 12px Inter; opacity: .7; margin-top: 2px; }
 
 .vehicles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.vehicles.one { grid-template-columns: 1fr; }
+.vehicles.c3 { grid-template-columns: 1fr 1fr 1fr; }
+.vehicles.dense { gap: 8px; }
+.vehicles.dense .veh { padding: 9px 14px 10px 16px; }
+.vehicles.dense .row { margin-top: 4px; font-size: 12px; }
+.vehicles.dense .bar { margin-top: 7px; }
+.stat .c.up { color: #7dffa0; opacity: .9; } .stat .c.down { color: #ff8a8a; opacity: .9; }
 .veh { padding: 14px 16px 14px 18px; --r: 20px; }
 .veh .t { display: flex; justify-content: space-between; align-items: baseline; font: 700 16px Inter; }
 .veh .tier { font: 600 12px Unbounded; opacity: .6; margin-right: 6px; }
@@ -63,7 +70,7 @@ body.noblob .blob { display: none; }
 <svg id="defs" width="0" height="0" style="position:absolute"></svg>
 <div id="card"></div>
 <script type="module">
-import { install, wn8Color, wn8Name, esc, seeded, params } from './common.js';
+import { install, wn8Color, wn8Name, esc, seeded, params, trend } from './common.js';
 
 // Displacement map for a rounded rectangle: neutral grey in the middle, and a
 // bezel where pixels are pushed along the edge normal like a thick glass lip.
@@ -119,12 +126,12 @@ async function glassFilter(id, w, h, r, bezel, scale) {
   </filter>`;
 }
 
-const stat = (s, cls = '') => s ? `<div class="stat ${cls}"><div class="v">${esc(s.session)}<span class="c">${s.career && s.career !== s.session ? esc(s.career) : ''}</span></div><div class="l">${esc(s.label)}</div></div>` : '';
+const stat = (s, cls = '') => s ? `<div class="stat ${cls}"><div class="v">${esc(s.session)}<span class="c ${['down', '', 'up'][trend(s) + 1]}">${s.ref != null && s.career !== s.session ? esc(s.career) : ''}</span></div><div class="l">${esc(s.label)}</div></div>` : '';
 
-function overview(o, big, bigName) {
+function overview(o, big, bigName, scope) {
   const tint = big && bigName === 'WN8' ? wn8Color(big.s) : '#ffd84a';
   return `<section class="glass overview" data-bezel="22" data-scale="70">
-    <h3>${esc(o.title)}</h3>
+    <h3>${esc(o.title)}${scope ? ' · ' + scope : ''}</h3>
     <div class="col">${stat(o.battles)}${stat(o.winrate)}</div>
     <div class="glass lens" style="--tint:${tint}" data-bezel="48" data-scale="120">
       <div><div class="v">${esc(big?.session ?? '-')}</div><div class="l">${esc(big?.label ?? bigName)}</div><div class="n">${bigName === 'WN8' ? wn8Name(big?.s) : 'Rated'}</div></div>
@@ -136,11 +143,11 @@ function overview(o, big, bigName) {
 function vehicle(v) {
   const tint = wn8Color(v.wn8?.s);
   const pct = Math.min(100, (v.wn8?.s || 0) / 40);
-  const career = Math.min(100, (v.wn8?.c || 0) / 40);
+  const ref = v.wn8?.ref != null ? Math.min(100, v.wn8.ref / 40) : null;
   return `<div class="glass veh" style="--tint:${tint}" data-bezel="14" data-scale="40">
     <div class="t"><span><span class="tier">${esc(v.tier)}</span>${esc(v.name)}</span><span class="w">${esc(v.wn8?.session ?? '-')}</span></div>
     <div class="row"><span>${esc(v.battles?.session)} battles</span><span>${esc(v.winrate?.session)}</span><span>${esc(v.damage?.session)} dmg</span></div>
-    <div class="bar"><i style="width:${pct}%"></i><b style="left:${career}%"></b></div>
+    <div class="bar"><i style="width:${pct}%"></i>${ref != null ? `<b style="left:${ref}%"></b>` : ''}</div>
   </div>`;
 }
 
@@ -157,9 +164,9 @@ install(async (m) => {
   }).join('');
   card.innerHTML = `<div class="scene"><div class="stripes"></div>${blobs}</div>
     <div class="glass header" data-bezel="16" data-scale="50"><span class="nick">${esc(m.nickname)}</span><span class="clan">[${esc(m.clan)}]</span><span class="realm">${esc(m.realm)}</span></div>
-    ${overview(m.unrated, m.unrated.wn8, 'WN8')}
+    ${overview(m.unrated, m.unrated.wn8, 'WN8', m.scope)}
     ${m.rating.battles?.s ? overview(m.rating, m.rating.rating, 'Rating') : ''}
-    <div class="vehicles">${m.vehicles.slice(0, 6).map(vehicle).join('')}</div>
+    <div class="vehicles ${m.vehicles.length === 1 || card.offsetWidth < 640 ? 'one' : card.offsetWidth >= 1100 && m.vehicles.length > 2 ? 'c3' : ''} ${m.vehicles.length > 4 ? 'dense' : ''}">${m.vehicles.slice(0, 10).map(vehicle).join('')}</div>
     <div class="foot">AMTH.ONE</div>`;
 
   // Size each panel's filter to its laid-out box.
@@ -173,6 +180,7 @@ install(async (m) => {
   if (params.has('nofx')) return;
   panels.forEach((el, i) => { el.style.backdropFilter = params.has('blur') ? 'blur(12px) saturate(1.7)' : `url(#g${i})`; });
 });
+window.fluid = true;
 </script>
 </body>
 </html>

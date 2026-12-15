@@ -1,0 +1,104 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Mono; src: url(fonts/JetBrainsMono.ttf); font-weight: 100 800; }
+@font-face { font-family: Unbounded; src: url(fonts/Unbounded.ttf); font-weight: 200 900; }
+html, body { margin: 0; background: transparent; }
+body { -webkit-font-smoothing: antialiased; }
+#card { position: relative; width: 1200px; height: var(--ch, 900px); overflow: hidden; border-radius: 26px; perspective: 1600px;
+  background: radial-gradient(80% 70% at 30% 30%, #3a2c22, #1b130e 75%), #1b130e; }
+#card::before { content: ''; position: absolute; inset: 0; opacity: .5; filter: url(#wood); }
+/* The receipt: thermal paper, torn ends, a slight curl. */
+.paper { position: absolute; left: 110px; top: 50px; width: 560px; transform: rotateX(8deg) rotateZ(-3deg); transform-origin: 50% 0;
+  filter: drop-shadow(0 30px 30px rgba(0,0,0,.55)); animation: settle 1.4s ease-out both; }
+@keyframes settle { from { translate: 0 -40px; rotate: -6deg; } to { translate: 0 0; rotate: 0deg; } }
+.slip { position: relative; padding: 46px 40px 54px; background: linear-gradient(90deg, #e9e6df, #f7f5f0 12%, #f7f5f0 88%, #e4e0d8), #f7f5f0;
+  color: #222; font: 600 21px/1.5 Mono;
+  -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 22px 51% repeat-x,
+                conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 22px 51% repeat-x; }
+.slip::after { content: ''; position: absolute; inset: 0; opacity: .35; filter: url(#paper); mix-blend-mode: multiply; pointer-events: none; }
+.c { text-align: center; }
+.store { font: 900 34px/1.1 Unbounded; letter-spacing: -1px; }
+.mut { color: #555; font-size: 17px; }
+.hr { border-top: 2px dashed #555; margin: 14px 0; }
+.item { display: grid; grid-template-columns: 58px 1fr auto; gap: 8px; }
+.item .q { color: #555; }
+.item .sub { grid-column: 2 / -1; font-size: 15px; color: #666; margin-top: -4px; }
+.item .d { font-size: 15px; margin-left: 6px; }
+.row { display: flex; justify-content: space-between; }
+.total { display: flex; justify-content: space-between; align-items: baseline; font: 900 44px Unbounded; letter-spacing: -1.5px; margin-top: 6px; }
+.total small { font: 700 20px Mono; letter-spacing: 0; }
+.bc { display: block; margin: 18px auto 6px; }
+/* Desk props on the right. */
+.stamp { position: absolute; left: 760px; top: 110px; width: 330px; padding: 22px 10px; text-align: center; color: var(--ink); border: 8px solid var(--ink); border-radius: 18px;
+  font: 900 54px/1 Unbounded; letter-spacing: -1px; transform: rotate(-11deg); filter: url(#ink); opacity: .88; animation: stampin .3s cubic-bezier(.3,1.7,.5,1) both; animation-delay: .5s; }
+.stamp small { display: block; font: 800 20px Mono; letter-spacing: 6px; margin-top: 10px; }
+@keyframes stampin { from { scale: 1.6; opacity: 0; } }
+.note { position: absolute; left: 790px; top: 400px; width: 300px; padding: 26px 26px 30px; background: #ffe45c; color: #2b2200; transform: rotate(4deg);
+  box-shadow: 0 20px 30px rgba(0,0,0,.45); font: 700 20px Mono; }
+.note::before { content: ''; position: absolute; left: 110px; top: -16px; width: 90px; height: 30px; background: rgba(255,255,255,.45); transform: rotate(-3deg); }
+.note b { display: block; font: 900 64px/1 Unbounded; letter-spacing: -2px; margin: 6px 0; }
+.note .dn { color: #b3261e; } .note .upn { color: #1e7b34; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="wood"><feTurbulence type="fractalNoise" baseFrequency=".008 .25" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .12  0 0 0 1.2 -.2"/></filter>
+  <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="9"/><feColorMatrix type="saturate" values="0"/></filter>
+  <filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".08" numOctaves="2" seed="2" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="5" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="1" seed="5" result="g"/>
+    <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.5" result="holes"/>
+    <feComposite in="d" in2="holes" operator="in"/></filter>
+</svg>
+<div id="card"></div>
+<script type="module">
+import { install, wn8Color, wn8Name, esc, trend, seeded } from './common.js';
+
+const card = document.getElementById('card');
+// Code 128-ish look: bar widths from the nickname hash, so each player gets their own barcode.
+function barcode(text) {
+  const rnd = seeded(text);
+  let x = 0, bars = '';
+  while (x < 420) { const w = 1 + Math.floor(rnd() * 4); if (rnd() > .45) bars += `<rect x="${x}" width="${w * 2}" height="80"/>`; x += w * 2 + 2; }
+  return `<svg class="bc" width="420" height="80" viewBox="0 0 420 80" fill="#222">${bars}</svg>`;
+}
+const diff = (s) => { const t = trend(s); if (!t) return ''; const d = s.s - s.ref; return `${t > 0 ? '+' : '−'}${Math.abs(d) >= 100 ? Math.round(Math.abs(d)) : Math.abs(d).toFixed(1)}`; };
+
+install(async (m) => {
+  const u = m.unrated, r = m.rating, w = u.wn8 || {};
+  const vs = m.vehicles.slice(0, 10);
+  const now = new Date();
+  const items = vs.map((v) => `<div class="item"><span class="q">${esc(v.battles?.session)}x</span><span>${esc(v.name)}</span><span>${esc(v.wn8?.session ?? '-')}<span class="d">${diff(v.wn8)}</span></span>
+    <span class="sub">${esc(v.tier)} · WR ${esc(v.winrate?.session)} · DMG ${esc(v.damage?.session)}</span></div>`).join('');
+  const line = (l, s) => s ? `<div class="row"><span>${esc(l)}</span><span>${esc(s.session)}${s.ref != null ? ` <span class="mut">(${diff(s)})</span>` : ''}</span></div>` : '';
+  const t = trend(w);
+  card.innerHTML = `
+    <div class="paper"><div class="slip">
+      <div class="c store">AFTERMATH<br>TANK SUPPLY</div>
+      <div class="c mut">${esc(m.realm)} SERVER · ${m.scope} RECEIPT</div>
+      <div class="c mut">${now.toISOString().slice(0, 10)} ${now.toISOString().slice(11, 16)} UTC</div>
+      <div class="hr"></div>
+      <div class="row"><span>CREW</span><span>${esc(m.nickname)}</span></div>
+      <div class="row"><span>CLAN</span><span>[${esc(m.clan)}]</span></div>
+      <div class="hr"></div>
+      <div class="row mut"><span>QTY ITEM</span><span>WN8${m.career ? '' : ' (±CAREER)'}</span></div>
+      ${items}
+      <div class="hr"></div>
+      ${line('BATTLES', u.battles)}${line('WINRATE', u.winrate)}${line('AVG DAMAGE', u.damage)}${line('AVG TIER', u.tier)}${r.battles?.s ? line('RATING', r.rating) : ''}
+      <div class="hr"></div>
+      <div class="total"><span>WN8</span><span>${esc(w.session ?? '-')}</span></div>
+      <div class="row mut"><span>${esc(wn8Name(w.s).toUpperCase())}</span><span>${vs.length} ITEM${vs.length === 1 ? '' : 'S'}</span></div>
+      ${barcode(m.nickname + m.view)}
+      <div class="c mut">THANK YOU FOR PLAYING</div>
+    </div></div>
+    <div class="stamp" style="--ink:${wn8Color(w.s)}">${esc(wn8Name(w.s).toUpperCase() || 'NO DATA')}<small>${m.scope} · WN8</small></div>
+    <div class="note">${m.career ? 'career wn8' : 'vs career'}<b class="${t > 0 ? 'upn' : t < 0 ? 'dn' : ''}">${m.career ? esc(w.session ?? '-') : diff(w) || '±0'}</b>${m.career ? `${esc(u.battles?.session ?? '-')} battles` : `career ${esc(w.career ?? '-')}`}</div>`;
+  // The desk grows with the receipt.
+  card.style.setProperty('--ch', Math.max(900, card.querySelector('.paper').offsetHeight + 110) + 'px');
+}, { hero: 2000 });
+</script>
+</body>
+</html>

@@ -49,10 +49,10 @@ body { -webkit-font-smoothing: antialiased; }
 .st em { position: absolute; right: 18px; top: 12px; font: 900 22px Inter; font-style: normal; }
 
 .list { position: absolute; left: 600px; top: 410px; width: 580px; transform: rotate(-3deg); }
-.v { display: grid; grid-template-columns: 34px 1fr 90px 100px; align-items: center; height: 40px; margin-bottom: 5px; padding: 0 14px; background: #1c1c1c; font: 800 20px Inter; clip-path: polygon(1% 0, 100% 0, 99% 100%, 0 100%); }
+.v { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 14px; align-items: center; height: var(--vh); margin-bottom: 4px; padding: 0 14px; background: #1c1c1c; font: 800 min(calc(var(--vh) * .5), 24px) Inter; white-space: nowrap; clip-path: polygon(1% 0, 100% 0, 99% 100%, 0 100%); }
 .v:nth-child(odd) { background: #fff; color: var(--ink); }
 .v .k { font: 900 20px Grotesk; color: var(--red); }
-.v .w { text-align: right; font: italic 900 28px Inter; letter-spacing: -1px; }
+.v .w { text-align: right; min-width: 92px; font: italic 900 min(calc(var(--vh) * .7), 32px) Inter; letter-spacing: -1px; }
 .v .w i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: var(--tint); border-radius: 2px; vertical-align: 3px; }
 .v .d { text-align: right; font: 700 16px Mono; opacity: .7; }
 
@@ -71,7 +71,7 @@ body { -webkit-font-smoothing: antialiased; }
 <body>
 <div id="card"></div>
 <script type="module">
-import { install, wn8Color, wn8Name, esc, seeded } from './common.js';
+import { install, wn8Color, wn8Name, esc, seeded, trend } from './common.js';
 
 const card = document.getElementById('card');
 const grade = (w) => !(w > 0) ? '?' : w > 2450 ? 'S' : w > 2000 ? 'A' : w > 1200 ? 'B' : w > 650 ? 'C' : 'D';
@@ -89,18 +89,20 @@ install(async (m) => {
   const u = m.unrated, r = m.rating;
   const w = u.wn8?.s;
   const g = grade(w);
-  const arrow = (s) => !s || s.c == null || s.s == null ? '' : s.s >= s.c ? '▲' : '▼';
+  const arrow = (s) => ['▼', '', '▲'][trend(s) + 1];
   const st = (s, l) => s ? `<div class="st"><b>${esc(s.session)}</b><span>${esc(l || s.label)}</span><em>${arrow(s)}</em></div>` : '';
   const top = m.highlights.find((h) => /impact/i.test(h.label)) || m.highlights[0];
-  const vs = [...m.vehicles].sort((a, b) => (b.wn8?.s || 0) - (a.wn8?.s || 0)).slice(0, 6);
+  const vs = [...m.vehicles].sort((a, b) => (b.wn8?.s || 0) - (a.wn8?.s || 0)).slice(0, 10);
+  // The list owns 370 px: few tanks get big slabs, ten get 33 px rows.
+  const vh = Math.min(56, Math.floor(370 / Math.max(vs.length, 1)) - 4);
   card.innerHTML = `<div class="rays"></div><div class="dots"></div><div class="shard s1"></div><div class="shard s2"></div>
     <div class="grade">${g}</div>
     <div class="wn8" style="--tint:${wn8Color(w)}"><div class="plate"><b>${esc(u.wn8?.session ?? '-')}</b></div><br><div class="tier"><i></i>WN8 · ${esc(wn8Name(w).toUpperCase())}</div></div>
-    <div class="title">${cutout('SESSION RESULTS', rnd)}</div>
+    <div class="title">${cutout(m.scope + ' RESULTS', rnd)}</div>
     <div class="name">${esc(m.nickname)}<small>[${esc(m.clan)}] ${esc(m.realm)}</small></div>
     <div class="stats">${st(u.battles)}${st(u.winrate)}${st(u.damage)}${r.rating?.s ? st(r.rating, 'Rating') : st(u.tier)}</div>
-    <div class="list">${vs.map((v, i) => `<div class="v" style="--tint:${wn8Color(v.wn8?.s)}"><span class="k">${esc(v.tier)}</span><span>${esc(v.name)}</span><span class="d">${esc(v.battles?.session)}B</span><span class="w"><i></i>${esc(v.wn8?.session ?? '-')}</span></div>`).join('')}</div>
-    ${top ? `<div class="star"><div><small>BIGGEST IMPACT</small><b>${esc(top.name)}</b><span>${esc(top.damage?.session ?? '')}</span><small>AVG DMG</small></div></div>` : ''}
+    <div class="list" style="--vh:${vh}px">${vs.map((v, i) => `<div class="v" style="--tint:${wn8Color(v.wn8?.s)}"><span class="k">${esc(v.tier)}</span><span>${esc(v.name)}</span><span class="d">${esc(v.battles?.session)}B</span><span class="w"><i></i>${esc(v.wn8?.session ?? '-')}</span></div>`).join('')}</div>
+    ${top ? `<div class="star"><div><small>${esc(top.label.toUpperCase())}</small><b>${esc(top.name)}</b><span>${esc(top.damage?.session ?? '')}</span><small>AVG DMG</small></div></div>` : ''}
     <div class="foot">AFTERMATH</div>`;
 }, { hero: 1500 });
 </script>

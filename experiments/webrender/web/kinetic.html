@@ -42,9 +42,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .b1 { top: 680px; --rot: -5deg; background: #fff; color: #000; }
 .b2 { top: 752px; --rot: 3deg; background: var(--tint); color: #000; }
 
-.list { position: absolute; left: 44px; right: 44px; bottom: 64px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px 26px; }
+.list { position: absolute; left: 44px; right: 44px; bottom: 64px; display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 8px 22px; }
+.list.wide .w { font-size: 34px; }
 .veh { border-top: 2px solid rgba(255,255,255,.35); padding-top: 8px; }
-.veh .nm { font: 600 13px Mono; letter-spacing: 1px; opacity: .8; }
+.veh .nm { font: 600 13px Mono; letter-spacing: 1px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .veh .w { font-family: Inter; font-size: 40px; line-height: 1; letter-spacing: -1.5px; font-variation-settings: 'wght' var(--vw); color: var(--t); }
 .foot { position: absolute; left: 44px; right: 44px; bottom: 26px; display: flex; justify-content: space-between; font: 700 11px Mono; letter-spacing: 4px; opacity: .6; }
 </style>
@@ -55,7 +56,7 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 </svg>
 <div id="card"><canvas id="gl"></canvas><div id="ui"></div><div class="grain"></div></div>
 <script type="module">
-import { install, wn8Color, wn8Name, esc } from './common.js';
+import { install, wn8Color, wn8Name, esc, trend } from './common.js';
 
 // Liquid chrome: a domain-warped height field lit like polished metal, tinted toward the player's WN8 colour.
 const FS = `#version 300 es
@@ -113,7 +114,7 @@ install(async (m) => {
   const w8 = m.unrated.wn8 || {};
   const tint = wn8Color(w8.s);
   // Better than career -> heavier type and a more agitated chrome surface.
-  const form = w8.s && w8.c ? clamp(w8.s / w8.c, .4, 1.6) : 1;
+  const form = w8.s && w8.ref ? clamp(w8.s / w8.ref, .4, 1.6) : 1;
   const heroWeight = Math.round(200 + (form - .4) / 1.2 * 700);
 
   let err = '';
@@ -134,25 +135,28 @@ install(async (m) => {
   const echoes = [1, 2, 3, 4].map((k) => `<div class="echo" style="--x:${k * 9}px;--y:${k * -7}px;--o:${.5 - k * .1}">${esc(w8.session ?? '-')}</div>`).join('');
   const band = (items) => `<div class="track">${[...items, ...items].map(([v, l]) => `<span><b>${esc(v)}</b><i>${esc(l)}</i></span>`).join('')}</div>`;
   const u = m.unrated, r = m.rating;
-  const vehicles = m.vehicles.slice(0, 6).map((v) => {
-    const f = v.wn8?.s && v.wn8?.c ? clamp(v.wn8.s / v.wn8.c, .3, 1.7) : 1;
+  const vs = m.vehicles.slice(0, 10);
+  const cols = vs.length <= 3 ? vs.length : vs.length <= 6 ? 3 : 5;
+  const vehicles = vs.map((v) => {
+    const f = v.wn8?.s && v.wn8?.ref ? clamp(v.wn8.s / v.wn8.ref, .3, 1.7) : 1;
     return `<div class="veh" style="--t:${wn8Color(v.wn8?.s)};--vw:${Math.round(150 + (f - .3) / 1.4 * 750)}"><div class="nm">${esc(v.tier)} · ${esc(v.name)}</div><div class="w">${esc(v.wn8?.session ?? '-')}</div></div>`;
   }).join('');
   const ringText = `${m.nickname} · ${m.clan} · ${m.realm} · ${wn8Name(w8.s)} · `.toUpperCase();
-  ui.innerHTML = `<div class="top"><span>AFTERMATH / SESSION</span><span>${esc(m.realm)} · [${esc(m.clan)}]</span></div>
+  ui.innerHTML = `<div class="top"><span>AFTERMATH / ${m.scope}</span><span>${esc(m.realm)} · [${esc(m.clan)}]</span></div>
     <div class="who" style="--w:${heroWeight}">${esc(m.nickname)}</div>
     <svg class="ring" viewBox="0 0 250 250"><defs><path id="circ" d="M125,125 m-100,0 a100,100 0 1,1 200,0 a100,100 0 1,1 -200,0"/></defs>
       <text><textPath href="#circ" textLength="620">${esc(ringText)}</textPath></text></svg>
-    <div class="ring-core">${Math.round((form - 1) * 100) >= 0 ? '+' : ''}${Math.round((form - 1) * 100)}%<small>VS CAREER</small></div>
+    <div class="ring-core">${m.career ? `${vs.length}<small>TANKS</small>` : `${Math.round((form - 1) * 100) >= 0 ? '+' : ''}${Math.round((form - 1) * 100)}%<small>VS CAREER</small>`}</div>
     <div class="hero" style="--tint:${tint};--hw:${heroWeight}"><div class="n">${esc(w8.session ?? '-')}${echoes}</div>
       <div class="cap"><span>WN8</span>${esc(wn8Name(w8.s).toUpperCase())}</div></div>
     <div class="band b1">${band([[u.battles?.session, 'BATTLES'], [u.winrate?.session, 'WINRATE'], [u.damage?.session, 'AVG DMG'], [u.tier?.session, 'AVG TIER']])}</div>
-    <div class="band b2" style="--tint:${tint}">${band([[r.rating?.session, 'RATING'], [r.battles?.session, 'RATED BATTLES'], [r.winrate?.session, 'RATED WR'], [r.ratio?.session, 'DMG RATIO']])}</div>
-    <div class="list">${vehicles}</div>
+    <div class="band b2" style="--tint:${tint}">${band(r.battles?.s ? [[r.rating?.session, 'RATING'], [r.battles?.session, 'RATED BATTLES'], [r.winrate?.session, 'RATED WR'], [r.ratio?.session, 'DMG RATIO']]
+      : m.highlights.map((h) => [h.name, h.label.toUpperCase()]).concat([[vs.length, vs.length === 1 ? 'TANK' : 'TANKS']]))}</div>
+    <div class="list ${cols === 5 ? 'wide' : ''}" style="--cols:${Math.max(cols, 1)}">${vehicles}</div>
     <div class="foot"><span>AMTH.ONE</span><span>${new Date().toISOString().slice(0, 10)}</span></div>`;
   // Fit the nickname on one line by measuring it once.
   const who = ui.querySelector('.who');
-  who.style.scale = Math.min(1, 780 / who.scrollWidth);
+  who.style.scale = Math.min(1, 600 / who.scrollWidth);
   return err;
 });
 </script>

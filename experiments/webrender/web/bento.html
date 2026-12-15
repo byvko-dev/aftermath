@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Inter; src: url(fonts/Inter.ttf); font-weight: 100 900; }
+@font-face { font-family: Grotesk; src: url(fonts/SpaceGrotesk.ttf); font-weight: 300 700; }
+html, body { margin: 0; background: transparent; }
+body { font-family: Inter; color: #f5f5f7; -webkit-font-smoothing: antialiased; }
+/* Apple-keynote bento: one grid of rounded tiles, each tile one idea. */
+#card { width: 1200px; padding: 28px; box-sizing: border-box; border-radius: 36px; background: #000;
+  display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 150px; gap: 16px; }
+.t { position: relative; border-radius: 28px; background: #161618; padding: 20px 24px; overflow: hidden; }
+.t .k { font: 600 15px Inter; color: #86868b; }
+.t .v { font: 700 46px/1.05 Grotesk; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; margin-top: 6px; }
+.t .d { font: 600 16px Inter; margin-top: 4px; }
+.up { color: #30d158; } .down { color: #ff453a; } .flat { color: #86868b; }
+.id { grid-column: span 2; background: linear-gradient(135deg, #1d1d1f, #2a2a2e); display: flex; flex-direction: column; justify-content: flex-end; }
+.id .n { font: 800 50px/1 Grotesk; letter-spacing: -2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.id .s { font: 600 17px Inter; color: #86868b; margin-top: 8px; }
+.id .pill { position: absolute; top: 20px; right: 22px; padding: 6px 14px; border-radius: 99px; background: #f5f5f7; color: #000; font: 700 14px Inter; letter-spacing: 1px; }
+/* WN8 hero: a ring gauge drawn by conic-gradient, tinted by tier. */
+.hero { grid-column: span 2; grid-row: span 2; background: radial-gradient(120% 90% at 85% 10%, color-mix(in oklab, var(--tint) 35%, #161618), #161618 60%); }
+.ring { position: absolute; right: 28px; top: 34px; width: 230px; height: 230px; border-radius: 50%;
+  background: conic-gradient(var(--tint) calc(var(--p) * 1%), rgba(255,255,255,.08) 0); animation: fill 1.2s cubic-bezier(.2,.8,.2,1) both;
+  mask: radial-gradient(farthest-side, transparent calc(100% - 22px), #000 calc(100% - 21px)); }
+@property --p { syntax: '<number>'; inherits: true; initial-value: 0; }
+@keyframes fill { from { --p: 0; } }
+.ring.ref { width: 190px; height: 190px; right: 48px; top: 54px; background: conic-gradient(rgba(255,255,255,.55) calc(var(--r) * 1%), rgba(255,255,255,.05) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); animation: none; }
+.hero .v { font-size: 96px; letter-spacing: -4px; color: var(--tint); margin-top: 14px; }
+.hero .tn { font: 700 22px Grotesk; margin-top: 4px; }
+.hero .d { font-size: 18px; margin-top: 14px; }
+.hero .legend { position: absolute; left: 24px; bottom: 20px; font: 600 13px Inter; color: #86868b; }
+.hero .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 6px 0 14px; vertical-align: 0; }
+/* Tanks tile: horizontal bars of WN8, career tick on each. */
+.tanks { grid-column: span 4; grid-row: span var(--rows); }
+.tanks .k { margin-bottom: 12px; }
+.tl { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 10px 34px; }
+.tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; }
+.tr .nm { font: 600 19px Inter; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr .nm small { font: 600 14px Inter; color: #86868b; margin-left: 8px; }
+.tr .w { font: 700 28px Grotesk; color: var(--tint); font-variant-numeric: tabular-nums; }
+.tr .bar { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 8px; background: rgba(255,255,255,.08); }
+.tr .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 8px; background: var(--tint); animation: grow 1s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 50ms); }
+@keyframes grow { from { width: 0; } }
+.tr .bar b { position: absolute; top: -4px; width: 3px; height: 16px; border-radius: 2px; background: #f5f5f7; }
+.tanks.solo .tr .nm { font-size: 30px; } .tanks.solo .tr .w { font-size: 52px; } .tanks.solo .tr .bar { height: 14px; }
+#card.narrow { grid-template-columns: repeat(2, 1fr); }
+#card.narrow .tanks, #card.narrow .foot { grid-column: span 2; }
+#card.narrow .hero .v { font-size: 72px; } #card.narrow .ring { width: 170px; height: 170px; } #card.narrow .ring.ref { width: 140px; height: 140px; right: 43px; top: 49px; }
+.foot { grid-column: span 4; height: 0; margin-top: -8px; text-align: right; font: 600 13px Inter; color: #48484a; letter-spacing: 2px; }
+</style>
+</head>
+<body>
+<div id="card"></div>
+<script type="module">
+import { install, wn8Color, wn8Name, esc, trend } from './common.js';
+
+const card = document.getElementById('card');
+const pct = (x) => Math.max(0, Math.min(100, (x || 0) / 35));
+const delta = (s, unit = '') => {
+  const t = trend(s);
+  if (!t) return '';
+  const d = s.s - s.ref;
+  const txt = Math.abs(d) >= 100 ? Math.round(d) : d.toFixed(Math.abs(d) < 10 ? 2 : 1);
+  return `<div class="d ${t > 0 ? 'up' : 'down'}">${t > 0 ? '▲ +' : '▼ '}${txt}${unit} vs career</div>`;
+};
+const tile = (s, label, unit) => s ? `<div class="t"><div class="k">${esc(label || s.label)}</div><div class="v">${esc(s.session)}</div>${delta(s, unit)}</div>` : '';
+
+install(async (m) => {
+  const u = m.unrated, r = m.rating;
+  const w = u.wn8 || {};
+  const tint = wn8Color(w.s);
+  const vs = m.vehicles.slice(0, 10);
+  const narrow = card.offsetWidth < 1000;
+  card.classList.toggle('narrow', narrow);
+  const cols = vs.length <= 1 || narrow ? 1 : card.offsetWidth >= 1500 ? 3 : 2;
+  // Grid rows are 150 px + 16 px gap; a tank line needs about 62 px plus the tile's 60 px of chrome.
+  const rows = vs.length <= 1 ? 1 : Math.ceil((60 + Math.ceil(vs.length / cols) * 62 + 16) / 166);
+  const tanks = vs.map((v, i) => `<div class="tr" style="--tint:${wn8Color(v.wn8?.s)};--i:${i}">
+      <div class="nm">${esc(v.name)}<small>${esc(v.tier)} · ${esc(v.battles?.session)} battles · ${esc(v.winrate?.session)}</small></div><div class="w">${esc(v.wn8?.session ?? '-')}</div>
+      <div class="bar"><i style="width:${pct(v.wn8?.s)}%"></i>${v.wn8?.ref != null ? `<b style="left:${pct(v.wn8.ref)}%"></b>` : ''}</div></div>`).join('');
+  card.innerHTML = `
+    <div class="t id"><span class="pill">${m.scope}</span><div class="n">${esc(m.nickname)}</div><div class="s">[${esc(m.clan)}] · ${esc(m.realm)} · ${vs.length} tank${vs.length === 1 ? '' : 's'}</div></div>
+    <div class="t hero" style="--tint:${tint}">
+      <div class="ring" style="--p:${pct(w.s)}"></div>${w.ref != null ? `<div class="ring ref" style="--r:${pct(w.ref)}"></div>` : ''}
+      <div class="k">WN8</div><div class="v">${esc(w.session ?? '-')}</div><div class="tn">${esc(wn8Name(w.s))}</div>${delta(w)}
+      <div class="legend"><i style="background:${tint}"></i>${m.career ? 'Career' : 'Session'}${w.ref != null ? '<i style="background:#fff"></i>Career' : ''}</div>
+    </div>
+    ${tile(u.battles)}${tile(u.winrate, null, '%')}
+    ${tile(u.damage, 'Average damage')}${r.battles?.s ? tile(r.rating, 'Rating') : tile(u.tier, 'Average tier')}
+    <div class="t tanks ${vs.length <= 1 ? 'solo' : ''}" style="--rows:${rows};--cols:${cols}"><div class="k">${vs.length === 1 ? 'Tank' : 'Tanks'} · WN8${vs.some((v) => v.wn8?.ref != null) ? ' · white tick is ' + (m.career ? 'your average' : 'career') : ''}</div><div class="tl">${tanks}</div></div>
+    <div class="foot">AFTERMATH</div>`;
+}, { hero: 1500 });
+window.fluid = true;
+</script>
+</body>
+</html>

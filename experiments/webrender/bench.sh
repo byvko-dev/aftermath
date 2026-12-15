@@ -5,7 +5,7 @@
 set -u
 cd /app
 set -a; . ./proto.env; set +a
-N=30; CONC=1,2,4,8; BD=10; T=110
+N=20; CONC=1,2,4,8; BD=8; T=120
 if [ "${1:-}" = quick ]; then N=2; CONC=2; BD=1; T=300; fi
 B="/app/webrender -flags no-sandbox,disable-dev-shm-usage"
 echo "== host"; date -u; uname -m; nproc; grep -E "MemTotal|model name" /proc/meminfo /proc/cpuinfo | sort -u | head -3
@@ -19,18 +19,20 @@ G=vulkan
 if ! timeout 40 $B -probe -gpu vulkan 2>&1 | grep '"webgl2"' | grep -qiE "amd|radeon|radv"; then G=gl-egl; fi
 echo "== chosen backend: $G"
 
-echo "== bench $G, 1200 px wide, 1 browser, 1 tab per design"
+echo "== bench $G, 13 designs, 10-tank session payload, 1200 px wide, 1 browser, 1 tab per design"
 timeout $T $B -gpu $G -n $N -conc "" -format jpeg 2>&1 | grep -v "^{"
 echo "== throughput $G, 1 browser, 2 tabs per design"
 timeout $T $B -gpu $G -tabs 2 -n 1 -conc $CONC -format jpeg 2>&1 | grep -v "^{\|^first"
 echo "== images ($G)"
-timeout 60 $B -gpu $G -n 1 -conc "" -emit -format jpeg 2>&1 | sed -n '/BEGIN-IMAGE/,/END-IMAGE/p'
+timeout 90 $B -gpu $G -n 1 -conc "" -emit -format jpeg 2>&1 | sed -n '/BEGIN-IMAGE/,/END-IMAGE/p'
 echo "== formats on $G (interleaved: frame only, jpeg, png, webp)"
-timeout $T $B -gpu $G -breakdown -n $BD 2>&1 | grep -v "^{"
+timeout $T $B -gpu $G -designs timing,glass,shader,ps2,kinetic -breakdown -n $BD 2>&1 | grep -v "^{"
 echo "== high-res: 2400 px wide on $G"
-timeout $T $B -gpu $G -width 2400 -n 15 -conc "" -format jpeg 2>&1 | grep -v "^{\|^first"
+timeout $T $B -gpu $G -designs timing,bento,pixel,bf,ps2,glass,shader -width 2400 -n 10 -conc "" -format jpeg 2>&1 | grep -v "^{\|^first"
+echo "== fluid layout at 640 px on $G"
+timeout 60 $B -gpu $G -designs timing,bento,ticker,pipboy,bf -layout 640 -width 640 -n 8 -conc "" -format jpeg 2>&1 | grep -v "^{\|^first"
 echo "== throughput $G, 2 browsers, 1 tab per design"
 timeout $T $B -gpu $G -browsers 2 -n 1 -conc $CONC -format jpeg 2>&1 | grep -v "^{\|^first"
 echo "== CPU only (swiftshader), for comparison"
-timeout $T $B -gpu swiftshader -n 10 -conc "" -format jpeg 2>&1 | grep -v "^{\|^first"
+timeout $T $B -gpu swiftshader -designs timing,bento,pixel,bf,ps2,glass,shader -n 8 -conc "" -format jpeg 2>&1 | grep -v "^{\|^first"
 echo "== done"; date -u

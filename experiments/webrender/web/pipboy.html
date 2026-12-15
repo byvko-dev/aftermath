@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Mono; src: url(fonts/JetBrainsMono.ttf); font-weight: 100 800; }
+html, body { margin: 0; background: transparent; }
+body { -webkit-font-smoothing: antialiased; }
+:root { --g: #41ff7f; --gd: rgba(65,255,127,.55); --gl: rgba(65,255,127,.14); }
+#card { position: relative; width: 1200px; height: var(--ch, 840px); border-radius: 40px; overflow: hidden; background: #020a05; isolation: isolate;
+  box-shadow: inset 0 0 0 14px #0c140e, inset 0 0 0 16px #1d2a20; }
+/* Everything on the "glass" is bent by the barrel filter. */
+.screen { position: absolute; inset: 16px; border-radius: 30px; overflow: hidden; filter: url(#barrel);
+  background: radial-gradient(120% 100% at 50% 45%, #0a2a14 0%, #041409 70%, #010603 100%); }
+.ui { position: absolute; inset: 0; padding: 34px 50px; color: var(--g); font-family: Mono; text-shadow: 0 0 6px var(--gd), 0 0 18px rgba(65,255,127,.25); }
+.scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 2px, transparent 2px 4px); }
+.roll { position: absolute; left: 0; right: 0; height: 160px; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(65,255,127,.08), transparent);
+  animation: roll 3.2s linear infinite; }
+@keyframes roll { from { top: -160px; } to { top: 100%; } }
+.vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(110% 95% at 50% 50%, transparent 60%, rgba(0,0,0,.75)); }
+.flicker { position: absolute; inset: 0; background: rgba(65,255,127,.03); animation: fl .12s steps(2) infinite; pointer-events: none; }
+@keyframes fl { 50% { opacity: 0; } }
+
+.tabs { display: flex; gap: 46px; font: 800 30px Mono; letter-spacing: 3px; border-bottom: 3px solid var(--g); padding-bottom: 10px; }
+.tabs span { opacity: .45; } .tabs span.on { opacity: 1; }
+.sub { display: flex; gap: 26px; margin-top: 12px; font: 700 19px Mono; letter-spacing: 2px; }
+.sub span { opacity: .45; } .sub span.on { opacity: 1; background: var(--g); color: #021006; text-shadow: none; padding: 0 8px; }
+.body { display: grid; grid-template-columns: 430px 1fr; gap: 44px; margin-top: 26px; }
+#card.narrow .body { grid-template-columns: 1fr; gap: 26px; }
+#card.narrow .tabs { gap: 22px; font-size: 24px; }
+.who { font: 800 34px Mono; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who small { display: block; font: 600 17px Mono; opacity: .7; margin-top: 4px; letter-spacing: 2px; }
+.big { margin-top: 24px; border: 2px solid var(--g); padding: 14px 18px; box-shadow: 0 0 14px var(--gl) inset; }
+.big .l { font: 700 18px Mono; letter-spacing: 3px; opacity: .8; }
+.big .v { font: 800 84px/1 Mono; letter-spacing: -2px; }
+.big .r { font: 700 18px Mono; margin-top: 6px; }
+.stats { margin-top: 22px; font: 700 22px/1.75 Mono; }
+.stats div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--gd); }
+.stats b { font-weight: 800; }
+.list .h { display: flex; justify-content: space-between; font: 700 18px Mono; letter-spacing: 2px; opacity: .75; padding-bottom: 6px; border-bottom: 2px solid var(--gd); }
+.it { display: grid; grid-template-columns: 1fr auto auto; gap: 18px; align-items: baseline; font: 700 var(--fs) Mono; line-height: var(--lh); }
+.it:first-of-type { background: var(--g); color: #021006; text-shadow: none; margin: 0 -10px; padding: 0 10px; }
+.it .bar { letter-spacing: -1px; font-weight: 400; }
+.it .w { font-weight: 800; min-width: 64px; text-align: right; }
+.it .dl { font-size: .7em; opacity: .85; }
+.status { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; font: 800 20px Mono; }
+.status span { flex: 1; background: var(--gl); border: 1px solid var(--gd); padding: 6px 12px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="barrel" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">
+  <feImage id="bmap" x="0" y="0" preserveAspectRatio="none" result="map"/>
+  <feDisplacementMap in="SourceGraphic" in2="map" scale="60" xChannelSelector="R" yChannelSelector="G"/>
+</filter></svg>
+<div id="card"><div class="screen"><div class="ui" id="ui"></div><div class="flicker"></div><div class="roll"></div><div class="scan"></div><div class="vig"></div></div></div>
+<script type="module">
+import { install, wn8Name, esc, trend } from './common.js';
+
+const card = document.getElementById('card'), ui = document.getElementById('ui');
+// Barrel map: each pixel samples from further out the closer it is to the corners.
+const maps = new Map();
+async function barrel(w, h) {
+  const key = w + 'x' + h;
+  if (!maps.has(key)) {
+    const cw = Math.round(w / 4), ch = Math.round(h / 4);
+    const c = new OffscreenCanvas(cw, ch), g = c.getContext('2d'), img = g.createImageData(cw, ch);
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      const u = x / cw * 2 - 1, v = y / ch * 2 - 1, r2 = u * u + v * v;
+      const i = (y * cw + x) * 4;
+      img.data[i] = 128 + u * r2 * 0.5 * 127; img.data[i + 1] = 128 + v * r2 * 0.5 * 127; img.data[i + 2] = 128; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    maps.set(key, c.convertToBlob().then((b) => URL.createObjectURL(b)));
+  }
+  const m = document.getElementById('bmap');
+  m.setAttribute('href', await maps.get(key)); m.setAttribute('width', w); m.setAttribute('height', h);
+}
+const ascii = (x, max, n = 10) => { const k = Math.max(0, Math.min(n, Math.round((x || 0) / max * n))); return '█'.repeat(k) + '░'.repeat(n - k); };
+const sign = (s) => { const t = trend(s); if (!t) return ''; const d = s.s - s.ref; return `${t > 0 ? '+' : '-'}${Math.abs(d) >= 100 ? Math.round(Math.abs(d)) : Math.abs(d).toFixed(1)}`; };
+
+install(async (m) => {
+  const u = m.unrated, r = m.rating, w = u.wn8 || {};
+  const vs = [...m.vehicles].sort((a, b) => (b.wn8?.s || 0) - (a.wn8?.s || 0)).slice(0, 10);
+  // The list owns about 520 px; rows and type shrink from 1 tank to 10.
+  const lh = vs.length <= 3 ? 72 : vs.length <= 6 ? 58 : 46;
+  const fs = vs.length <= 3 ? 26 : vs.length <= 6 ? 22 : 19;
+  card.classList.toggle('narrow', card.offsetWidth < 1000);
+  const row = (l, s, unit = '') => s ? `<div><span>${esc(l)}</span><b>${esc(s.session)}${unit} <small style="opacity:.75">${sign(s)}</small></b></div>` : '';
+  ui.innerHTML = `
+    <div class="tabs"><span class="on">STAT</span><span>INV</span><span>DATA</span><span>MAP</span><span>RADIO</span></div>
+    <div class="sub"><span class="${m.career ? '' : 'on'}">SESSION</span><span class="${m.career ? 'on' : ''}">CAREER</span><span>RATED</span></div>
+    <div class="body" style="--lh:${lh}px;--fs:${fs}px">
+      <div>
+        <div class="who">${esc(m.nickname)}<small>[${esc(m.clan)}] // ${esc(m.realm)} // ${vs.length} TANK${vs.length === 1 ? '' : 'S'}</small></div>
+        <div class="big"><div class="l">WN8 RATING</div><div class="v">${esc(w.session ?? '---')}</div><div class="r">${ascii(w.s, 3500, 16)} ${esc(wn8Name(w.s).toUpperCase())}</div></div>
+        <div class="stats">${row('BATTLES', u.battles)}${row('WINRATE', u.winrate)}${row('AVG DAMAGE', u.damage)}${row('AVG TIER', u.tier)}${r.battles?.s ? row('RATING', r.rating) : ''}</div>
+      </div>
+      <div class="list"><div class="h"><span>${m.scope} // TANKS</span><span>WN8 ${m.career ? '± YOUR AVG' : '± CAREER'}</span></div>
+        ${vs.map((v) => `<div class="it"><span>${esc(v.tier)} ${esc(v.name)} <span class="bar">${ascii(v.wn8?.s, 3500)}</span></span><span class="dl">${sign(v.wn8)}</span><span class="w">${esc(v.wn8?.session ?? '-')}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="status"><span>BTL ${esc(u.battles?.session ?? '-')}</span><span>WR ${esc(u.winrate?.session ?? '-')}</span><span>DMG ${esc(u.damage?.session ?? '-')}</span><span>RTG ${esc(r.battles?.s ? r.rating?.session : '---')}</span><span>AFTERMATH</span></div>`;
+  card.style.setProperty('--ch', Math.max(560, ui.scrollHeight + 32) + 'px');
+  const sc = card.querySelector('.screen');
+  await barrel(sc.offsetWidth, sc.offsetHeight);
+}, { hero: 900 });
+window.fluid = true;
+</script>
+</body>
+</html>

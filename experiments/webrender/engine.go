@@ -28,6 +28,7 @@ type engineConfig struct {
 	Fit      bool // resize the viewport to the card before capture
 	VW, VH   int64
 	Width    int // if >0, pick each design's DPR so the image is this many pixels wide
+	Layout   int // CSS layout width for fluid designs; 0 keeps each design's own width
 }
 
 type tab struct {
@@ -35,6 +36,7 @@ type tab struct {
 	browser int
 	w, h    int64 // current viewport size
 	dpr     float64
+	fluid   bool // the design reflows to payload.Width; fixed designs are scaled instead
 }
 
 type engine struct {
@@ -131,14 +133,24 @@ func newEngine(cfg engineConfig) (*engine, error) {
 				}
 				tb := &tab{ctx: tabCtx, browser: b, w: cfg.VW, h: cfg.VH, dpr: cfg.DPR}
 				if cfg.Width > 0 {
-					var cssW float64
-					if err := chromedp.Run(tabCtx, chromedp.Evaluate(`document.getElementById('card').offsetWidth`, &cssW)); err != nil {
+					// Two paths to a requested width: fluid designs lay out at cfg.Layout CSS px,
+					// fixed compositions keep their own width and are scaled by the DPR.
+					var info struct {
+						W     float64
+						Fluid bool
+					}
+					if err := chromedp.Run(tabCtx, chromedp.Evaluate(`({W: document.getElementById('card').offsetWidth, Fluid: !!window.fluid})`, &info)); err != nil {
 						return nil, err
+					}
+					tb.fluid = info.Fluid
+					cssW := info.W
+					if tb.fluid && cfg.Layout > 0 {
+						cssW = float64(cfg.Layout)
 					}
 					tb.dpr = float64(cfg.Width) / cssW
 					// Re-render once at the new scale so canvases resize before timing.
 					err = chromedp.Run(tabCtx, emulation.SetDeviceMetricsOverride(cfg.VW, cfg.VH, tb.dpr, false),
-						chromedp.Evaluate(`fetch('sample-full.json').then(r => r.json()).then(p => window.render(p))`, nil, awaitPromise))
+						chromedp.Evaluate(fmt.Sprintf(`fetch('sample-s10.json').then(r => r.json()).then(p => window.render({...p, width: %d}))`, cfg.Layout), nil, awaitPromise))
 					if err != nil {
 						return nil, fmt.Errorf("rescale %s: %w", d, err)
 					}
@@ -172,13 +184,16 @@ type rect struct {
 func (e *engine) render(ctx context.Context, design string, data payload, format string, quality int64) (renderResult, error) {
 	var res renderResult
 	start := time.Now()
+	t := <-e.pools[design]
+	defer func() { e.pools[design] <- t }()
+	res.Wait = time.Since(start)
+	if t.fluid && e.cfg.Layout > 0 {
+		data.Width = float64(e.cfg.Layout)
+	}
 	raw, err := json.Marshal(data)
 	if err != nil {
 		return res, err
 	}
-	t := <-e.pools[design]
-	defer func() { e.pools[design] <- t }()
-	res.Wait = time.Since(start)
 
 	l0 := time.Now()
 	var r rect

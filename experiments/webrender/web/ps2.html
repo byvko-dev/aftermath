@@ -1,0 +1,130 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Orbitron; src: url(fonts/Orbitron.ttf); font-weight: 400 900; }
+@font-face { font-family: Inter; src: url(fonts/Inter.ttf); font-weight: 100 900; }
+html, body { margin: 0; background: transparent; }
+body { color: #dfe9ff; font-family: Inter; -webkit-font-smoothing: antialiased; }
+#card { position: relative; width: 1200px; height: 780px; overflow: hidden; border-radius: 18px;
+  background: radial-gradient(90% 70% at 55% 55%, #0c1a3a 0%, #050a1c 55%, #010208 100%); }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.haze { position: absolute; inset: 0; background: radial-gradient(60% 30% at 55% 72%, rgba(90,140,255,.18), transparent 70%); pointer-events: none; }
+.inter { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 2px); pointer-events: none; }
+/* Chrome type: metallic gradient fill with a soft blue bloom. */
+.chrome { background: linear-gradient(180deg, #ffffff 0%, #c9d6ff 42%, #6d7fb8 50%, #e6ecff 62%, #9fb0e8 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 10px rgba(110,160,255,.55)); }
+.head { position: absolute; left: 44px; top: 34px; }
+.head .t { font: 900 30px Orbitron; letter-spacing: 3px; }
+.head .s { font: 500 16px Orbitron; letter-spacing: 4px; color: #8fa7e8; margin-top: 8px; }
+.menu { position: absolute; left: 44px; top: 140px; display: flex; flex-direction: column; gap: 14px; }
+.opt { font: 700 26px Orbitron; letter-spacing: 3px; color: rgba(160,180,240,.35); }
+.opt.on { color: #fff; text-shadow: 0 0 14px #6ea0ff, 0 0 30px #3a6cff; animation: pulse 1.6s ease-in-out infinite alternate; }
+@keyframes pulse { from { text-shadow: 0 0 6px #6ea0ff; } to { text-shadow: 0 0 18px #9cc0ff, 0 0 40px #3a6cff; } }
+.player { position: absolute; right: 44px; top: 34px; text-align: right; }
+.player .n { font: 800 34px Orbitron; letter-spacing: 1px; white-space: nowrap; }
+.player .w { font: 900 72px/1 Orbitron; margin-top: 10px; }
+.player .r { font: 600 15px Orbitron; letter-spacing: 3px; color: var(--tint); margin-top: 6px; text-shadow: 0 0 10px var(--tint); }
+.tag { position: absolute; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; }
+.tag b { display: block; font: 800 20px Orbitron; color: #fff; text-shadow: 0 0 10px #5d8cff; }
+.tag span { font: 600 11px Orbitron; letter-spacing: 1px; color: #9fb4ee; }
+/* Save-data info bar. */
+.info { position: absolute; left: 44px; right: 44px; bottom: 30px; display: flex; gap: 0; border-radius: 6px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(70,100,190,.55), rgba(20,35,90,.65)); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 30px rgba(60,100,255,.25); }
+.info div { flex: 1; padding: 12px 18px; border-right: 1px solid rgba(255,255,255,.12); }
+.info span { display: block; font: 600 12px Orbitron; letter-spacing: 3px; color: #9fb4ee; }
+.info b { font: 800 30px Orbitron; color: #fff; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="card"><canvas id="gl"></canvas><div class="haze"></div><div id="ui"></div><div class="inter"></div></div>
+<script type="module">
+import { install, wn8Color, wn8Name, esc, seeded } from './common.js';
+
+const VS = `#version 300 es
+in vec3 pos; in vec4 inst;            // inst: xyz centre, w = size
+uniform mat4 vp; uniform float t;
+out vec3 lp; out float fog; out float glow;
+void main() {
+  vec3 c = inst.xyz;
+  if (inst.w < .1) c += vec3(sin(t * .6 + c.z * 3.), cos(t * .4 + c.x * 2.), sin(t * .5 + c.y)) * .25; // particles drift
+  vec4 p = vp * vec4(c + pos * inst.w, 1.);
+  lp = pos; fog = clamp(1. - (p.z - 9.) / 16., .2, 1.); glow = inst.w < .1 ? 1.6 : 1.;
+  gl_Position = p;
+}`;
+const FS = `#version 300 es
+precision highp float;
+in vec3 lp; in float fog; in float glow;
+uniform vec3 tint; out vec4 o;
+void main() {
+  vec3 a = abs(lp) * 2.;                       // 0 at centre, 1 at faces
+  float e = smoothstep(.82, 1., (a.x + a.y + a.z - max(a.x, max(a.y, a.z))) * .5); // bright cube edges
+  vec3 c = mix(vec3(.35, .5, 1.), tint, .35) * (.10 + e * .9) * fog * glow;
+  o = vec4(c, 1.);
+}`;
+
+let gl, prog, ibuf;
+function init(canvas) {
+  gl = canvas.getContext('webgl2', { antialias: true, premultipliedAlpha: true, alpha: true });
+  const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+  const f = [[-1, -1, 1, 1, -1, 1, 1, 1, 1, -1, 1, 1], [1, -1, -1, -1, -1, -1, -1, 1, -1, 1, 1, -1], [-1, -1, -1, -1, -1, 1, -1, 1, 1, -1, 1, -1], [1, -1, 1, 1, -1, -1, 1, 1, -1, 1, 1, 1], [-1, 1, 1, 1, 1, 1, 1, 1, -1, -1, 1, -1], [-1, -1, -1, 1, -1, -1, 1, -1, 1, -1, -1, 1]];
+  const verts = f.flatMap((q) => { const v = (i) => q.slice(i * 3, i * 3 + 3).map((x) => x * .5); return [...v(0), ...v(1), ...v(2), ...v(0), ...v(2), ...v(3)]; });
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+  const lp = gl.getAttribLocation(prog, 'pos'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 3, gl.FLOAT, false, 0, 0);
+  ibuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ibuf);
+  const li = gl.getAttribLocation(prog, 'inst'); gl.enableVertexAttribArray(li); gl.vertexAttribPointer(li, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(li, 1);
+}
+
+// Minimal column-major mat4 helpers.
+const persp = (fov, a, n, f) => { const t = 1 / Math.tan(fov / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; };
+const sub = (a, b) => a.map((x, i) => x - b[i]), norm = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+const lookAt = (eye, at) => { const z = norm(sub(eye, at)), x = norm(cross([0, 1, 0], z)), y = cross(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1]; };
+const mul = (a, b) => { const o = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+
+const card = document.getElementById('card'), canvas = document.getElementById('gl'), ui = document.getElementById('ui');
+install(async (m, frame) => {
+  const W = card.offsetWidth, H = card.offsetHeight, dpr = devicePixelRatio;
+  if (canvas.width !== W * dpr || canvas.height !== H * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+  let err = '';
+  try { if (!gl) init(canvas); } catch (e) { err = 'WebGL2: ' + e.message; }
+  const vs = m.vehicles.slice(0, 10), n = Math.max(vs.length, 1), rnd = seeded(m.nickname);
+  // Towers along an arc; each is a 3x3 bundle of cube columns around the tank's height.
+  const S = .26, towers = vs.map((v, i) => { const a = (i - (n - 1) / 2) * Math.min(.3, 2.4 / n); return { x: Math.sin(a) * 7, z: (Math.cos(a) - 1) * 7, h: Math.max(1, Math.round((v.wn8?.s || 0) / 450)) }; });
+  const inst = [];
+  towers.forEach((tw) => { for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) {
+    const h = Math.max(1, tw.h - (Math.abs(gx) + Math.abs(gz)) * Math.round(rnd() * 2));
+    for (let y = 0; y < h; y++) inst.push(tw.x + gx * S * 1.15, y * S * 1.15, tw.z + gz * S * 1.15, S);
+  } });
+  for (let i = 0; i < 260; i++) inst.push((rnd() - .5) * 22, rnd() * 5 - .5, (rnd() - .5) * 14 - 3, .06);
+  const t = frame / 1000, ang = Math.sin(t * .25) * .1;
+  const eye = [Math.sin(ang) * 13, 4.6, Math.cos(ang) * 13], at = [0, .9, -1.5];
+  const vp = mul(persp(.62, W / H, .1, 60), lookAt(eye, at));
+  if (gl) {
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'vp'), false, vp);
+    gl.uniform1f(gl.getUniformLocation(prog, 't'), t);
+    gl.uniform3fv(gl.getUniformLocation(prog, 'tint'), hex(wn8Color(m.unrated.wn8?.s)));
+    gl.bindBuffer(gl.ARRAY_BUFFER, ibuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(inst), gl.DYNAMIC_DRAW);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, inst.length / 4);
+  }
+  const proj = (p) => { const c = [0, 1, 2, 3].map((r) => vp[r] * p[0] + vp[4 + r] * p[1] + vp[8 + r] * p[2] + vp[12 + r]); return [(c[0] / c[3] + 1) / 2 * W, (1 - c[1] / c[3]) / 2 * H]; };
+  const u = m.unrated, r = m.rating, w = u.wn8 || {};
+  const tags = vs.map((v, i) => { const tw = towers[i], [x, y] = proj([tw.x, tw.h * S * 1.15 + .25, tw.z]); return `<div class="tag" style="left:${x}px;top:${y}px"><b>${esc(v.wn8?.session ?? '-')}</b><span>${esc(v.name.replace(/^X\s+/, ''))}</span></div>`; }).join('');
+  ui.innerHTML = `<div class="head"><div class="t chrome">MEMORY CARD (PS2) / 1</div><div class="s">AFTERMATH SAVE DATA · ${esc(m.realm)}</div></div>
+    <div class="menu"><div class="opt ${m.career ? '' : 'on'}">SESSION</div><div class="opt ${m.career ? 'on' : ''}">CAREER</div></div>
+    <div class="player" style="--tint:${wn8Color(w.s)}"><div class="n chrome">${esc(m.nickname)}</div><div class="w chrome">${esc(w.session ?? '-')}</div><div class="r">WN8 · ${esc(wn8Name(w.s).toUpperCase())}</div></div>
+    ${tags}
+    <div class="info"><div><span>BATTLES</span><b>${esc(u.battles?.session ?? '-')}</b></div><div><span>WINRATE</span><b>${esc(u.winrate?.session ?? '-')}</b></div><div><span>DAMAGE</span><b>${esc(u.damage?.session ?? '-')}</b></div>
+      <div><span>${r.battles?.s ? 'RATING' : 'TANKS'}</span><b>${esc(r.battles?.s ? r.rating?.session : vs.length)}</b></div><div><span>CLAN</span><b>${esc(m.clan)}</b></div></div>`;
+  return err;
+}, { hero: 2000 });
+</script>
+</body>
+</html>

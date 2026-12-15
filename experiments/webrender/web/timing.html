@@ -10,7 +10,7 @@ html, body { margin: 0; background: transparent; }
 body { color: #fff; font-family: Inter; -webkit-font-smoothing: antialiased; }
 :root { --purple: #b138ff; --green: #29e05c; --yellow: #ffd21a; --red: #e10600; }
 /* Broadcast canvas: 1200 CSS px, rendered at DPR 1 per the design rules. */
-#card { position: relative; width: 1200px; height: 750px; overflow: hidden; border-radius: 24px; perspective: 1800px;
+#card { position: relative; width: 1200px; min-height: 750px; box-sizing: border-box; display: grid; grid-template-columns: 610px 1fr; gap: 30px; align-content: start; padding: 34px 34px 24px 36px; overflow: hidden; border-radius: 24px; perspective: 1800px;
   background:
     radial-gradient(70% 90% at 80% 10%, rgba(225,6,0,.25), transparent 60%),
     repeating-linear-gradient(45deg, #111 0 4px, #161616 4px 8px),
@@ -21,28 +21,32 @@ body { color: #fff; font-family: Inter; -webkit-font-smoothing: antialiased; }
 @keyframes sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 
 /* The tower: ranked by WN8, tilted like an AR broadcast element. */
-.tower { position: absolute; left: 36px; top: 34px; width: 610px; transform: rotateY(9deg); transform-origin: 0 50%;
+.tower { position: relative; transform: rotateY(9deg); transform-origin: 0 50%;
   background: rgba(10,10,12,.92); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.08); }
 .thead { display: grid; grid-template-columns: 52px 1fr 108px repeat(3, 84px); align-items: end; height: 58px; padding-right: 10px;
   background: linear-gradient(90deg, var(--red), #8a0400); font: 800 14px Mono; letter-spacing: 2px; }
 .thead span { padding-bottom: 10px; text-align: center; }
 .thead .t { text-align: left; padding-left: 14px; font: italic 800 24px Grotesk; letter-spacing: 0; padding-bottom: 12px; }
-.row { display: grid; grid-template-columns: 52px 1fr 108px repeat(3, 84px); align-items: center; height: 74px; padding-right: 10px; border-top: 1px solid rgba(255,255,255,.07);
+.row { display: grid; grid-template-columns: 52px 1fr 108px repeat(3, 84px); align-items: center; height: var(--rh); padding-right: 10px; border-top: 1px solid rgba(255,255,255,.07);
   animation: wipe .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 60ms); }
 @keyframes wipe { from { clip-path: inset(0 100% 0 0); translate: -30px 0; } to { clip-path: inset(0 0 0 0); translate: 0 0; } }
 .row:nth-child(odd) { background: rgba(255,255,255,.025); }
-.pos { height: 100%; display: grid; place-items: center; font: 800 30px Grotesk; background: #fff; color: #000; }
+.pos { height: 100%; display: grid; place-items: center; font: 800 min(calc(var(--rh) * .42), 40px) Grotesk; background: #fff; color: #000; }
 .row:nth-child(n+5) .pos { background: transparent; color: #fff; }
 .drv { display: flex; align-items: center; gap: 12px; padding-left: 12px; }
-.drv i { width: 6px; height: 40px; border-radius: 3px; background: var(--tint); box-shadow: 0 0 12px var(--tint); }
-.drv b { font: italic 800 30px Grotesk; letter-spacing: 1px; }
+.drv i { width: 6px; height: calc(var(--rh) * .55); border-radius: 3px; background: var(--tint); box-shadow: 0 0 12px var(--tint); }
+.drv b { font: italic 800 min(calc(var(--rh) * .42), 40px) Grotesk; letter-spacing: 1px; }
 .drv small { display: block; font: 600 12px Mono; opacity: .55; letter-spacing: 1px; margin-top: -2px; }
-.gap { text-align: right; padding-right: 14px; font: 700 30px Mono; color: var(--tint); font-variant-numeric: tabular-nums; }
-.sec { margin: 0 4px; height: 50px; border-radius: 6px; display: grid; place-items: center; font: 700 22px Mono; color: #000; background: var(--c); font-variant-numeric: tabular-nums; }
-.sec.y { --c: var(--yellow); } .sec.g { --c: var(--green); } .sec.p { --c: var(--purple); color: #fff; }
+.gap { text-align: right; padding-right: 14px; font: 700 min(calc(var(--rh) * .44), 34px) Mono; color: var(--tint); font-variant-numeric: tabular-nums; }
+.sec { margin: 0 4px; height: min(calc(var(--rh) * .7), 64px); border-radius: 6px; display: grid; place-items: center; font: 700 min(calc(var(--rh) * .32), 24px) Mono; color: #000; background: var(--c); font-variant-numeric: tabular-nums; }
+.sec.y { --c: var(--yellow); } .sec.g { --c: var(--green); } .sec.p { --c: var(--purple); color: #fff; } .sec.n { --c: #3a3a40; color: #fff; }
 
 /* Lower third: the overview. */
-.lt { position: absolute; left: 676px; right: 34px; top: 34px; }
+.lt { position: relative; min-width: 0; }
+#card.narrow { grid-template-columns: 1fr; }
+#card.narrow .tower { transform: none; }
+.foot .legend { order: -1; }
+.foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; }
 .plate { background: rgba(10,10,12,.92); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.08); }
 .name { padding: 18px 22px 14px; background: #fff; color: #000; }
 .name b { display: block; font: italic 800 38px/1 Grotesk; letter-spacing: -.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -66,18 +70,18 @@ body { color: #fff; font-family: Inter; -webkit-font-smoothing: antialiased; }
 .hl b { font: italic 800 24px Grotesk; }
 .hl span { font: 700 18px Mono; float: right; margin-top: 4px; }
 /* Rating corner bug */
-.bug { position: absolute; right: 34px; bottom: 30px; display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+.bug { display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 .bug span { padding: 10px 14px; background: #000; font: 800 13px Mono; letter-spacing: 2px; display: grid; place-items: center; }
 .bug b { padding: 6px 16px; background: #ffd700; color: #000; font: 800 32px Grotesk; }
 .bug em { padding: 10px 14px; background: #fff; color: #000; font: 700 15px Mono; font-style: normal; display: grid; place-items: center; }
-.legend { position: absolute; left: 40px; bottom: 22px; display: flex; gap: 18px; font: 700 12px Mono; letter-spacing: 1.5px; opacity: .8; }
+.legend { display: flex; gap: 18px; font: 700 12px Mono; letter-spacing: 1.5px; opacity: .8; }
 .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
 </style>
 </head>
 <body>
 <div id="card"></div>
 <script type="module">
-import { install, wn8Color, wn8Name, esc } from './common.js';
+import { install, wn8Color, wn8Name, esc, trend } from './common.js';
 
 const card = document.getElementById('card');
 // Three-letter code like F1 driver codes: initials plus the trailing number.
@@ -88,17 +92,21 @@ const code = (name) => {
   return (letters.slice(0, 3 - Math.min(num.length, 1)) + num).toUpperCase();
 };
 // Sector colour: purple = best in session across tanks, green = beat career, yellow = worse.
-const sector = (v, best) => (v?.s != null && v.s === best ? 'p' : v?.s != null && v?.c != null && v.s >= v.c ? 'g' : 'y');
+const sector = (v, best) => (v?.s != null && v.s === best ? 'p' : ['y', 'n', 'g'][trend(v) + 1]);
 const bestOf = (vs, key) => Math.max(...vs.map((v) => v[key]?.s ?? -Infinity));
 const pos = (w) => Math.min(100, Math.max(0, (w || 0) / 3500 * 100));
 
 install(async (m) => {
-  const vs = [...m.vehicles].sort((a, b) => (b.wn8?.s || 0) - (a.wn8?.s || 0)).slice(0, 8);
+  const vs = [...m.vehicles].sort((a, b) => (b.wn8?.s || 0) - (a.wn8?.s || 0)).slice(0, 10);
+  // Few tanks get tall rows; ten still fit with rows of 62 px, and the card grows past 750 px only then.
+  const rh = vs.length <= 2 ? 120 : vs.length <= 5 ? 86 : vs.length <= 8 ? 70 : 62;
+  card.style.setProperty('--rh', rh + 'px');
+  card.classList.toggle('narrow', card.offsetWidth < 1000);
   const best = { wn8: bestOf(vs, 'wn8'), winrate: bestOf(vs, 'winrate'), damage: bestOf(vs, 'damage'), battles: bestOf(vs, 'battles') };
   const u = m.unrated, r = m.rating;
   const tint = wn8Color(u.wn8?.s);
-  const delta = u.wn8?.s && u.wn8?.c ? Math.round(u.wn8.s - u.wn8.c) : 0;
-  const cell = (s, label) => s ? `<div class="cell" style="--c:var(--${s.s >= (s.c ?? s.s) ? 'green' : 'yellow'})"><b>${esc(s.session)}</b><span>${esc(label || s.label)}</span></div>` : '';
+  const delta = u.wn8?.ref != null ? Math.round(u.wn8.s - u.wn8.ref) : null;
+  const cell = (s, label) => s ? `<div class="cell" style="--c:${['var(--yellow)', '#555', 'var(--green)'][trend(s) + 1]}"><b>${esc(s.session)}</b><span>${esc(label || s.label)}</span></div>` : '';
   const rows = vs.map((v, i) => `<div class="row" style="--i:${i};--tint:${wn8Color(v.wn8?.s)}">
       <div class="pos">${i + 1}</div>
       <div class="drv"><i></i><div><b>${esc(code(v.name))}</b><small>${esc(v.tier)} · ${esc(v.name)}</small></div></div>
@@ -110,23 +118,24 @@ install(async (m) => {
   const hl = m.highlights.slice(0, 2).map((h) => `<div><small>${esc(h.label.toUpperCase())}</small><b>${esc(code(h.name))}</b><span>${esc(h.wn8?.session ?? h.damage?.session ?? '')}</span></div>`).join('');
   card.innerHTML = `
     <div class="tower">
-      <div class="thead"><span class="t" style="grid-column:1/3">SESSION · WN8</span><span>WN8</span><span>BTL</span><span>WR%</span><span>DMG</span></div>
+      <div class="thead"><span class="t" style="grid-column:1/3">${m.scope} · WN8</span><span>WN8</span><span>BTL</span><span>WR%</span><span>DMG</span></div>
       ${rows}
     </div>
     <div class="lt" style="--tint:${tint};--dc:${delta >= 0 ? 'var(--green)' : 'var(--yellow)'}">
       <div class="plate">
-        <div class="name"><b>${esc(m.nickname)}</b><span>[${esc(m.clan)}] · ${esc(m.realm)} · REGULAR BATTLES</span></div>
-        <div class="wn8"><b>${esc(u.wn8?.session ?? '-')}</b><span>WN8 · ${esc(wn8Name(u.wn8?.s).toUpperCase())}</span><em>${delta >= 0 ? '+' : ''}${delta}</em></div>
-        <div class="slider"><div class="m c" style="left:${pos(u.wn8?.c)}%"></div><div class="m" style="left:${pos(u.wn8?.s)}%"></div>
-          <div class="lab" style="left:${pos(u.wn8?.s)}%">SESSION</div><div class="lab" style="left:${pos(u.wn8?.c)}%;top:-26px">CAREER ${esc(u.wn8?.career ?? '')}</div></div>
+        <div class="name"><b>${esc(m.nickname)}</b><span>[${esc(m.clan)}] · ${esc(m.realm)} · ${m.scope} · ${vs.length} TANK${vs.length === 1 ? '' : 'S'}</span></div>
+        <div class="wn8"><b>${esc(u.wn8?.session ?? '-')}</b><span>WN8 · ${esc(wn8Name(u.wn8?.s).toUpperCase())}</span>${delta == null ? '' : `<em>${delta >= 0 ? '+' : ''}${delta}</em>`}</div>
+        <div class="slider">${u.wn8?.ref != null ? `<div class="m c" style="left:${pos(u.wn8.ref)}%"></div><div class="lab" style="left:${pos(u.wn8.ref)}%;top:-26px">CAREER ${esc(u.wn8.career)}</div>` : ''}
+          <div class="m" style="left:${pos(u.wn8?.s)}%"></div><div class="lab" style="left:${pos(u.wn8?.s)}%">${m.scope}</div></div>
         <div style="height:14px"></div>
       </div>
       <div class="grid">${cell(u.battles)}${cell(u.winrate)}${cell(u.damage)}</div>
       <div class="hl">${hl}</div>
     </div>
-    ${r.rating?.s ? `<div class="bug"><span>RATING</span><b>${esc(r.rating.session)}</b><em>${esc(r.winrate?.session ?? '')} · ${esc(r.battles?.session ?? '')} B</em></div>` : ''}
-    <div class="legend"><span><i style="background:var(--purple)"></i>SESSION BEST</span><span><i style="background:var(--green)"></i>BEAT CAREER</span><span><i style="background:var(--yellow)"></i>BELOW CAREER</span></div>`;
+    <div class="foot">${r.rating?.s ? `<div class="bug"><span>RATING</span><b>${esc(r.rating.session)}</b><em>${esc(r.winrate?.session ?? '')} · ${esc(r.battles?.session ?? '')} B</em></div>` : ''}
+    <div class="legend"><span><i style="background:var(--purple)"></i>BEST TANK</span><span><i style="background:var(--green)"></i>${m.career ? 'ABOVE YOUR AVERAGE' : 'BEAT CAREER'}</span><span><i style="background:var(--yellow)"></i>${m.career ? 'BELOW YOUR AVERAGE' : 'BELOW CAREER'}</span></div></div>`;
 }, { hero: 1500 });
+window.fluid = true;
 </script>
 </body>
 </html>

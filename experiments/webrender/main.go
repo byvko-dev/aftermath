@@ -26,11 +26,12 @@ func main() {
 	web := flag.String("web", "experiments/webrender/web", "design pages directory")
 	bin := flag.String("chrome", os.Getenv("CHROME_BIN"), "chromium binary")
 	gpu := flag.String("gpu", "metal", "metal | vulkan | gl | swiftshader")
-	designs := flag.String("designs", "timing,phantom,glass,holo,shader,kinetic", "comma-separated design pages")
+	designs := flag.String("designs", "timing,phantom,bento,ticker,pipboy,receipt,pixel,bf,ps2,glass,holo,shader,kinetic", "comma-separated design pages")
 	browsers := flag.Int("browsers", 1, "browser processes")
 	tabs := flag.Int("tabs", 1, "warm tabs per design per browser")
 	dpr := flag.Float64("dpr", 2, "device pixel ratio (when -width is 0)")
 	width := flag.Int("width", 1200, "output width in pixels; sets each design's DPR, 0 to use -dpr")
+	layout := flag.Int("layout", 0, "CSS layout width for fluid designs (0 = design default); fixed designs are scaled to -width")
 	format := flag.String("format", "webp", "png | webp | jpeg")
 	quality := flag.Int64("quality", 90, "webp/jpeg quality")
 	n := flag.Int("n", 60, "timed renders per design (sequential)")
@@ -60,7 +61,7 @@ func main() {
 
 	payloads, err := sessionPayloads(*root)
 	check(err)
-	names := []string{"full", "short", "single"}
+	names := payloadNames
 	if *dump {
 		// Sample payloads let a design page preview itself in a normal browser (?sample=full).
 		for _, name := range names {
@@ -70,7 +71,7 @@ func main() {
 	}
 
 	ds := strings.Split(*designs, ",")
-	e, err := newEngine(engineConfig{Binary: *bin, Browsers: *browsers, Tabs: *tabs, Designs: ds, BaseURL: base, DPR: *dpr, GPU: *gpu, Extra: extraFlags, Fit: *fit, VW: *vw, VH: *vh, Width: *width})
+	e, err := newEngine(engineConfig{Binary: *bin, Browsers: *browsers, Tabs: *tabs, Designs: ds, BaseURL: base, DPR: *dpr, GPU: *gpu, Extra: extraFlags, Fit: *fit, VW: *vw, VH: *vh, Width: *width, Layout: *layout})
 	check(err)
 	defer e.close()
 	total, per := e.memoryMB()
@@ -80,9 +81,9 @@ func main() {
 	ctx := context.Background()
 	if *bd {
 		for _, d := range ds {
-			_, err := e.render(ctx, d, payloads["full"], "jpeg", 90)
+			_, err := e.render(ctx, d, payloads["s10"], "jpeg", 90)
 			check(err)
-			breakdown(e, d, payloads["full"], *n)
+			breakdown(e, d, payloads["s10"], *n)
 		}
 		return
 	}
@@ -105,9 +106,11 @@ func main() {
 
 	if *emit {
 		for _, d := range ds {
-			b, err := e.thumbnail(ctx, d, payloads["full"])
-			check(err)
-			fmt.Printf("BEGIN-IMAGE %s.jpg\n%s\nEND-IMAGE\n", d, base64.StdEncoding.EncodeToString(b))
+			for _, name := range []string{"s10", "c1"} {
+				b, err := e.thumbnail(ctx, d, payloads[name])
+				check(err)
+				fmt.Printf("BEGIN-IMAGE %s-%s.jpg\n%s\nEND-IMAGE\n", d, name, base64.StdEncoding.EncodeToString(b))
+			}
 		}
 	}
 
@@ -115,14 +118,14 @@ func main() {
 	if *width > 0 {
 		scale = fmt.Sprintf("%d px wide", *width)
 	}
-	fmt.Printf("\nsequential, %d renders per design, payload 'full', %s q%d, %s\n", *n, *format, *quality, scale)
+	fmt.Printf("\nsequential, %d renders per design, payload 's10' (10 session tanks), %s q%d, %s\n", *n, *format, *quality, scale)
 	fmt.Printf("%-8s %8s %8s %8s %8s %8s %8s %8s\n", "design", "p50", "p95", "max", "layout50", "capt50", "cpu/img", "KB")
 	for _, d := range ds {
 		var tot, lay, cap []time.Duration
 		var kb float64
 		cpu0 := e.cpuSeconds()
 		for i := 0; i < *n; i++ {
-			p := payloads["full"]
+			p := payloads["s10"]
 			p.Frame = float64(i * 37 % 3000)
 			r, err := e.render(ctx, d, p, *format, *quality)
 			check(err)

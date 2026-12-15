@@ -30,33 +30,48 @@ const pick = (blocks, tag) => {
   return { label: b.label, session: b.data.session, career: b.data.career, s: num(b.data.session), c: num(b.data.career) };
 };
 
-// model flattens session.Cards into what designs need.
+// model flattens session.Cards into what designs need. Every stat carries
+// `ref`, the value it is compared against: career in the session view, the
+// player's overall average in the career view (null when nothing fits).
 export function model(p, hero = 0) {
+  const career = p.view === 'career';
   const u = p.cards.unrated, r = p.cards.rating;
   const ub = blocksOf(u.overview), rb = blocksOf(r.overview);
+  const withRef = (s, ref) => s && { ...s, ref: ref ?? null };
+  const ov = (blocks, tag) => { const s = pick(blocks, tag); return withRef(s, career ? null : s?.c); };
+  const unrated = {
+    title: u.overview.title,
+    battles: ov(ub, 'battles'), winrate: ov(ub, 'winrate'), wn8: ov(ub, 'wn8'),
+    tier: ov(ub, 'avg_tier'), damage: ov(ub, 'avg_damage'),
+  };
+  const vref = (s, tag) => withRef(s, career ? (tag === 'battles' ? null : unrated[tag]?.s) : s?.c);
   const vehicle = (v) => {
     const b = v.blocks;
     return {
       name: v.title, tier: v.meta, kind: v.type,
-      battles: pick(b, 'battles'), winrate: pick(b, 'winrate'), damage: pick(b, 'avg_damage'), wn8: pick(b, 'wn8'),
+      battles: vref(pick(b, 'battles'), 'battles'), winrate: vref(pick(b, 'winrate'), 'winrate'),
+      damage: vref(pick(b, 'avg_damage'), 'damage'), wn8: vref(pick(b, 'wn8'), 'wn8'),
     };
   };
+  const vehicles = (u.vehicles || []).map(vehicle);
+  // Career lists read better by experience; sessions keep the most recent first.
+  if (career) vehicles.sort((a, b) => (b.battles?.s || 0) - (a.battles?.s || 0));
   return {
+    view: p.view || 'session', career, scope: career ? 'CAREER' : 'SESSION',
     nickname: p.nickname, clan: p.clanTag, realm: p.realm, frame: p.frame || hero,
-    unrated: {
-      title: u.overview.title,
-      battles: pick(ub, 'battles'), winrate: pick(ub, 'winrate'), wn8: pick(ub, 'wn8'),
-      tier: pick(ub, 'avg_tier'), damage: pick(ub, 'avg_damage'),
-    },
+    unrated,
     rating: {
       title: r.overview.title,
-      battles: pick(rb, 'battles'), winrate: pick(rb, 'winrate'), rating: pick(rb, 'ranked_rating'),
-      ratio: pick(rb, 'damage_ratio'), damage: pick(rb, 'avg_damage'),
+      battles: ov(rb, 'battles'), winrate: ov(rb, 'winrate'), rating: ov(rb, 'ranked_rating'),
+      ratio: ov(rb, 'damage_ratio'), damage: ov(rb, 'avg_damage'),
     },
-    vehicles: (u.vehicles || []).map(vehicle),
+    vehicles,
     highlights: (u.highlights || []).map((h) => ({ ...vehicle(h), label: h.meta })),
   };
 }
+
+// trend: 1 when a stat beat its reference, -1 when it fell short, 0 when there is none.
+export const trend = (s) => (!s || s.ref == null || s.s == null ? 0 : s.s >= s.ref ? 1 : -1);
 
 // Deterministic per-player randomness, so the same player always gets the same look.
 export function seeded(str) {
@@ -83,6 +98,8 @@ const fontsReady = (async () => {
 export function install(draw, { hero = 1200 } = {}) {
   window.render = async (payload) => {
     const m = model(payload, hero);
+    const card = document.getElementById('card');
+    if (payload.width && window.fluid) card.style.width = payload.width + 'px';
     const err = await draw(m, m.frame);
     await fontsReady;
     freeze(m.frame);
@@ -94,7 +111,7 @@ export function install(draw, { hero = 1200 } = {}) {
   const go = async () => {
     // Warm-up: preload every face/axis and run one draw so shaders compile before timing.
     await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
-    const p = await (await fetch('sample-' + (sample || 'full') + '.json')).json();
+    const p = await (await fetch('sample-' + (sample || 's10') + '.json')).json();
     if (sample) p.frame = +(new URLSearchParams(location.search).get('frame') || 1200);
     await window.render(p);
     window.ready = true;

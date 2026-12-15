@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Mono; src: url(fonts/JetBrainsMono.ttf); font-weight: 100 800; }
+@font-face { font-family: Inter; src: url(fonts/Inter.ttf); font-weight: 100 900; }
+html, body { margin: 0; background: transparent; }
+body { -webkit-font-smoothing: antialiased; color: #ffb02e; font-family: Mono; }
+:root { --amber: #ffb02e; --up: #3ee07a; --dn: #ff4d4d; --blue: #4aa3ff; }
+#card { position: relative; width: 1200px; border-radius: 20px; overflow: hidden; background: #000; }
+.keys { display: flex; gap: 6px; padding: 10px 14px; background: #111; font: 800 15px Mono; }
+.keys span { padding: 3px 10px; background: #222; color: #ddd; }
+.keys .go { background: #ffd400; color: #000; }
+.keys .red { background: #b00; color: #fff; }
+.keys .sel { background: var(--amber); color: #000; }
+.quote { display: grid; grid-template-columns: 1fr auto; align-items: end; padding: 18px 26px 10px; border-bottom: 1px solid #333; }
+.sym { font: 800 22px Mono; color: #fff; }
+.sym small { color: var(--amber); margin-left: 10px; font-size: 16px; }
+.name { font: 600 16px Mono; color: #999; margin-top: 4px; }
+.px { text-align: right; font: 800 72px/1 Inter; letter-spacing: -2px; color: #fff; font-variant-numeric: tabular-nums; }
+.chg { text-align: right; font: 800 26px Mono; }
+.up { color: var(--up); } .dn { color: var(--dn); } .flat { color: #999; }
+.main { display: grid; grid-template-columns: 1fr 1fr; }
+#card.narrow .main { grid-template-columns: 1fr; }
+#card.narrow .chart { border-right: 0; border-bottom: 1px solid #333; }
+#card.narrow .stats { grid-template-columns: 1fr 1fr; }
+.chart { position: relative; padding: 14px 10px 10px 26px; border-right: 1px solid #333; }
+.chart h4, .tbl h4 { margin: 0 0 8px; font: 800 14px Mono; letter-spacing: 2px; color: var(--amber); }
+.tbl { padding: 14px 22px; }
+table { width: 100%; border-collapse: collapse; font: 700 var(--fs) Mono; font-variant-numeric: tabular-nums; }
+th { text-align: right; font: 700 13px Mono; color: #777; padding: 4px 6px; border-bottom: 1px solid #333; }
+th:first-child, td:first-child { text-align: left; }
+td { text-align: right; padding: 0 6px; height: var(--rh); border-bottom: 1px solid #1a1a1a; color: #eee; }
+td.t { color: var(--amber); font-weight: 800; }
+td.t small { color: #777; font-weight: 600; margin-left: 6px; }
+tr:nth-child(even) td { background: #0b0b0b; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #333; }
+.stats div { padding: 10px 26px; border-right: 1px solid #222; }
+.stats span { display: block; font: 700 12px Mono; color: #777; letter-spacing: 1px; }
+.stats b { font: 800 30px Inter; color: #fff; font-variant-numeric: tabular-nums; }
+.stats em { font: 700 14px Mono; font-style: normal; margin-left: 8px; }
+.tape { position: relative; height: 40px; background: #0d0d0d; border-top: 1px solid #333; overflow: hidden; white-space: nowrap; }
+.tape .tr { display: inline-flex; gap: 34px; padding-top: 9px; font: 800 18px Mono; animation: tape 14s linear infinite; }
+@keyframes tape { to { transform: translateX(-50%); } }
+</style>
+</head>
+<body>
+<div id="card"></div>
+<script type="module">
+import { install, wn8Name, esc, trend } from './common.js';
+
+const card = document.getElementById('card');
+const code = (name) => {
+  const words = name.replace(/^X\s+/i, '').split(/\s+/);
+  const num = words.at(-1).match(/^\d+$/) ? words.pop() : '';
+  return ((words.map((w) => w[0]).join('') + (words[0] || '').slice(1)).slice(0, 4 - Math.min(num.length, 1)) + num).toUpperCase();
+};
+const chg = (s) => {
+  const t = trend(s);
+  if (!t) return { cls: 'flat', abs: '—', pct: '—' };
+  const d = s.s - s.ref, p = s.ref ? d / s.ref * 100 : 0;
+  return { cls: t > 0 ? 'up' : 'dn', abs: `${d >= 0 ? '+' : ''}${Math.abs(d) >= 100 ? Math.round(d) : d.toFixed(2)}`, pct: `${p >= 0 ? '+' : ''}${p.toFixed(1)}%` };
+};
+
+// One candle per tank: body from reference WN8 to this view's WN8, wick to the tank's own range.
+function candles(vs, W, H) {
+  const vals = vs.flatMap((v) => [v.wn8?.s, v.wn8?.ref]).filter((x) => x != null);
+  const hi = Math.max(1000, ...vals) * 1.08, lo = Math.max(0, Math.min(...vals) * .85);
+  const y = (v) => 10 + (H - 40) * (1 - (v - lo) / (hi - lo));
+  const step = (W - 60) / Math.max(vs.length, 1), bw = Math.min(54, step * .55);
+  const grid = [0, .25, .5, .75, 1].map((k) => { const v = lo + (hi - lo) * k; return `<line x1="0" x2="${W - 50}" y1="${y(v)}" y2="${y(v)}" stroke="#222"/><text x="${W - 44}" y="${y(v) + 4}" fill="#777" font-size="12" font-family="Mono">${Math.round(v)}</text>`; }).join('');
+  const body = vs.map((v, i) => {
+    const s = v.wn8?.s ?? 0, ref = v.wn8?.ref ?? s;
+    const x = 10 + i * step + (step - bw) / 2, up = s >= ref;
+    const top = y(Math.max(s, ref)), bot = y(Math.min(s, ref));
+    const col = v.wn8?.ref == null ? '#888' : up ? 'var(--up)' : 'var(--dn)';
+    return `<line x1="${x + bw / 2}" x2="${x + bw / 2}" y1="${top - 10}" y2="${bot + 10}" stroke="${col}" stroke-width="2"/>
+      <rect x="${x}" y="${top}" width="${bw}" height="${Math.max(3, bot - top)}" fill="${up ? 'transparent' : col}" stroke="${col}" stroke-width="2.5" style="animation: rise .6s ${i * 60}ms both"/>
+      <text x="${x + bw / 2}" y="${H - 6}" fill="#bbb" font-size="13" font-weight="700" font-family="Mono" text-anchor="middle">${esc(code(v.name))}</text>`;
+  }).join('');
+  return `<svg width="${W}" height="${H}"><style>@keyframes rise { from { opacity: 0; transform: translateY(20px); } }</style>${grid}${body}</svg>`;
+}
+
+install(async (m) => {
+  const u = m.unrated, r = m.rating, w = u.wn8 || {};
+  const vs = m.vehicles.slice(0, 10);
+  const c = chg(w);
+  const rh = vs.length <= 3 ? 56 : vs.length <= 6 ? 44 : 36;
+  const tableH = 60 + vs.length * rh;
+  const chartH = Math.max(330, tableH - 20);
+  const narrow = card.offsetWidth < 1000;
+  card.classList.toggle('narrow', narrow);
+  const chartW = (narrow ? card.offsetWidth : card.offsetWidth / 2) - 36;
+  const stat = (l, s) => { if (!s) return ''; const k = chg(s); return `<div><span>${esc(l)}</span><b>${esc(s.session)}</b>${k.pct !== '—' ? `<em class="${k.cls}">${k.pct}</em>` : ''}</div>`; };
+  const tape = [[m.clan, w], ...vs.map((v) => [code(v.name), v.wn8])].map(([t, s]) => { const k = chg(s); return `<span><span style="color:var(--amber)">${esc(t)}</span> ${esc(s?.session ?? '-')} <span class="${k.cls}">${k.cls === 'up' ? '▲' : k.cls === 'dn' ? '▼' : '■'} ${k.pct}</span></span>`; }).join('');
+  card.innerHTML = `
+    <div class="keys"><span class="red">MENU</span><span class="${m.career ? '' : 'sel'}">1) SESSION</span><span class="${m.career ? 'sel' : ''}">2) CAREER</span><span>3) RATED</span><span class="go">WN8 &lt;GO&gt;</span></div>
+    <div class="quote">
+      <div><div class="sym">${esc(m.clan)}:${esc(m.nickname.toUpperCase())}<small>${esc(m.realm)} EQUITY · ${m.scope}</small></div>
+        <div class="name">WN8 · ${esc(wn8Name(w.s).toUpperCase())} · ${vs.length} TANK${vs.length === 1 ? '' : 'S'} · ${m.career ? 'CHG VS PLAYER AVG' : 'CHG VS CAREER'}</div></div>
+      <div><div class="px">${esc(w.session ?? '-')}</div><div class="chg ${c.cls}">${c.abs} ${c.pct === '—' ? '' : `(${c.pct})`}</div></div>
+    </div>
+    <div class="main">
+      <div class="chart"><h4>TANK CANDLES · ${m.career ? 'YOUR AVG' : 'CAREER'} → ${m.scope}</h4>${candles(vs, chartW, narrow ? 300 : chartH)}</div>
+      <div class="tbl" style="--rh:${rh}px;--fs:${vs.length <= 3 ? 22 : 18}px"><h4>MOST ACTIVE</h4><table>
+        <tr><th>TKR</th><th>LAST</th><th>%CHG</th><th>VOL</th><th>WR</th><th>DMG</th></tr>
+        ${vs.map((v) => { const k = chg(v.wn8); return `<tr><td class="t">${esc(code(v.name))}<small>${esc(v.tier)}</small></td><td>${esc(v.wn8?.session ?? '-')}</td><td class="${k.cls}">${k.pct}</td><td>${esc(v.battles?.session)}</td><td>${esc((v.winrate?.session || '').replace('.00', ''))}</td><td>${esc(v.damage?.session)}</td></tr>`; }).join('')}
+      </table></div>
+    </div>
+    <div class="stats">${stat('BATTLES', u.battles)}${stat('WINRATE', u.winrate)}${stat('AVG DAMAGE', u.damage)}${r.battles?.s ? stat('RATING', r.rating) : stat('AVG TIER', u.tier)}</div>
+    <div class="tape"><div class="tr">${tape}${tape}</div></div>`;
+}, { hero: 1500 });
+window.fluid = true;
+</script>
+</body>
+</html>
