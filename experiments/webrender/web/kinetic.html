@@ -1,0 +1,160 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Unbounded; src: url(fonts/Unbounded.ttf); font-weight: 200 900; }
+@font-face { font-family: Inter; src: url(fonts/Inter.ttf); font-weight: 100 900; }
+@font-face { font-family: Mono; src: url(fonts/JetBrainsMono.ttf); font-weight: 100 800; }
+html, body { margin: 0; background: transparent; }
+body { color: #fff; -webkit-font-smoothing: antialiased; }
+#card { position: relative; width: 860px; height: 1075px; overflow: hidden; border-radius: 30px; background: #000; isolation: isolate; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.grain { position: absolute; inset: 0; filter: url(#grain); mix-blend-mode: overlay; opacity: .5; pointer-events: none; }
+
+.top { position: absolute; left: 44px; right: 44px; top: 40px; display: flex; justify-content: space-between; font: 700 14px Mono; letter-spacing: 3px; }
+.who { position: absolute; left: 40px; top: 84px; font-family: Unbounded; font-size: 100px; line-height: 1; letter-spacing: -.04em; text-transform: uppercase; white-space: nowrap; transform-origin: 0 0;
+  font-variation-settings: 'wght' var(--w); animation: breathe 3s ease-in-out infinite alternate; }
+@keyframes breathe { from { --w: 300; } to { --w: 900; } }
+@property --w { syntax: '<number>'; inherits: true; initial-value: 700; }
+
+/* The hero number: weight = how this session compares with career, echoed in outline. */
+.hero { position: absolute; left: 34px; top: 360px; }
+.hero .n { position: relative; font-family: Unbounded; font-size: 230px; line-height: .8; letter-spacing: -14px; font-variation-settings: 'wght' var(--hw); color: var(--tint); }
+.hero .echo { position: absolute; left: 0; top: 0; color: transparent; -webkit-text-stroke: 2px var(--tint); opacity: var(--o); transform: translate(var(--x), var(--y)); animation: echo 2.4s ease-in-out infinite alternate; }
+@keyframes echo { from { translate: 0 0; } to { translate: calc(var(--x) * 1.6) calc(var(--y) * 1.6); } }
+.hero .cap { margin-top: 26px; font: 800 20px Mono; letter-spacing: 6px; }
+.hero .cap span { padding: 4px 10px; background: var(--tint); color: #000; margin-right: 10px; }
+
+.ring { position: absolute; right: 24px; top: 128px; width: 210px; height: 210px; animation: spin 18s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ring text { font: 700 15px Mono; letter-spacing: 5px; fill: #fff; }
+.ring-core { position: absolute; right: 79px; top: 183px; width: 100px; height: 100px; border-radius: 50%; display: grid; place-items: center; text-align: center;
+  background: #fff; color: #000; font: 800 26px/1 Unbounded; }
+.ring-core small { display: block; font: 700 9px Mono; letter-spacing: 2px; margin-top: 4px; }
+
+/* Rotated stat bands, like end-of-year recap stories. */
+.band { position: absolute; left: -60px; right: -60px; height: 64px; display: flex; align-items: center; gap: 46px; white-space: nowrap; transform: rotate(var(--rot)); }
+.band .track { display: flex; gap: 46px; animation: marquee 9s linear infinite; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+.band b { font: 800 34px Unbounded; letter-spacing: -1px; }
+.band i { font: 700 13px Mono; letter-spacing: 3px; font-style: normal; opacity: .75; margin-left: 10px; }
+.b1 { top: 680px; --rot: -5deg; background: #fff; color: #000; }
+.b2 { top: 752px; --rot: 3deg; background: var(--tint); color: #000; }
+
+.list { position: absolute; left: 44px; right: 44px; bottom: 64px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px 26px; }
+.veh { border-top: 2px solid rgba(255,255,255,.35); padding-top: 8px; }
+.veh .nm { font: 600 13px Mono; letter-spacing: 1px; opacity: .8; }
+.veh .w { font-family: Inter; font-size: 40px; line-height: 1; letter-spacing: -1.5px; font-variation-settings: 'wght' var(--vw); color: var(--t); }
+.foot { position: absolute; left: 44px; right: 44px; bottom: 26px; display: flex; justify-content: space-between; font: 700 11px Mono; letter-spacing: 4px; opacity: .6; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="7" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+</svg>
+<div id="card"><canvas id="gl"></canvas><div id="ui"></div><div class="grain"></div></div>
+<script type="module">
+import { install, wn8Color, wn8Name, esc } from './common.js';
+
+// Liquid chrome: a domain-warped height field lit like polished metal, tinted toward the player's WN8 colour.
+const FS = `#version 300 es
+precision highp float;
+uniform vec2 res; uniform float t; uniform vec3 tint; uniform float energy;
+out vec4 o;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+  return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n(p); p = p * 2.03 + 1.7; a *= .5; } return s; }
+float field(vec2 p){
+  vec2 q = vec2(fbm(p + t*.15), fbm(p + vec2(5.2, 1.3) - t*.12));
+  vec2 r = vec2(fbm(p + 3.*q + vec2(1.7, 9.2) + t*.1), fbm(p + 3.*q + vec2(8.3, 2.8)));
+  return fbm(p + 2.5 * r * energy);
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy / res.y;
+  vec2 p = uv * 1.15;
+  float e = 2. / res.y;
+  float c = field(p);
+  vec3 nrm = normalize(vec3(field(p + vec2(e, 0)) - c, field(p + vec2(0, e)) - c, e * .6));
+  // Studio environment: bright horizon band and dark floor reflected in the metal.
+  vec3 r = reflect(vec3(0, 0, -1), nrm);
+  float band = smoothstep(.0, .25, r.y) * smoothstep(.9, .3, r.y);
+  vec3 env = mix(vec3(.02), vec3(1.), band) + vec3(.9, .95, 1.) * pow(max(r.x, 0.), 12.) * .8;
+  vec3 col = env * mix(vec3(.85), tint, .55) * (0.35 + .65 * c);
+  col += tint * pow(1. - abs(nrm.z), 3.) * .6;
+  float y = gl_FragCoord.y / res.y;
+  col *= .75;
+  col = mix(col, vec3(0), smoothstep(.6, 1.0, y) * .7 + smoothstep(.3, .0, y) * .8); // dark behind title and list
+  o = vec4(pow(col, vec3(.9)), 1);
+}`;
+
+let gl, prog, buf;
+function initGL(canvas) {
+  gl = canvas.getContext('webgl2', { antialias: false, premultipliedAlpha: true });
+  if (!gl) throw new Error('no WebGL2');
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0, 1); }`));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+}
+
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const card = document.getElementById('card'), canvas = document.getElementById('gl'), ui = document.getElementById('ui');
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+install(async (m) => {
+  const W = card.clientWidth, H = card.clientHeight, dpr = devicePixelRatio;
+  const w8 = m.unrated.wn8 || {};
+  const tint = wn8Color(w8.s);
+  // Better than career -> heavier type and a more agitated chrome surface.
+  const form = w8.s && w8.c ? clamp(w8.s / w8.c, .4, 1.6) : 1;
+  const heroWeight = Math.round(200 + (form - .4) / 1.2 * 700);
+
+  let err = '';
+  try { if (!gl) initGL(canvas); } catch (e) { err = 'WebGL2: ' + e.message; }
+  if (gl) {
+  // The canvas is drawn at half resolution and upscaled; the chrome is soft anyway.
+  const s = .5;
+  if (canvas.width !== W * dpr * s) { canvas.width = W * dpr * s; canvas.height = H * dpr * s; }
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.useProgram(prog);
+  gl.uniform2f(gl.getUniformLocation(prog, 'res'), canvas.width, canvas.height);
+  gl.uniform1f(gl.getUniformLocation(prog, 't'), m.frame / 1000);
+  gl.uniform3fv(gl.getUniformLocation(prog, 'tint'), hex(tint));
+  gl.uniform1f(gl.getUniformLocation(prog, 'energy'), .6 + form * .6);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  const echoes = [1, 2, 3, 4].map((k) => `<div class="echo" style="--x:${k * 9}px;--y:${k * -7}px;--o:${.5 - k * .1}">${esc(w8.session ?? '-')}</div>`).join('');
+  const band = (items) => `<div class="track">${[...items, ...items].map(([v, l]) => `<span><b>${esc(v)}</b><i>${esc(l)}</i></span>`).join('')}</div>`;
+  const u = m.unrated, r = m.rating;
+  const vehicles = m.vehicles.slice(0, 6).map((v) => {
+    const f = v.wn8?.s && v.wn8?.c ? clamp(v.wn8.s / v.wn8.c, .3, 1.7) : 1;
+    return `<div class="veh" style="--t:${wn8Color(v.wn8?.s)};--vw:${Math.round(150 + (f - .3) / 1.4 * 750)}"><div class="nm">${esc(v.tier)} · ${esc(v.name)}</div><div class="w">${esc(v.wn8?.session ?? '-')}</div></div>`;
+  }).join('');
+  const ringText = `${m.nickname} · ${m.clan} · ${m.realm} · ${wn8Name(w8.s)} · `.toUpperCase();
+  ui.innerHTML = `<div class="top"><span>AFTERMATH / SESSION</span><span>${esc(m.realm)} · [${esc(m.clan)}]</span></div>
+    <div class="who" style="--w:${heroWeight}">${esc(m.nickname)}</div>
+    <svg class="ring" viewBox="0 0 250 250"><defs><path id="circ" d="M125,125 m-100,0 a100,100 0 1,1 200,0 a100,100 0 1,1 -200,0"/></defs>
+      <text><textPath href="#circ" textLength="620">${esc(ringText)}</textPath></text></svg>
+    <div class="ring-core">${Math.round((form - 1) * 100) >= 0 ? '+' : ''}${Math.round((form - 1) * 100)}%<small>VS CAREER</small></div>
+    <div class="hero" style="--tint:${tint};--hw:${heroWeight}"><div class="n">${esc(w8.session ?? '-')}${echoes}</div>
+      <div class="cap"><span>WN8</span>${esc(wn8Name(w8.s).toUpperCase())}</div></div>
+    <div class="band b1">${band([[u.battles?.session, 'BATTLES'], [u.winrate?.session, 'WINRATE'], [u.damage?.session, 'AVG DMG'], [u.tier?.session, 'AVG TIER']])}</div>
+    <div class="band b2" style="--tint:${tint}">${band([[r.rating?.session, 'RATING'], [r.battles?.session, 'RATED BATTLES'], [r.winrate?.session, 'RATED WR'], [r.ratio?.session, 'DMG RATIO']])}</div>
+    <div class="list">${vehicles}</div>
+    <div class="foot"><span>AMTH.ONE</span><span>${new Date().toISOString().slice(0, 10)}</span></div>`;
+  // Fit the nickname on one line by measuring it once.
+  const who = ui.querySelector('.who');
+  who.style.scale = Math.min(1, 780 / who.scrollWidth);
+  return err;
+});
+</script>
+</body>
+</html>

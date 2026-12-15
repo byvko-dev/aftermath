@@ -1,0 +1,20 @@
+<!doctype html><html><body><script>
+window.probe = async () => {
+  const out = {};
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (gl) {
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    out.webgl2 = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  } else out.webgl2 = 'unavailable';
+  if (navigator.gpu) {
+    try {
+      const a = await navigator.gpu.requestAdapter();
+      out.webgpu = a ? [a.info?.vendor, a.info?.architecture, a.info?.device, a.info?.description].join(' | ') : 'no adapter';
+    } catch (e) { out.webgpu = 'error ' + e }
+  } else out.webgpu = 'navigator.gpu missing';
+  out.backdropFilter = CSS.supports('backdrop-filter', 'url(#x)');
+  out.ua = navigator.userAgent;
+  return JSON.stringify(out, null, 1);
+};
+window.ready = true;
+</script></body></html>

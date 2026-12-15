@@ -1,0 +1,178 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Inter; src: url(fonts/Inter.ttf); font-weight: 100 900; }
+@font-face { font-family: Unbounded; src: url(fonts/Unbounded.ttf); font-weight: 200 900; }
+html, body { margin: 0; background: transparent; }
+body { font-family: Inter, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+#card { position: relative; width: 780px; padding: 34px 30px 26px; box-sizing: border-box; overflow: hidden; border-radius: 34px; isolation: isolate; }
+
+/* Scene behind the glass: the stock Aftermath background plus drifting light fields. */
+.scene { position: absolute; inset: 0; z-index: -1; background: #0b0b14 url(/static/images/backgrounds/bg-default.jpg) center/cover; }
+.scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,5,15,.15), rgba(5,5,20,.55)); }
+.blob { position: absolute; border-radius: 50%; filter: blur(42px); opacity: .85; mix-blend-mode: screen; animation: drift 7s ease-in-out infinite alternate; }
+body.noblob .blob { display: none; }
+@keyframes drift {
+  0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  50% { transform: translate(var(--dx), var(--dy)) scale(1.25) rotate(40deg); }
+  100% { transform: translate(calc(var(--dx) * -.6), calc(var(--dy) * 1.3)) scale(.9) rotate(90deg); }
+}
+.stripes { position: absolute; inset: -20%; background: repeating-linear-gradient(115deg, rgba(255,255,255,.07) 0 2px, transparent 2px 26px); animation: slide 5s linear infinite; }
+@keyframes slide { to { transform: translateX(-104px); } }
+
+/* Glass: refraction comes from the per-panel SVG filter set in JS. */
+.glass { position: relative; border-radius: var(--r, 26px); background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 45%, rgba(255,255,255,.08));
+  box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,.55), inset -1px -1px 0 rgba(255,255,255,.18), inset 0 0 22px rgba(255,255,255,.08), 0 18px 40px rgba(0,0,0,.35); }
+.glass::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 60% at 20% 0%, rgba(255,255,255,.35), transparent 55%); mix-blend-mode: overlay; }
+
+.header { display: flex; align-items: center; gap: 14px; padding: 14px 22px; --r: 999px; margin: 0 auto 18px; width: fit-content; }
+.nick { font: 800 30px/1 Unbounded; letter-spacing: -.5px; }
+.clan { font: 600 15px Inter; padding: 5px 10px; border-radius: 99px; background: rgba(255,255,255,.14); }
+.realm { font: 500 13px Inter; opacity: .7; letter-spacing: 2px; }
+
+.overview { display: grid; grid-template-columns: 1fr 190px 1fr; align-items: center; padding: 22px 26px; margin-bottom: 16px; }
+.overview h3 { grid-column: 1 / -1; margin: 0 0 6px; font: 600 13px Inter; letter-spacing: 3px; text-transform: uppercase; opacity: .75; text-align: center; }
+.col { display: flex; flex-direction: column; gap: 14px; }
+.col.r { text-align: right; }
+.stat .v { font: 700 30px/1 Inter; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.stat .c { font: 500 14px Inter; opacity: .55; margin-left: 6px; }
+.stat .l { font: 500 12px Inter; opacity: .65; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
+
+.lens { width: 172px; height: 172px; --r: 999px; margin: 0 auto; display: grid; place-items: center; text-align: center;
+  background: radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--tint) 30%, transparent), transparent 70%), rgba(255,255,255,.05); }
+.lens .v { font: 800 44px/1 Unbounded; color: #fff; text-shadow: 0 0 24px var(--tint), 0 2px 0 rgba(0,0,0,.25); }
+.lens .l { font: 600 12px Inter; letter-spacing: 3px; opacity: .85; margin-top: 6px; color: var(--tint); }
+.lens .n { font: 500 12px Inter; opacity: .7; margin-top: 2px; }
+
+.vehicles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.veh { padding: 14px 16px 14px 18px; --r: 20px; }
+.veh .t { display: flex; justify-content: space-between; align-items: baseline; font: 700 16px Inter; }
+.veh .tier { font: 600 12px Unbounded; opacity: .6; margin-right: 6px; }
+.veh .w { font: 800 18px Unbounded; color: var(--tint); text-shadow: 0 0 14px color-mix(in oklab, var(--tint) 60%, transparent); }
+.veh .row { display: flex; gap: 16px; margin-top: 8px; font: 500 13px Inter; opacity: .8; font-variant-numeric: tabular-nums; }
+.veh .bar { position: relative; height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); margin-top: 10px; overflow: hidden; }
+.veh .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: linear-gradient(90deg, transparent, var(--tint)); }
+.veh .bar b { position: absolute; top: -3px; width: 2px; height: 10px; background: #fff; opacity: .8; }
+.foot { margin-top: 16px; text-align: center; font: 600 12px Inter; letter-spacing: 4px; opacity: .55; }
+</style>
+</head>
+<body>
+<svg id="defs" width="0" height="0" style="position:absolute"></svg>
+<div id="card"></div>
+<script type="module">
+import { install, wn8Color, wn8Name, esc, seeded, params } from './common.js';
+
+// Displacement map for a rounded rectangle: neutral grey in the middle, and a
+// bezel where pixels are pushed along the edge normal like a thick glass lip.
+const maps = new Map();
+function lensMap(w, h, r, bezel) {
+  const key = [w, h, r, bezel].join('x');
+  if (maps.has(key)) return maps.get(key);
+  const s = 0.5; // half resolution; feImage stretches it
+  const cw = Math.max(2, Math.round(w * s)), ch = Math.max(2, Math.round(h * s));
+  const c = new OffscreenCanvas(cw, ch);
+  const g = c.getContext('2d');
+  const img = g.createImageData(cw, ch);
+  const rr = Math.min(r, w / 2, h / 2);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const px = x / s - w / 2, py = y / s - h / 2;
+    const qx = Math.abs(px) - (w / 2 - rr), qy = Math.abs(py) - (h / 2 - rr);
+    const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+    const d = Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - rr; // signed distance, <0 inside
+    let nx = 0, ny = 0;
+    const t = 1 + d / bezel; // 0 at bezel start, 1 at the edge
+    if (t > 0 && d < 0) {
+      let gx, gy;
+      if (ox > 0 || oy > 0) { const l = Math.hypot(ox, oy) || 1; gx = ox / l; gy = oy / l; }
+      else if (qx > qy) { gx = 1; gy = 0; } else { gx = 0; gy = 1; }
+      const mag = 1 - Math.sqrt(1 - t * t); // convex squircle-ish profile
+      nx = -gx * Math.sign(px) * mag; ny = -gy * Math.sign(py) * mag;
+    }
+    const i = (y * cw + x) * 4;
+    img.data[i] = 128 + nx * 127; img.data[i + 1] = 128 + ny * 127; img.data[i + 2] = 128; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const url = c.convertToBlob().then((b) => URL.createObjectURL(b));
+  maps.set(key, url);
+  return url;
+}
+
+// One filter per panel: three displacements (R, G, B at slightly different
+// strengths) give chromatic aberration at the rim, then frost and saturation.
+async function glassFilter(id, w, h, r, bezel, scale) {
+  const href = await lensMap(w, h, r, bezel);
+  const ch = (name, k, m) => `
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="${scale * k}" xChannelSelector="R" yChannelSelector="G" result="d${name}"/>
+    <feColorMatrix in="d${name}" type="matrix" values="${m}" result="${name}"/>`;
+  return `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feImage href="${href}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
+    ${ch('r', 1.0, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0')}
+    ${ch('g', 1.12, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0')}
+    ${ch('b', 1.24, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0')}
+    <feBlend in="r" in2="g" mode="screen" result="rg"/>
+    <feBlend in="rg" in2="b" mode="screen" result="rgb"/>
+    <feGaussianBlur in="rgb" stdDeviation="1.2" result="frost"/>
+    <feColorMatrix in="frost" type="saturate" values="1.7"/>
+  </filter>`;
+}
+
+const stat = (s, cls = '') => s ? `<div class="stat ${cls}"><div class="v">${esc(s.session)}<span class="c">${s.career && s.career !== s.session ? esc(s.career) : ''}</span></div><div class="l">${esc(s.label)}</div></div>` : '';
+
+function overview(o, big, bigName) {
+  const tint = big && bigName === 'WN8' ? wn8Color(big.s) : '#ffd84a';
+  return `<section class="glass overview" data-bezel="22" data-scale="70">
+    <h3>${esc(o.title)}</h3>
+    <div class="col">${stat(o.battles)}${stat(o.winrate)}</div>
+    <div class="glass lens" style="--tint:${tint}" data-bezel="48" data-scale="120">
+      <div><div class="v">${esc(big?.session ?? '-')}</div><div class="l">${esc(big?.label ?? bigName)}</div><div class="n">${bigName === 'WN8' ? wn8Name(big?.s) : 'Rated'}</div></div>
+    </div>
+    <div class="col r">${stat(o.tier || o.ratio)}${stat(o.damage)}</div>
+  </section>`;
+}
+
+function vehicle(v) {
+  const tint = wn8Color(v.wn8?.s);
+  const pct = Math.min(100, (v.wn8?.s || 0) / 40);
+  const career = Math.min(100, (v.wn8?.c || 0) / 40);
+  return `<div class="glass veh" style="--tint:${tint}" data-bezel="14" data-scale="40">
+    <div class="t"><span><span class="tier">${esc(v.tier)}</span>${esc(v.name)}</span><span class="w">${esc(v.wn8?.session ?? '-')}</span></div>
+    <div class="row"><span>${esc(v.battles?.session)} battles</span><span>${esc(v.winrate?.session)}</span><span>${esc(v.damage?.session)} dmg</span></div>
+    <div class="bar"><i style="width:${pct}%"></i><b style="left:${career}%"></b></div>
+  </div>`;
+}
+
+const card = document.getElementById('card');
+const defs = document.getElementById('defs');
+
+install(async (m) => {
+  const rnd = seeded(m.nickname);
+  const tint = wn8Color(m.unrated.wn8?.s);
+  if (params.has('noblob')) document.body.classList.add('noblob');
+  const blobs = [tint, '#ff0078', '#48a7fa', '#ffdf00', tint].map((c, i) => {
+    const size = 220 + rnd() * 260;
+    return `<div class="blob" style="background:${c};width:${size}px;height:${size}px;left:${rnd() * 680 - 100}px;top:${rnd() * 900 - 150}px;--dx:${rnd() * 240 - 120}px;--dy:${rnd() * 200 - 100}px;animation-delay:-${i * 1.3}s"></div>`;
+  }).join('');
+  card.innerHTML = `<div class="scene"><div class="stripes"></div>${blobs}</div>
+    <div class="glass header" data-bezel="16" data-scale="50"><span class="nick">${esc(m.nickname)}</span><span class="clan">[${esc(m.clan)}]</span><span class="realm">${esc(m.realm)}</span></div>
+    ${overview(m.unrated, m.unrated.wn8, 'WN8')}
+    ${m.rating.battles?.s ? overview(m.rating, m.rating.rating, 'Rating') : ''}
+    <div class="vehicles">${m.vehicles.slice(0, 6).map(vehicle).join('')}</div>
+    <div class="foot">AMTH.ONE</div>`;
+
+  // Size each panel's filter to its laid-out box.
+  const panels = [...card.querySelectorAll('.glass')];
+  const filters = await Promise.all(panels.map((el, i) => {
+    const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
+    const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 20;
+    return glassFilter('g' + i, w, h, r, +el.dataset.bezel, +el.dataset.scale);
+  }));
+  defs.innerHTML = filters.join('');
+  if (params.has('nofx')) return;
+  panels.forEach((el, i) => { el.style.backdropFilter = params.has('blur') ? 'blur(12px) saturate(1.7)' : `url(#g${i})`; });
+});
+</script>
+</body>
+</html>

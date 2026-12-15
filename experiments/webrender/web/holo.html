@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Inter; src: url(fonts/Inter.ttf); font-weight: 100 900; }
+@font-face { font-family: Unbounded; src: url(fonts/Unbounded.ttf); font-weight: 200 900; }
+@font-face { font-family: Mono; src: url(fonts/JetBrainsMono.ttf); font-weight: 100 800; }
+html, body { margin: 0; background: transparent; }
+body { font-family: Inter, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+
+/* Stage: a dark studio with a floor the cards reflect into. */
+#card { position: relative; width: 980px; height: 720px; overflow: hidden; border-radius: 28px; perspective: 1500px; perspective-origin: 50% 35%;
+  background: radial-gradient(90% 70% at 50% 25%, #2a2140 0%, #120f1d 55%, #07060b 100%); }
+.floor { position: absolute; left: -30%; right: -30%; bottom: -260px; height: 520px; transform: rotateX(80deg); transform-origin: 50% 0;
+  background: repeating-linear-gradient(90deg, rgba(160,120,255,.35) 0 1px, transparent 1px 60px), repeating-linear-gradient(0deg, rgba(160,120,255,.35) 0 1px, transparent 1px 60px);
+  mask-image: radial-gradient(60% 70% at 50% 0%, #000 0%, transparent 85%); animation: floor 4s linear infinite; }
+@keyframes floor { to { background-position: 0 60px, 0 60px; } }
+.spot { position: absolute; inset: 0; background: radial-gradient(38% 50% at 40% 10%, rgba(255,255,255,.14), transparent 70%); }
+
+.rig { position: absolute; inset: 0; transform-style: preserve-3d; }
+.hero { position: absolute; left: 90px; top: 62px; width: 380px; height: 530px; transform-style: preserve-3d;
+  transform: rotateY(var(--ry)) rotateX(var(--rx)); animation: sway 6s ease-in-out infinite alternate;
+  -webkit-box-reflect: below 18px linear-gradient(transparent 62%, rgba(255,255,255,.22)); }
+@keyframes sway { from { --ry: 22deg; --rx: 6deg; } to { --ry: 8deg; --rx: -2deg; } }
+@property --ry { syntax: '<angle>'; inherits: true; initial-value: 16deg; }
+@property --rx { syntax: '<angle>'; inherits: true; initial-value: 4deg; }
+@property --foil { syntax: '<percentage>'; inherits: true; initial-value: 30%; }
+
+.face { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; transform: translateZ(0);
+  background: linear-gradient(160deg, var(--a), var(--b)); box-shadow: 0 40px 80px rgba(0,0,0,.6), 0 0 0 2px rgba(255,255,255,.25) inset; }
+.art { position: absolute; left: 18px; right: 18px; top: 74px; height: 222px; border-radius: 12px; overflow: hidden; z-index: 2;
+  background: radial-gradient(80% 90% at 50% 40%, #1d1530, #07060c); box-shadow: 0 0 0 2px rgba(255,255,255,.35), inset 0 0 40px rgba(0,0,0,.8); }
+.art svg { position: absolute; inset: 0; }
+.art .legend { position: absolute; left: 12px; bottom: 8px; font: 600 9px Mono; letter-spacing: 1.5px; opacity: .75; }
+.art .legend i { display: inline-block; width: 10px; height: 3px; margin: 0 5px 2px 8px; vertical-align: middle; }
+/* Holographic foil: rainbow bands + sparkle, blended so it lights up the art and border. */
+.foil { position: absolute; inset: 0; border-radius: 22px; mix-blend-mode: color-dodge; opacity: .55; animation: foil 6s ease-in-out infinite alternate;
+  background:
+    repeating-linear-gradient(115deg, #ff0077 0%, #ffd400 5%, #45ff9a 10%, #2ec5ff 15%, #b14bff 20%, #ff0077 25%) var(--foil) 50% / 300% 300%,
+    repeating-conic-gradient(from 0deg at 30% 40%, rgba(255,255,255,.0) 0deg 6deg, rgba(255,255,255,.35) 7deg 8deg);
+  filter: brightness(.8) contrast(1.6) saturate(1.4); }
+@keyframes foil { from { --foil: 0%; } to { --foil: 100%; } }
+.glare { position: absolute; inset: 0; border-radius: 22px; mix-blend-mode: overlay;
+  background: radial-gradient(70% 55% at calc(20% + var(--foil) * .6) 18%, rgba(255,255,255,.85), transparent 60%); }
+.sparkle { position: absolute; inset: 0; border-radius: 22px; mix-blend-mode: color-dodge; opacity: .5; filter: url(#grain); }
+
+/* Elements that float off the card in Z. */
+.name { position: absolute; left: 22px; right: 22px; top: 14px; transform: translateZ(40px); }
+.name b { display: block; font: 800 22px/1.1 Unbounded; letter-spacing: -.6px; text-shadow: 0 2px 8px rgba(0,0,0,.4); white-space: nowrap; }
+.name span { display: inline-block; margin-top: 5px; font: 700 11px Mono; letter-spacing: 1px; padding: 3px 7px; border-radius: 5px; background: rgba(0,0,0,.35); }
+.medal { position: absolute; right: -36px; top: 220px; width: 132px; height: 132px; border-radius: 50%; transform: translateZ(90px);
+  display: grid; place-items: center; text-align: center; color: #111;
+  background: conic-gradient(from 210deg, #fff, var(--tint), #fff8, var(--tint), #fff); box-shadow: 0 18px 30px rgba(0,0,0,.5), 0 0 40px var(--tint); }
+.medal::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--tint) 70%); }
+.medal div { position: relative; }
+.medal b { display: block; font: 800 30px/1 Unbounded; }
+.medal i { font: 700 11px Mono; letter-spacing: 2px; font-style: normal; }
+.stats { position: absolute; left: 18px; right: 18px; top: 310px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; transform: translateZ(25px); }
+.st { padding: 10px 12px; border-radius: 10px; background: rgba(0,0,0,.38); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.st b { display: block; font: 700 24px/1.1 Inter; font-variant-numeric: tabular-nums; }
+.st i { font: 600 10px Mono; letter-spacing: 2px; font-style: normal; opacity: .7; text-transform: uppercase; }
+.st em { font: 500 11px Inter; font-style: normal; opacity: .6; margin-left: 4px; }
+.rarity { position: absolute; left: 22px; right: 22px; bottom: 16px; display: flex; justify-content: space-between; font: 600 11px Mono; letter-spacing: 2px; opacity: .85; transform: translateZ(18px); }
+
+/* Fanned vehicle cards to the right, each tinted by its WN8. */
+.fan { position: absolute; left: 520px; top: 70px; width: 420px; height: 560px; transform-style: preserve-3d; transform: rotateY(-14deg); }
+.mini { position: absolute; left: 0; width: 400px; height: 78px; border-radius: 14px; transform-style: preserve-3d; overflow: hidden;
+  background: linear-gradient(100deg, rgba(255,255,255,.12), rgba(255,255,255,.03)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), 0 20px 30px rgba(0,0,0,.45);
+  display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 0 18px; box-sizing: border-box; }
+.mini::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--tint); box-shadow: 0 0 18px var(--tint); }
+.mini .n { font: 700 17px Inter; }
+.mini .n small { display: block; font: 500 12px Mono; opacity: .65; margin-top: 3px; }
+.mini .w { font: 800 26px Unbounded; color: var(--tint); }
+.mini .w small { display: block; font: 600 9px Mono; letter-spacing: 2px; color: #fff; opacity: .6; text-align: right; }
+.brand { position: absolute; right: 26px; bottom: 18px; font: 700 12px Mono; letter-spacing: 5px; opacity: .5; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix type="matrix" values="0 0 0 9 -5  0 0 0 9 -5  0 0 0 9 -5  0 0 0 0 1"/></filter>
+</svg>
+<div id="card"></div>
+<script type="module">
+import { install, wn8Color, wn8Name, esc } from './common.js';
+
+const card = document.getElementById('card');
+
+// Session vs career radar: each axis is session/career, so 1.0 means "same as usual".
+function radar(m, tint) {
+  const axes = [['WN8', m.unrated.wn8], ['WIN', m.unrated.winrate], ['DMG', m.unrated.damage], ['RTG', m.rating.rating], ['BTL', m.unrated.battles], ['TIER', m.unrated.tier]];
+  const cx = 172, cy = 106, R = 86;
+  const pt = (i, k) => { const a = -Math.PI / 2 + i * 2 * Math.PI / axes.length; return [cx + Math.cos(a) * R * k, cy + Math.sin(a) * R * k]; };
+  const ring = (k) => axes.map((_, i) => pt(i, k).join(',')).join(' ');
+  const val = (s) => s && s.s && s.c ? Math.max(.15, Math.min(1.25, .8 * s.s / s.c)) : .8;
+  const poly = axes.map(([, s], i) => pt(i, val(s)).join(',')).join(' ');
+  return `<svg viewBox="0 0 344 222"><defs><filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    ${[.4, .8, 1.2].map((k) => `<polygon points="${ring(k)}" fill="none" stroke="rgba(255,255,255,${k === .8 ? .45 : .15})" stroke-dasharray="${k === .8 ? '3 3' : ''}"/>`).join('')}
+    ${axes.map(([l], i) => { const [x, y] = pt(i, 1.38); return `<line x1="${cx}" y1="${cy}" x2="${pt(i, 1.2)[0]}" y2="${pt(i, 1.2)[1]}" stroke="rgba(255,255,255,.12)"/><text x="${x}" y="${y + 3}" fill="#fff" fill-opacity=".7" font-family="Mono" font-size="9" font-weight="700" text-anchor="middle" letter-spacing="1">${l}</text>`; }).join('')}
+    <polygon points="${poly}" fill="${tint}" fill-opacity=".28" stroke="${tint}" stroke-width="2.5" filter="url(#glow)"/>
+  </svg><div class="legend"><i style="background:${tint}"></i>SESSION<i style="background:none;border-top:1px dashed #fff"></i>CAREER</div>`;
+}
+const rarity = (r) => r > 2900 ? ['#4b1d6b', '#c58bff', 'MYTHIC'] : r > 2000 ? ['#0f3c55', '#5fe0ff', 'LEGENDARY'] : r > 1200 ? ['#12401a', '#8be86a', 'EPIC'] : r > 650 ? ['#4a3b07', '#ffe066', 'RARE'] : ['#3d1212', '#ff7a7a', 'COMMON'];
+
+install(async (m) => {
+  const w = m.unrated.wn8?.s || 0;
+  const tint = wn8Color(w);
+  const [a, b, label] = rarity(w);
+  const st = (s, l) => s ? `<div class="st"><b>${esc(s.session)}<em>${s.career && s.career !== s.session ? esc(s.career) : ''}</em></b><i>${esc(l || s.label)}</i></div>` : '';
+  const vehicles = m.vehicles.slice(0, 6);
+  card.innerHTML = `<div class="spot"></div><div class="floor"></div>
+  <div class="rig">
+    <div class="hero" style="--a:${a};--b:${b};--tint:${tint}">
+      <div class="face"><div class="art">${radar(m, tint)}</div><div class="foil"></div><div class="glare"></div><div class="sparkle"></div></div>
+      <div class="name"><b>${esc(m.nickname)}</b><span>${esc(m.clan)} · ${esc(m.realm)}</span></div>
+      <div class="medal"><div><b>${esc(m.unrated.wn8?.session ?? '-')}</b><i>WN8</i></div></div>
+      <div class="stats">${st(m.unrated.battles)}${st(m.unrated.winrate)}${st(m.unrated.damage)}${st(m.rating.rating, 'Rating')}</div>
+      <div class="rarity"><span>${label} · ${wn8Name(w).toUpperCase()}</span><span>#${String(Math.round(m.unrated.battles?.s || 0)).padStart(5, '0')}</span></div>
+    </div>
+    <div class="fan">${vehicles.map((v, i) => {
+      const t = wn8Color(v.wn8?.s);
+      return `<div class="mini" style="--tint:${t};top:${i * 88}px;transform:translateZ(${-i * 30}px) rotateX(${(i - 2.5) * 2}deg)">
+        <div class="n"><span style="opacity:.6;font:600 12px Unbounded;margin-right:6px">${esc(v.tier)}</span>${esc(v.name)}<small>${esc(v.battles?.session)} b · ${esc(v.winrate?.session)} · ${esc(v.damage?.session)} dmg</small></div>
+        <div class="w">${esc(v.wn8?.session ?? '-')}<small>WN8</small></div></div>`;
+    }).join('')}</div>
+  </div>
+  <div class="brand">AFTERMATH</div>`;
+});
+</script>
+</body>
+</html>
