@@ -24,6 +24,7 @@ type scene struct {
 	base    *image.RGBA // backdrop + glass + overlay, when the backdrop is still
 	elems   []element
 	theme   theme
+	align   int // damage rectangles snap to this grid when set
 }
 
 type builder struct {
@@ -149,6 +150,10 @@ func (r *Renderer) build(in Input, o Options) *scene {
 		buildTower(b, v)
 	case DesignStory:
 		buildStory(b, v)
+	case DesignPixel:
+		buildPixel(b, v)
+	case DesignHUD:
+		buildHUD(b, v)
 	default:
 		buildGlass(b, v)
 	}

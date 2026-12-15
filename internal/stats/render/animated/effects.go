@@ -365,10 +365,17 @@ type wipe struct {
 	timed
 	layer *image.RGBA // drawn at its own bounds
 	color rgb
+	slide bool // slide the whole layer in from the right instead
 }
 
 func (w *wipe) edge(t float64) int {
 	r := w.layer.Rect
+	if w.slide {
+		if progress(t, w.start, w.dur) < 1 {
+			return r.Min.X
+		}
+		return r.Max.X
+	}
 	return r.Min.X + int(math.Round(easeOutCubic(progress(t, w.start, w.dur))*float64(r.Dx())))
 }
 
@@ -381,10 +388,17 @@ func (w *wipe) damage(t0, t1 float64) image.Rectangle {
 
 func (w *wipe) draw(_ *worker, dst *image.RGBA, clip image.Rectangle, t float64) {
 	area := w.layer.Rect.Intersect(clip)
+	shift := 0
 	e := w.edge(t)
-	area.Max.X = min(area.Max.X, e)
+	if w.slide {
+		p := easeOutCubic(progress(t, w.start, w.dur))
+		shift = int(math.Round((1 - p) * float64(w.layer.Rect.Dx())))
+		area.Min.X = max(area.Min.X, w.layer.Rect.Min.X+shift)
+	} else {
+		area.Max.X = min(area.Max.X, e)
+	}
 	for y := area.Min.Y; y < area.Max.Y; y++ {
-		src := w.layer.Pix[w.layer.PixOffset(area.Min.X, y):]
+		src := w.layer.Pix[w.layer.PixOffset(area.Min.X-shift, y):]
 		d := dst.Pix[dst.PixOffset(area.Min.X, y):]
 		for i := 0; i < area.Dx()*4; i += 4 {
 			ia := 255 - uint32(src[i+3])
@@ -393,7 +407,7 @@ func (w *wipe) draw(_ *worker, dst *image.RGBA, clip image.Rectangle, t float64)
 			d[i+2] = uint8(uint32(src[i+2]) + uint32(d[i+2])*ia/255)
 		}
 	}
-	if p := progress(t, w.start, w.dur); p > 0 && p < 1 {
+	if p := progress(t, w.start, w.dur); p > 0 && p < 1 && !w.slide {
 		r := w.layer.Rect
 		for y := r.Min.Y; y < r.Max.Y; y += 3 {
 			glow(dst, clip, float64(e), float64(y), 6, w.color, 0.5*(1-p))

@@ -37,6 +37,8 @@ const (
 	DesignGlass Design = "glass" // frosted glass dashboard over an aurora
 	DesignTower Design = "tower" // F1 timing tower
 	DesignStory Design = "story" // Spotify Wrapped style beats
+	DesignPixel Design = "pixel" // Terraria style pixel art
+	DesignHUD   Design = "hud"   // Battlefield 3/4 style HUD
 )
 
 type Options struct {
@@ -224,6 +226,9 @@ func (r *Renderer) Render(in Input, o Options) (*Result, error) {
 			if rect.Empty() {
 				return nil // identical to the previous frame
 			}
+		}
+		if a := sc.align; a > 1 {
+			rect = image.Rect(rect.Min.X/a*a, rect.Min.Y/a*a, (rect.Max.X+a-1)/a*a, (rect.Max.Y+a-1)/a*a).Intersect(full)
 		}
 		if o.Format == FormatWebP {
 			// ANMF offsets are stored halved
