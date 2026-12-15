@@ -5,9 +5,6 @@ import (
 	"image"
 	"math"
 	"sync"
-
-	rc "github.com/cufee/aftermath/internal/render/common"
-	pc "github.com/cufee/aftermath/internal/stats/prepare/common/v1"
 )
 
 var (
@@ -26,6 +23,7 @@ type scene struct {
 	overlay *image.RGBA // static premultiplied layer above the glass
 	base    *image.RGBA // backdrop + glass + overlay, when the backdrop is still
 	elems   []element
+	theme   theme
 }
 
 type builder struct {
@@ -53,7 +51,7 @@ var chromeCache sync.Map
 func (b *builder) later(op func(dst *image.RGBA)) { b.ops = append(b.ops, op) }
 
 func (b *builder) finish() {
-	key := fmt.Sprint(b.scene.w, b.scene.h, b.panels)
+	key := fmt.Sprint(b.scene.w, b.scene.h, b.theme.rim, b.theme.sheen, b.panels)
 	c, ok := chromeCache.Load(key)
 	if !ok {
 		ch := &chrome{mask: make([]uint8, b.scene.w*b.scene.h), overlay: image.NewRGBA(image.Rect(0, 0, b.scene.w, b.scene.h))}
@@ -90,8 +88,8 @@ func (b *builder) drawPanel(ch *chrome, r image.Rectangle, rad float64) {
 		}
 	}
 	// sheen at the top and a rim that catches light from above
-	fillRounded(ch.overlay, r, r, rad, rgb{255, 255, 255}, rgb{255, 255, 255}, 0.08, 0)
-	strokeRounded(ch.overlay, r, rad, math.Max(1, b.s), 0.30, 0.06)
+	fillRounded(ch.overlay, r, r, rad, rgb{255, 255, 255}, rgb{255, 255, 255}, b.theme.sheen, 0)
+	strokeRounded(ch.overlay, r, rad, math.Max(1, b.s), b.theme.rim, b.theme.rim/5)
 }
 
 func (b *builder) text(s string, x, y, size float64, al align, c rgb) {
@@ -100,10 +98,10 @@ func (b *builder) text(s string, x, y, size float64, al align, c rgb) {
 }
 
 // number shows a stat value: counting up in the intro, static in the loop.
-func (b *builder) number(n number, x, y, size float64, al align, c rgb, start, dur float64) {
+func (b *builder) number(n number, x, y, size float64, al align, c rgb, start, dur float64) *countUp {
 	if b.o.Mode != ModeIntro || !n.Numeric {
 		b.text(n.Final, x, y, size, al, c)
-		return
+		return nil
 	}
 	face := b.w.face(size * b.s)
 	tw := textWidth(face, n.Final)
@@ -116,7 +114,9 @@ func (b *builder) number(n number, x, y, size float64, al align, c rgb, start, d
 	}
 	pad := b.px(4)
 	box := image.Rect(x0-pad, b.px(y-size*0.85), x0+tw+pad, b.px(y+size*0.25))
-	b.elems = append(b.elems, &countUp{timed{start, dur}, b.o.stepRate(), n, size * b.s, b.px(x), b.px(y), al, c, box})
+	e := &countUp{timed: timed{start, dur}, rate: b.o.stepRate(), n: n, size: size * b.s, x: b.px(x), y: b.px(y), al: al, color: c, box: box}
+	b.elems = append(b.elems, e)
+	return e
 }
 
 func (b *builder) bar(r image.Rectangle, frac float64, c rgb, start, dur float64) {
@@ -140,141 +140,46 @@ func (b *builder) next() float64 {
 }
 
 func (r *Renderer) build(in Input, o Options) *scene {
-	w, h := int(math.Round(1000*o.Scale)), int(math.Round(610*o.Scale))
+	v := newView(in)
 	n := math.Round(o.Seconds * float64(o.FPS))
-	sc := &scene{w: w, h: h, s: o.Scale, o: o, period: n / float64(o.FPS)}
+	sc := &scene{s: o.Scale, o: o, period: n / float64(o.FPS), theme: auroraTheme}
 	b := &builder{scene: sc, w: r.workers[0]}
-	intro := o.Mode == ModeIntro
-	const countDur = 0.9
-
-	// header
-	hdr := b.rect(20, 20, 470, 56)
-	b.panel(hdr, 16)
-	x := 40.0
-	if in.ClanTag != "" {
-		tw := float64(textWidth(b.w.face(14*b.s), in.ClanTag))/b.s + 20
-		pill := b.rect(34, 32, tw, 32)
-		b.later(func(dst *image.RGBA) {
-			fillRounded(dst, pill, pill, 16*b.s, rgb{255, 255, 255}, rgb{255, 255, 255}, 0.12, 0.08)
-		})
-		b.text(in.ClanTag, 34+tw/2, 53, 14, alignCenter, muted)
-		x = 34 + tw + 14
+	switch o.Design {
+	case DesignTower:
+		buildTower(b, v)
+	case DesignStory:
+		buildStory(b, v)
+	default:
+		buildGlass(b, v)
 	}
-	b.text(in.Nickname, x, 56, 22, alignLeft, white)
-	b.text(in.Realm+" · Session", 474, 54, 13, alignRight, muted)
-
-	// hero: WN8 ring and the regular battles overview
-	hero := b.rect(20, 88, 470, 232)
-	b.panel(hero, 22)
-	unrated := overviewStats(in.Cards.Unrated.Overview)
-	wn8, _ := find(unrated, pc.TagWN8)
-	wc := wn8Color(wn8.N.Value)
-	cx, cy, rad := 140.0, 204.0, 86.0
-	track := &gauge{cx: cx * b.s, cy: cy * b.s, radius: rad * b.s, thick: 9 * b.s, frac: 1, color: rgb{44, 50, 70}}
-	b.later(func(dst *image.RGBA) { track.draw(b.w, dst, dst.Rect, math.Inf(1)) })
-	ring := &gauge{timed: timed{0.1, countDur + 0.1}, cx: cx * b.s, cy: cy * b.s, radius: rad * b.s, thick: 9 * b.s,
-		frac: math.Min(1, wn8.N.Value/4000), color: wc, period: sc.period}
-	if intro {
-		b.elems = append(b.elems, ring)
-	} else {
-		b.later(func(dst *image.RGBA) { ring.draw(b.w, dst, dst.Rect, math.Inf(1)) })
-		b.elems = append(b.elems, &gauge{cx: ring.cx, cy: ring.cy, radius: ring.radius, thick: ring.thick, loop: true, period: sc.period})
-	}
-	b.text("WN8", cx, cy-32, 13, alignCenter, muted)
-	b.number(wn8.N, cx, cy+14, 42, alignCenter, white, 0.1, countDur+0.1)
-	b.text(rc.GetWN8TierName(float32(wn8.N.Value)), cx, cy+40, 13, alignCenter, wc)
-
-	tiles := without(unrated, pc.TagWN8)
-	for i, st := range tiles[:min(4, len(tiles))] {
-		tx := 316.0 + float64(i%2)*112
-		ty := 88 + 92 + float64(i/2)*96
-		start := b.next()
-		b.number(st.N, tx, ty, 30, alignCenter, white, start, countDur)
-		b.text(st.Label, tx, ty+22, 13, alignCenter, muted)
-		if st.Tag == pc.TagWinrate {
-			b.bar(b.rect(tx-38, ty+31, 76, 4), st.N.Value/100, rgb{120, 220, 160}, start, countDur)
-		}
-	}
-
-	// sparks off the ring and a glow around the hero number
-	heroGlow := &pulse{cx: cx * b.s, cy: (cy + 4) * b.s, radius: 70 * b.s, color: wc, land: 0.1 + countDur*0.75, loop: !intro, period: sc.period}
-	b.elems = append(b.elems, heroGlow)
-	em := newSparks(b.rect(22, 90, 2*rad+80, 228), cx*b.s, cy*b.s, rad*b.s, wc, b.s, sc.period, 34)
-	if intro {
-		em.from, em.to = heroGlow.land-0.15, math.Min(o.Seconds-0.1, heroGlow.land+0.8)
-	}
-	b.elems = append(b.elems, em)
-
-	// rating battles
-	rp := b.rect(20, 332, 470, 120)
-	b.panel(rp, 22)
-	rating := overviewStats(in.Cards.Rating.Overview)
-	rr, _ := find(rating, pc.TagRankedRating)
-	rcol := ratingColor(rr.N.Value)
-	b.text(in.Cards.Rating.Overview.Title, 40, 358, 13, alignLeft, muted)
-	b.number(rr.N, 40, 404, 34, alignLeft, white, b.next(), countDur)
-	b.text(rc.GetRatingTierName(float32(rr.N.Value)), 40, 428, 14, alignLeft, rcol)
-	for i, st := range without(rating, pc.TagRankedRating) {
-		if i >= 4 {
-			break
-		}
-		tx := 235.0 + float64(i)*70
-		b.number(st.N, tx, 400, 20, alignCenter, white, b.next(), countDur)
-		b.text(st.Label, tx, 420, 11, alignCenter, muted)
-	}
-
-	// highlights
-	for i, card := range in.Cards.Unrated.Highlights {
-		if i >= 3 {
-			break
-		}
-		hx := 20 + float64(i)*160
-		b.panel(b.rect(hx, 464, 150, 126), 18)
-		b.text(card.Meta, hx+14, 488, 11, alignLeft, muted)
-		b.text(card.Title, hx+14, 508, 14, alignLeft, white)
-		st := blockStats(card.Blocks)
-		hw, _ := find(st, pc.TagWN8)
-		b.number(hw.N, hx+14, 548, 26, alignLeft, wn8Color(hw.N.Value), b.next(), countDur)
-		b.text("WN8", hx+136, 548, 11, alignRight, muted)
-		bt, _ := find(st, pc.TagBattles)
-		dm, _ := find(st, pc.TagAvgDamage)
-		b.text(bt.N.Final+" battles · "+dm.N.Final+" dmg", hx+14, 574, 11, alignLeft, muted)
-	}
-
-	// vehicles
-	vs := in.Cards.Unrated.Vehicles
-	for i, card := range vs[:min(7, len(vs))] {
-		vy := 20 + float64(i)*80
-		b.panel(b.rect(506, vy, 474, 70), 18)
-		b.text(card.Meta+"  "+card.Title, 524, vy+24, 15, alignLeft, white)
-		st := blockStats(card.Blocks)
-		vw, _ := find(st, pc.TagWN8)
-		vc := wn8Color(vw.N.Value)
-		start := b.next()
-		for k, s := range st[:min(4, len(st))] {
-			c := white
-			if s.Tag == pc.TagWN8 {
-				c = vc
-			}
-			b.number(s.N, 506+59.25*float64(2*k+1), vy+52, 20, alignCenter, c, start, countDur)
-		}
-		b.bar(b.rect(524, vy+61, 438, 3), vw.N.Value/4000, vc, start, countDur)
-	}
-	for k, l := range []string{"Battles", "Winrate", "Damage", "WN8"} {
-		b.text(l, 506+59.25*float64(2*k+1), 596, 12, alignCenter, muted)
-	}
-
-	b.finish()
-
-	// light across all the glass, drawn last so it brightens the text too
-	sw := &sweep{w: w, h: h, width: 70 * b.s, slope: 0.25, strength: 0.24, mask: sc.mask}
-	if intro {
-		sw.timed = timed{1.5, 0.75}
-	} else {
-		sw.timed = timed{0.1 * sc.period, 0.45 * sc.period}
-	}
-	b.elems = append(b.elems, sw)
 	return sc
+}
+
+// theme is the backdrop and how strongly panels frost it.
+type theme struct {
+	base       rgb
+	blobs      []blob
+	glassKeep  int32    // share of the backdrop kept under a panel, of 256
+	glassAdd   [3]int32 // tint added under a panel
+	rim, sheen float64
+}
+
+type blob struct {
+	x, y, r, ax, ay float64
+	kx, ky          float64
+	c               rgb
+}
+
+var auroraTheme = theme{
+	base: rgb{8, 10, 22},
+	blobs: []blob{
+		{0.15, 0.20, 0.45, 0.10, 0.08, 1, 1, rgb{20, 170, 160}},
+		{0.80, 0.25, 0.50, 0.08, 0.10, 1, 2, rgb{110, 50, 220}},
+		{0.55, 0.85, 0.55, 0.12, 0.06, 2, 1, rgb{210, 40, 130}},
+		{0.30, 0.75, 0.40, 0.09, 0.09, 1, 1, rgb{30, 80, 240}},
+		{0.95, 0.90, 0.35, 0.06, 0.08, 1, 1, rgb{240, 120, 40}},
+	},
+	glassKeep: 150, glassAdd: [3]int32{18, 21, 32}, rim: 0.30, sheen: 0.08,
 }
 
 // field is the aurora backdrop at low resolution, upsampled while composing.
@@ -282,18 +187,6 @@ type field struct {
 	gw, gh int
 	cell   float64
 	rgb    []int32 // 8.8 fixed point
-}
-
-var blobs = []struct {
-	x, y, r, ax, ay float64
-	kx, ky          float64
-	c               rgb
-}{
-	{0.15, 0.20, 0.45, 0.10, 0.08, 1, 1, rgb{20, 170, 160}},
-	{0.80, 0.25, 0.50, 0.08, 0.10, 1, 2, rgb{110, 50, 220}},
-	{0.55, 0.85, 0.55, 0.12, 0.06, 2, 1, rgb{210, 40, 130}},
-	{0.30, 0.75, 0.40, 0.09, 0.09, 1, 1, rgb{30, 80, 240}},
-	{0.95, 0.90, 0.35, 0.06, 0.08, 1, 1, rgb{240, 120, 40}},
 }
 
 func (sc *scene) field(t float64) *field {
@@ -306,8 +199,8 @@ func (sc *scene) field(t float64) *field {
 		v := (float64(gy) * cell) / float64(sc.h)
 		for gx := 0; gx < f.gw; gx++ {
 			u := (float64(gx) * cell) / float64(sc.w)
-			c := rgb{8, 10, 22}
-			for i, bl := range blobs {
+			c := sc.theme.base
+			for i, bl := range sc.theme.blobs {
 				bx := bl.x + bl.ax*math.Sin(ph*bl.kx+float64(i))
 				by := bl.y + bl.ay*math.Cos(ph*bl.ky+float64(i)*1.7)
 				dx, dy := (u-bx)*aspect, v-by
@@ -351,7 +244,8 @@ func (sc *scene) compose(dst *image.RGBA, rect image.Rectangle, f *field) {
 			}
 			if m := int32(mrow[x]); m > 0 {
 				// frosted glass: darken, lift toward a cool milky tint
-				g := [3]int32{c[0]*150>>8 + 18, c[1]*150>>8 + 21, c[2]*150>>8 + 32}
+				keep, add := sc.theme.glassKeep, sc.theme.glassAdd
+				g := [3]int32{c[0]*keep>>8 + add[0], c[1]*keep>>8 + add[1], c[2]*keep>>8 + add[2]}
 				for k := 0; k < 3; k++ {
 					c[k] += (g[k] - c[k]) * m >> 8
 				}

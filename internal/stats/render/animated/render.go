@@ -31,8 +31,18 @@ const (
 	FormatRaw  Format = "raw" // full frames for an external encoder
 )
 
+type Design string
+
+const (
+	DesignGlass Design = "glass" // frosted glass dashboard over an aurora
+	DesignTower Design = "tower" // F1 timing tower
+	DesignStory Design = "story" // Spotify Wrapped style beats
+)
+
 type Options struct {
-	Scale    float64 // 1 = 1000x610
+	Design   Design
+	Scale    float64 // pixels per layout unit
+	Width    float64 // layout width in units; 0 uses the design's default
 	FPS      int
 	Seconds  float64
 	Mode     Mode
@@ -48,6 +58,13 @@ type Options struct {
 	// StepFPS is how often numbers and bars update. Below FPS, frames in
 	// between only redraw the hero effects, which keeps them cheap to encode.
 	StepFPS int
+}
+
+func (o Options) width(def float64) float64 {
+	if o.Width > 0 {
+		return o.Width
+	}
+	return def
 }
 
 func (o Options) stepRate() float64 { return float64(o.StepFPS) }

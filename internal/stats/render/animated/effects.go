@@ -44,13 +44,14 @@ func (tm timed) changes(t0, t1 float64) bool {
 // countUp draws a number rolling from zero to its final value.
 type countUp struct {
 	timed
-	rate  float64 // updates per second
-	n     number
-	size  float64
-	x, y  int // baseline anchor
-	al    align
-	color rgb
-	box   image.Rectangle
+	rate   float64 // updates per second
+	reveal *wipe   // hidden until this wipe uncovers it
+	n      number
+	size   float64
+	x, y   int // baseline anchor
+	al     align
+	color  rgb
+	box    image.Rectangle
 }
 
 func (c *countUp) damage(t0, t1 float64) image.Rectangle {
@@ -63,6 +64,12 @@ func (c *countUp) damage(t0, t1 float64) image.Rectangle {
 func (c *countUp) draw(w *worker, dst *image.RGBA, clip image.Rectangle, t float64) {
 	if !c.box.Overlaps(clip) {
 		return
+	}
+	if c.reveal != nil {
+		clip.Max.X = min(clip.Max.X, c.reveal.edge(t))
+		if clip.Empty() {
+			return
+		}
 	}
 	p := easeOutExpo(progress(quant(t, c.rate), c.start, c.dur))
 	drawText(dst, clip, w.face(c.size), c.n.at(p), c.x, c.y, c.al, c.color.nrgba(1))
@@ -276,6 +283,7 @@ func (e *sparks) draw(w *worker, dst *image.RGBA, clip image.Rectangle, t float6
 // sweep is a diagonal band of light that crosses every glass panel.
 type sweep struct {
 	timed
+	vertical bool // move down instead of across
 	w, h     int
 	width    float64 // band half-width
 	slope    float64 // x shift per row
@@ -289,12 +297,26 @@ func (s *sweep) center(t float64) (float64, bool) {
 		return 0, false
 	}
 	p = 0.5 - 0.5*math.Cos(math.Pi*p) // ease in and out
-	span := float64(s.w) + float64(s.h)*s.slope + 2*s.width
+	along, across := s.dims()
+	span := float64(along) + float64(across)*s.slope + 2*s.width
 	return -s.width + p*span, true
 }
 
+// dims returns the canvas length along the motion and across it.
+func (s *sweep) dims() (int, int) {
+	if s.vertical {
+		return s.h, s.w
+	}
+	return s.w, s.h
+}
+
 func (s *sweep) band(c float64) image.Rectangle {
-	return image.Rect(int(c-s.width-float64(s.h)*s.slope)-1, 0, int(c+s.width)+2, s.h).Intersect(image.Rect(0, 0, s.w, s.h))
+	_, across := s.dims()
+	lo, hi := int(c-s.width-float64(across)*s.slope)-1, int(c+s.width)+2
+	if s.vertical {
+		return image.Rect(0, lo, s.w, hi).Intersect(image.Rect(0, 0, s.w, s.h))
+	}
+	return image.Rect(lo, 0, hi, s.h).Intersect(image.Rect(0, 0, s.w, s.h))
 }
 
 func (s *sweep) damage(t0, t1 float64) image.Rectangle {
@@ -322,6 +344,9 @@ func (s *sweep) draw(w *worker, dst *image.RGBA, clip image.Rectangle, t float64
 				continue
 			}
 			u := float64(x) + float64(y)*s.slope - c
+			if s.vertical {
+				u = float64(y) + float64(x)*s.slope - c
+			}
 			d := math.Abs(u) / s.width
 			if d >= 1 {
 				continue
@@ -331,6 +356,47 @@ func (s *sweep) draw(w *worker, dst *image.RGBA, clip image.Rectangle, t float64
 				f += 0.6 * (1 - d/0.12)
 			}
 			addLight(dst, x, y, rgb{255, 255, 255}, s.strength*f*float64(m)/255)
+		}
+	}
+}
+
+// wipe uncovers a pre-drawn layer from left to right with a bright edge.
+type wipe struct {
+	timed
+	layer *image.RGBA // drawn at its own bounds
+	color rgb
+}
+
+func (w *wipe) edge(t float64) int {
+	r := w.layer.Rect
+	return r.Min.X + int(math.Round(easeOutCubic(progress(t, w.start, w.dur))*float64(r.Dx())))
+}
+
+func (w *wipe) damage(t0, t1 float64) image.Rectangle {
+	if w.changes(t0, t1) {
+		return w.layer.Rect.Inset(-4)
+	}
+	return image.Rectangle{}
+}
+
+func (w *wipe) draw(_ *worker, dst *image.RGBA, clip image.Rectangle, t float64) {
+	area := w.layer.Rect.Intersect(clip)
+	e := w.edge(t)
+	area.Max.X = min(area.Max.X, e)
+	for y := area.Min.Y; y < area.Max.Y; y++ {
+		src := w.layer.Pix[w.layer.PixOffset(area.Min.X, y):]
+		d := dst.Pix[dst.PixOffset(area.Min.X, y):]
+		for i := 0; i < area.Dx()*4; i += 4 {
+			ia := 255 - uint32(src[i+3])
+			d[i] = uint8(uint32(src[i]) + uint32(d[i])*ia/255)
+			d[i+1] = uint8(uint32(src[i+1]) + uint32(d[i+1])*ia/255)
+			d[i+2] = uint8(uint32(src[i+2]) + uint32(d[i+2])*ia/255)
+		}
+	}
+	if p := progress(t, w.start, w.dur); p > 0 && p < 1 {
+		r := w.layer.Rect
+		for y := r.Min.Y; y < r.Max.Y; y += 3 {
+			glow(dst, clip, float64(e), float64(y), 6, w.color, 0.5*(1-p))
 		}
 	}
 }

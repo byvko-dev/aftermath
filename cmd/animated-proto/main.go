@@ -24,6 +24,7 @@ import (
 	render "github.com/cufee/aftermath/internal/render/v1"
 	common "github.com/cufee/aftermath/internal/stats/client/common"
 	client "github.com/cufee/aftermath/internal/stats/client/v2"
+	"github.com/cufee/aftermath/internal/stats/prepare/session/v1"
 	"github.com/cufee/aftermath/internal/stats/render/animated"
 	"github.com/cufee/aftermath/tests"
 	"golang.org/x/text/language"
@@ -36,12 +37,16 @@ func must(err error) {
 }
 
 func main() {
-	scale := flag.Float64("scale", 1.5, "1 = 1000x610")
+	scale := flag.Float64("scale", 1.0, "pixels per layout unit")
+	width := flag.Float64("width", 0, "layout width in units (0 = the design's default)")
 	fps := flag.Int("fps", 30, "frames per second")
 	poster := flag.Float64("poster", 0.8, "intro: seconds the finished card shows before the count-up")
 	step := flag.Int("step", 15, "updates per second for numbers and bars (0 = every frame)")
 	seconds := flag.Float64("seconds", 2.3, "duration")
 	mode := flag.String("mode", "intro", "intro or loop")
+	design := flag.String("design", "glass", "glass or tower")
+	view := flag.String("view", "session", "session or career")
+	tanks := flag.Int("tanks", 10, "tanks in the session, 0 to 10")
 	backdrop := flag.Bool("backdrop", false, "animate the backdrop")
 	bgfps := flag.Int("bgfps", 0, "backdrop updates per second (0 = every frame)")
 	format := flag.String("format", "webp", "webp, gif, avif-svt, avif-aom, avif-vaapi, mp4-vt")
@@ -64,15 +69,11 @@ func main() {
 	assetsTime := time.Since(processStart)
 
 	ctx := context.Background()
-	stats := client.NewClient(tests.StaticTestingFetch(), tests.StaticTestingDatabase(), nil, language.English)
 	prepStart := time.Now()
-	cards, meta, err := stats.SessionCards(ctx, tests.DefaultAccountNA, time.Now(), common.WithWN8())
-	must(err)
+	in := cardsFor(ctx, animated.ViewKind(*view), *tanks)
 	prepTime := time.Since(prepStart)
-	acc := meta.Stats["session"].Account
-	in := animated.Input{Nickname: acc.Nickname, ClanTag: acc.ClanTag, Realm: strings.ToUpper(string(acc.Realm)), Cards: cards}
 
-	opts := animated.Options{Scale: *scale, FPS: *fps, Seconds: *seconds, Mode: animated.Mode(*mode),
+	opts := animated.Options{Design: animated.Design(*design), Width: *width, Scale: *scale, FPS: *fps, Seconds: *seconds, Mode: animated.Mode(*mode),
 		Backdrop: *backdrop, BackdropFPS: *bgfps, Quality: float32(*quality), Method: *method, StepFPS: *step, PosterSeconds: *poster, Format: animated.FormatWebP}
 	switch {
 	case *format == "gif":
@@ -127,8 +128,8 @@ func main() {
 	pct := func(p float64) time.Duration { return times[min(len(times)-1, int(float64(len(times))*p))] }
 	ms := func(d time.Duration) string { return fmt.Sprintf("%.1f", float64(d.Microseconds())/1000) }
 
-	fmt.Printf("format=%s mode=%s backdrop=%v poster=%.1fs %dx%d fps=%d seconds=%.2f rendered=%d emitted=%d dirty=%.1f%% workers=%d cpus=%d\n",
-		*format, *mode, *backdrop, *poster, res.Width, res.Height, *fps, *seconds, res.Rendered, res.Emitted,
+	fmt.Printf("design=%s view=%s tanks=%d format=%s mode=%s backdrop=%v poster=%.1fs %dx%d fps=%d seconds=%.2f rendered=%d emitted=%d dirty=%.1f%% workers=%d cpus=%d\n",
+		*design, *view, *tanks, *format, *mode, *backdrop, *poster, res.Width, res.Height, *fps, *seconds, res.Rendered, res.Emitted,
 		100*float64(res.DirtyPixels)/float64(res.Width*res.Height*res.Rendered), cmp.Or(*workers, runtime.GOMAXPROCS(0)), runtime.NumCPU())
 	fmt.Printf("p50=%sms p95=%sms max=%sms bytes=%d (%.0f KiB)\n", ms(pct(0.5)), ms(pct(0.95)), ms(times[len(times)-1]), len(data), float64(len(data))/1024)
 	fmt.Printf("cpu per animation: p50=%sms p95=%sms\n", ms(cpuTimes[len(cpuTimes)/2]), ms(cpuTimes[min(len(cpuTimes)-1, int(float64(len(cpuTimes))*0.95))]))
@@ -197,4 +198,45 @@ func external(format string, res *animated.Result, fps int) []byte {
 	data, err := os.ReadFile(tmp.Name())
 	must(err)
 	return data
+}
+
+// cardsFor prepares cards from the static test stats. The session holds the
+// first n of the mock's ten tanks; the career view shows the most played.
+func cardsFor(ctx context.Context, kind animated.ViewKind, n int) animated.Input {
+	db := tests.StaticTestingDatabase()
+	stats := client.NewClient(tests.StaticTestingFetch(), db, nil, language.English)
+	ids := []string{"-"} // no tanks
+	if n > 0 {
+		ids = nil
+		for i := range n {
+			ids = append(ids, fmt.Sprint(i))
+		}
+	}
+	req := []common.RequestOption{common.WithWN8()}
+	filter := req
+	if n < 10 { // the mock has ten tanks, and only an unfiltered request has rating battles
+		filter = append(req, common.WithVehicleIDs(ids...))
+	}
+	_, meta, err := stats.SessionCards(ctx, tests.DefaultAccountNA, time.Now(), filter...)
+	must(err)
+	sess, career := meta.Stats["session"], meta.Stats["career"]
+	if kind == animated.ViewCareer {
+		sess = career
+	}
+	var vids []string
+	for id := range sess.RegularBattles.Vehicles {
+		vids = append(vids, id)
+	}
+	glossary, err := db.GetVehicles(ctx, vids)
+	must(err)
+	printer, err := localization.NewPrinterWithFallback("stats", language.English, language.English)
+	must(err)
+	// prepared without a vehicle filter so a single tank still gets its row
+	cards, err := session.NewCards(sess, career, glossary, common.RequestOptions(req).Options().PrepareOpts(printer, language.English)...)
+	must(err)
+	if kind == animated.ViewCareer && len(cards.Unrated.Vehicles) > n {
+		cards.Unrated.Vehicles = cards.Unrated.Vehicles[:n]
+	}
+	acc := sess.Account
+	return animated.Input{Kind: kind, Nickname: acc.Nickname, ClanTag: acc.ClanTag, Realm: strings.ToUpper(string(acc.Realm)), Cards: cards}
 }

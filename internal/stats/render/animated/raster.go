@@ -121,6 +121,33 @@ func glow(dst *image.RGBA, clip image.Rectangle, cx, cy, radius float64, c rgb, 
 	}
 }
 
+// triangle fills a small arrowhead centered at cx, cy pointing up or down.
+func triangle(dst *image.RGBA, cx, cy, h float64, up bool, c rgb) {
+	r := image.Rect(int(cx-h)-1, int(cy-h)-1, int(cx+h)+2, int(cy+h)+2).Intersect(dst.Rect)
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			hits := 0
+			for sy := 0; sy < 4; sy++ {
+				for sx := 0; sx < 4; sx++ {
+					px := float64(x) + (float64(sx)+0.5)/4 - cx
+					py := float64(y) + (float64(sy)+0.5)/4 - cy
+					if !up {
+						py = -py
+					}
+					// apex at -h*0.8, base at +h*0.8, half-width h at the base
+					v := (py + h*0.8) / (1.6 * h)
+					if v >= 0 && v <= 1 && math.Abs(px) <= v*h {
+						hits++
+					}
+				}
+			}
+			if hits > 0 {
+				blendOver(dst, x, y, c, float64(hits)/16)
+			}
+		}
+	}
+}
+
 type align int
 
 const (
