@@ -10,7 +10,7 @@ import (
 
 var bands = []string{"Very Bad", "Bad", "Below Average", "Average", "Above Average", "Good", "Very Good", "Great", "Unicum", "Super Unicum"}
 
-func drawReport(r report) image.Image {
+func drawReport(r report, style string) image.Image {
 	measure := sheet(1, 1)
 	w := max(376, measure.width(-14, r.player)+36, measure.width(12, r.view)+measure.width(12, r.date)+52)
 	tags := []c.Tag{c.TagBattles, c.TagWinrate, c.TagAvgDamage, c.TagWN8}
@@ -37,7 +37,7 @@ func drawReport(r report) image.Image {
 	for m.width(size, r.player) > w-32 {
 		size++
 	}
-	m.text(w/2, 42, size, center, r.player)
+	m.text(w/2, 40, size, center, r.player)
 	lead := r.modes[0]
 	v := lead.values
 	score, metric, context := v[c.TagWN8], "WN8", "Tier "+v[c.TagAvgTier]
@@ -48,21 +48,20 @@ func drawReport(r report) image.Image {
 	for m.width(size, score) > w-228 {
 		size++
 	}
-	m.text(w/2, 84, size, center, score)
+	m.text(w/2, 80, size, center, score)
 	if lead.band != "" {
 		metric += " · " + lead.band
 	}
-	m.text(w/2, 119, 13, center, metric)
-	m.text(66, 88, 21, center, v[c.TagWinrate])
-	m.text(66, 116, 12, center, "Win rate")
-	m.text(w-66, 88, 21, center, v[c.TagAvgDamage])
-	m.text(w-66, 116, 12, center, "Avg damage")
-	detail := v[c.TagBattles] + " battles     ·     " + context
+	m.text(w/2, 114, 13, center, metric)
+	m.text(16, 151, 18, left, v[c.TagWinrate])
+	m.text(w-16, 151, 18, right, v[c.TagAvgDamage]+" DMG")
+	detail := v[c.TagBattles] + " battles   ·   " + context
+	m.text(w/2, 151, 12, center, detail)
+	y := 176
 	if v[c.TagAccuracy] != "" {
-		detail += "     ·     " + v[c.TagAccuracy] + " hits     ·     " + v[c.TagDamageRatio] + " dmg ratio"
+		m.text(w/2, 179, 13, center, v[c.TagAccuracy]+" accuracy     ·     "+v[c.TagDamageRatio]+" dmg ratio")
+		y += 24
 	}
-	m.text(w/2, 146, 12, center, detail)
-	y := 164
 	if len(r.rows) > 0 {
 		x := w - 16
 		var stops [4]int
@@ -76,7 +75,7 @@ func drawReport(r report) image.Image {
 		}
 		m.box(16, y+20, w-32, 1, 207)
 		y += 24
-		h := max(21, 32-len(r.rows)*2)
+		h := max(22, 40-len(r.rows)*2)
 		for _, l := range r.rows {
 			m.text(16, y+h/2, 14, left, l.name)
 			for i, t := range tags {
@@ -117,5 +116,5 @@ func drawReport(r report) image.Image {
 		}
 		y += 54
 	}
-	return m.Gray.SubImage(image.Rect(0, 0, w*scale, y*scale))
+	return compose(m, y, lead, r.rows, style)
 }
