@@ -26,7 +26,7 @@ func main() {
 	web := flag.String("web", "experiments/webrender/web", "design pages directory")
 	bin := flag.String("chrome", os.Getenv("CHROME_BIN"), "chromium binary")
 	gpu := flag.String("gpu", "metal", "metal | vulkan | gl | swiftshader")
-	designs := flag.String("designs", "timing,phantom,bento,ticker,pipboy,receipt,pixel,bf,ps2,glass,holo,shader,kinetic", "comma-separated design pages")
+	designs := flag.String("designs", "timing,phantom,pixel,bf,ps2", "comma-separated design pages (the older 1200 px pages bento, ticker, pipboy, receipt, glass, holo, shader, kinetic stay runnable as effect stress tests)")
 	browsers := flag.Int("browsers", 1, "browser processes")
 	tabs := flag.Int("tabs", 1, "warm tabs per design per browser")
 	dpr := flag.Float64("dpr", 2, "device pixel ratio (when -width is 0)")
@@ -42,6 +42,7 @@ func main() {
 	fit := flag.Bool("fit", true, "resize viewport to the card before capture")
 	vw := flag.Int64("vw", 1200, "initial viewport width (CSS px)")
 	vh := flag.Int64("vh", 1000, "initial viewport height (CSS px)")
+	prev := flag.Bool("preview", false, "with -out: also screenshot each s10/s3/c1 card in a mock Discord message at phone and desktop size")
 	bd := flag.Bool("breakdown", false, "interleaved capture-cost breakdown per design, then exit")
 	emit := flag.Bool("emit", false, "print a half-size JPEG of each design as base64 between markers")
 	extra := flag.String("flags", "", "extra chromium flags, comma-separated")
@@ -52,7 +53,7 @@ func main() {
 		extraFlags = strings.Split(*extra, ",")
 	}
 
-	base := serve(*web, filepath.Join(*root, "static"))
+	base := serve(*web, filepath.Join(*root, "static"), *out)
 
 	if *probe {
 		runProbe(*bin, *gpu, extraFlags, base)
@@ -104,6 +105,19 @@ func main() {
 		}
 	}
 
+	if *prev && *out != "" {
+		ext := *format
+		if ext == "jpeg" {
+			ext = "jpg"
+		}
+		var files []string
+		for _, d := range ds {
+			for _, name := range []string{"s10", "s3", "c1"} {
+				files = append(files, fmt.Sprintf("%s-%s.%s", d, name, ext))
+			}
+		}
+		check(previews(e, base, *out, files))
+	}
 	if *emit {
 		for _, d := range ds {
 			for _, name := range []string{"s10", "c1"} {
@@ -178,8 +192,11 @@ func main() {
 	fmt.Printf("RSS after sweep: %.0f MB total %v\n", total, roundAll(per))
 }
 
-func serve(web, static string) string {
+func serve(web, static, out string) string {
 	mux := http.NewServeMux()
+	if out != "" {
+		mux.Handle("/out/", http.StripPrefix("/out/", http.FileServer(http.Dir(out))))
+	}
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir(static))))
 	mux.Handle("/", http.FileServer(http.Dir(web)))
 	ln, err := net.Listen("tcp", "127.0.0.1:0")

@@ -7,38 +7,45 @@
 @font-face { font-family: Inter; src: url(fonts/Inter.ttf); font-weight: 100 900; }
 html, body { margin: 0; background: transparent; }
 body { color: #dfe9ff; font-family: Inter; -webkit-font-smoothing: antialiased; }
-#card { position: relative; width: 1200px; height: 780px; overflow: hidden; border-radius: 18px;
-  background: radial-gradient(90% 70% at 55% 55%, #0c1a3a 0%, #050a1c 55%, #010208 100%); }
+/* Mobile-first at 400 px: header, a WebGL tower scene band, the info bar, then the save list. */
+#card { position: relative; width: 400px; box-sizing: border-box; padding: 14px 14px 12px; overflow: hidden; border-radius: 16px; display: grid; gap: 10px;
+  background: radial-gradient(100% 60% at 55% 45%, #0c1a3a 0%, #050a1c 60%, #010208 100%); }
+.scene { position: relative; height: 170px; margin: -6px -14px 0; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.haze { position: absolute; inset: 0; background: radial-gradient(60% 30% at 55% 72%, rgba(90,140,255,.18), transparent 70%); pointer-events: none; }
-.inter { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 2px); pointer-events: none; }
+.haze { position: absolute; inset: 0; background: radial-gradient(60% 40% at 50% 80%, rgba(90,140,255,.22), transparent 70%); pointer-events: none; }
+.inter { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 2px); pointer-events: none; z-index: 5; }
 /* Chrome type: metallic gradient fill with a soft blue bloom. */
 .chrome { background: linear-gradient(180deg, #ffffff 0%, #c9d6ff 42%, #6d7fb8 50%, #e6ecff 62%, #9fb0e8 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 0 10px rgba(110,160,255,.55)); }
-.head { position: absolute; left: 44px; top: 34px; }
-.head .t { font: 900 30px Orbitron; letter-spacing: 3px; }
-.head .s { font: 500 16px Orbitron; letter-spacing: 4px; color: #8fa7e8; margin-top: 8px; }
-.menu { position: absolute; left: 44px; top: 140px; display: flex; flex-direction: column; gap: 14px; }
-.opt { font: 700 26px Orbitron; letter-spacing: 3px; color: rgba(160,180,240,.35); }
-.opt.on { color: #fff; text-shadow: 0 0 14px #6ea0ff, 0 0 30px #3a6cff; animation: pulse 1.6s ease-in-out infinite alternate; }
-@keyframes pulse { from { text-shadow: 0 0 6px #6ea0ff; } to { text-shadow: 0 0 18px #9cc0ff, 0 0 40px #3a6cff; } }
-.player { position: absolute; right: 44px; top: 34px; text-align: right; }
-.player .n { font: 800 34px Orbitron; letter-spacing: 1px; white-space: nowrap; }
-.player .w { font: 900 72px/1 Orbitron; margin-top: 10px; }
-.player .r { font: 600 15px Orbitron; letter-spacing: 3px; color: var(--tint); margin-top: 6px; text-shadow: 0 0 10px var(--tint); }
-.tag { position: absolute; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; }
-.tag b { display: block; font: 800 20px Orbitron; color: #fff; text-shadow: 0 0 10px #5d8cff; }
-.tag span { font: 600 11px Orbitron; letter-spacing: 1px; color: #9fb4ee; }
-/* Save-data info bar. */
-.info { position: absolute; left: 44px; right: 44px; bottom: 30px; display: flex; gap: 0; border-radius: 6px; overflow: hidden;
-  background: linear-gradient(180deg, rgba(70,100,190,.55), rgba(20,35,90,.65)); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 30px rgba(60,100,255,.25); }
-.info div { flex: 1; padding: 12px 18px; border-right: 1px solid rgba(255,255,255,.12); }
-.info span { display: block; font: 600 12px Orbitron; letter-spacing: 3px; color: #9fb4ee; }
-.info b { font: 800 30px Orbitron; color: #fff; font-variant-numeric: tabular-nums; }
+  filter: drop-shadow(0 0 8px rgba(110,160,255,.55)); }
+.head { display: flex; justify-content: space-between; align-items: baseline; }
+.head .t { font: 900 15px Orbitron; letter-spacing: 2px; }
+.menu { display: flex; gap: 12px; }
+.opt { font: 700 13px Orbitron; letter-spacing: 2px; color: rgba(160,180,240,.4); }
+.opt.on { color: #fff; text-shadow: 0 0 10px #6ea0ff, 0 0 22px #3a6cff; animation: pulse 1.6s ease-in-out infinite alternate; }
+@keyframes pulse { from { text-shadow: 0 0 6px #6ea0ff; } to { text-shadow: 0 0 14px #9cc0ff, 0 0 30px #3a6cff; } }
+.player { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
+.player .n { font: 800 22px/1.1 Orbitron; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 2px; }
+.player .s { font: 500 13px Orbitron; letter-spacing: 2px; color: #8fa7e8; }
+.player .w { font: 900 54px/1 Orbitron; text-align: right; }
+.player .r { font: 600 13px Orbitron; letter-spacing: 2px; color: var(--tint); text-shadow: 0 0 8px var(--tint); text-align: right; }
+.tag { position: absolute; transform: translate(-50%, -100%); font: 800 14px Orbitron; color: #fff; text-shadow: 0 0 8px #5d8cff, 0 0 2px #000; z-index: 2; }
+.info { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 6px; overflow: hidden; margin-top: -4px;
+  background: linear-gradient(180deg, rgba(70,100,190,.55), rgba(20,35,90,.65)); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 24px rgba(60,100,255,.25); }
+.info div { padding: 7px 8px; border-right: 1px solid rgba(255,255,255,.12); }
+.info div:last-child { border: 0; }
+.info span { display: block; font: 600 11px Orbitron; letter-spacing: 1.5px; color: #9fb4ee; }
+.info b { font: 800 17px Orbitron; color: #fff; font-variant-numeric: tabular-nums; }
+.saves { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 4px 8px; }
+.sv { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 4px 8px 4px 4px; border-radius: 4px; background: rgba(60,90,180,.16); box-shadow: inset 0 0 0 1px rgba(120,160,255,.18); }
+.sv .i { height: 22px; border-radius: 3px; display: grid; place-items: center; font: 800 12px Orbitron; color: #050a1c; background: var(--c); box-shadow: 0 0 8px var(--c); }
+.sv .n { font: 600 15px/1.15 Inter; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sv .n small { display: block; font: 500 13px Inter; color: #9fb4ee; }
+.sv .w { font: 800 17px Orbitron; color: var(--c); }
+.foot { display: flex; justify-content: space-between; font: 600 11px Orbitron; letter-spacing: 3px; color: #6f86c8; }
 </style>
 </head>
 <body>
-<div id="card"><canvas id="gl"></canvas><div class="haze"></div><div id="ui"></div><div class="inter"></div></div>
+<div id="card"></div>
 <script type="module">
 import { install, wn8Color, wn8Name, esc, seeded } from './common.js';
 
@@ -86,45 +93,51 @@ const lookAt = (eye, at) => { const z = norm(sub(eye, at)), x = norm(cross([0, 1
 const mul = (a, b) => { const o = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 
-const card = document.getElementById('card'), canvas = document.getElementById('gl'), ui = document.getElementById('ui');
+const card = document.getElementById('card');
+const canvas = document.createElement('canvas');
 install(async (m, frame) => {
-  const W = card.offsetWidth, H = card.offsetHeight, dpr = devicePixelRatio;
+  const u = m.unrated, r = m.rating, w = u.wn8 || {};
+  const vs = m.vehicles.slice(0, 10), n = Math.max(vs.length, 1), rnd = seeded(m.nickname), two = vs.length > 5;
+  card.innerHTML = `<div class="head"><div class="t chrome">MEMORY CARD (PS2) / 1</div><div class="menu"><div class="opt ${m.career ? '' : 'on'}">SESSION</div><div class="opt ${m.career ? 'on' : ''}">CAREER</div></div></div>
+    <div class="player" style="--tint:${wn8Color(w.s)}"><div style="min-width:0"><div class="n chrome">${esc(m.nickname)}</div><div class="s">[${esc(m.clan)}] · ${esc(m.realm)}</div></div>
+      <div><div class="w chrome">${esc(w.session ?? '-')}</div><div class="r">WN8 · ${esc(wn8Name(w.s).toUpperCase())}</div></div></div>
+    <div class="scene"><div class="haze"></div><div id="tags"></div></div>
+    <div class="info"><div><span>BATTLES</span><b>${esc(u.battles?.session ?? '-')}</b></div><div><span>WIN</span><b>${esc(u.winrate?.session ?? '-')}</b></div><div><span>DAMAGE</span><b>${esc(u.damage?.session ?? '-')}</b></div>
+      <div><span>${r.battles?.s ? 'RATING' : 'TIER'}</span><b>${esc(r.battles?.s ? r.rating?.session : u.tier?.session ?? '-')}</b></div></div>
+    <div class="saves" style="--cols:${two ? 2 : 1}">${vs.map((v, i) => `<div class="sv" style="--c:${wn8Color(v.wn8?.s)}"><span class="i">${i + 1}</span>
+      <span class="n">${esc(v.name)}${two ? '' : `<small>${esc(v.battles?.session)} battles · ${esc(v.winrate?.session)} · ${esc(v.damage?.session)} dmg</small>`}</span><span class="w">${esc(v.wn8?.session ?? '-')}</span></div>`).join('')}</div>
+    <div class="foot"><span>AFTERMATH SAVE DATA</span><span>${vs.length} FILE${vs.length === 1 ? '' : 'S'}</span></div><div class="inter"></div>`;
+  const scene = card.querySelector('.scene'); scene.prepend(canvas);
+  const W = scene.offsetWidth, H = scene.offsetHeight, dpr = devicePixelRatio;
   if (canvas.width !== W * dpr || canvas.height !== H * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
   let err = '';
   try { if (!gl) init(canvas); } catch (e) { err = 'WebGL2: ' + e.message; }
-  const vs = m.vehicles.slice(0, 10), n = Math.max(vs.length, 1), rnd = seeded(m.nickname);
-  // Towers along an arc; each is a 3x3 bundle of cube columns around the tank's height.
-  const S = .26, towers = vs.map((v, i) => { const a = (i - (n - 1) / 2) * Math.min(.3, 2.4 / n); return { x: Math.sin(a) * 7, z: (Math.cos(a) - 1) * 7, h: Math.max(1, Math.round((v.wn8?.s || 0) / 450)) }; });
+  // Towers in a shallow arc, one per tank; height follows WN8.
+  const S = .26, towers = vs.map((v, i) => { const a = (i - (n - 1) / 2) * Math.min(.32, 2.6 / n); return { x: Math.sin(a) * 7, z: (Math.cos(a) - 1) * 7, h: Math.max(1, Math.round((v.wn8?.s || 0) / 500)) }; });
   const inst = [];
   towers.forEach((tw) => { for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) {
     const h = Math.max(1, tw.h - (Math.abs(gx) + Math.abs(gz)) * Math.round(rnd() * 2));
     for (let y = 0; y < h; y++) inst.push(tw.x + gx * S * 1.15, y * S * 1.15, tw.z + gz * S * 1.15, S);
   } });
-  for (let i = 0; i < 260; i++) inst.push((rnd() - .5) * 22, rnd() * 5 - .5, (rnd() - .5) * 14 - 3, .06);
+  for (let i = 0; i < 200; i++) inst.push((rnd() - .5) * 18, rnd() * 4 - .5, (rnd() - .5) * 12 - 3, .06);
   const t = frame / 1000, ang = Math.sin(t * .25) * .1;
-  const eye = [Math.sin(ang) * 13, 4.6, Math.cos(ang) * 13], at = [0, .9, -1.5];
-  const vp = mul(persp(.62, W / H, .1, 60), lookAt(eye, at));
+  const eye = [Math.sin(ang) * 10.5, 3.4, Math.cos(ang) * 10.5], at = [0, 1.15, -1.3];
+  const vp = mul(persp(.55, W / H, .1, 60), lookAt(eye, at));
   if (gl) {
     gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.disable(gl.DEPTH_TEST);
     gl.useProgram(prog);
     gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'vp'), false, vp);
     gl.uniform1f(gl.getUniformLocation(prog, 't'), t);
-    gl.uniform3fv(gl.getUniformLocation(prog, 'tint'), hex(wn8Color(m.unrated.wn8?.s)));
+    gl.uniform3fv(gl.getUniformLocation(prog, 'tint'), hex(wn8Color(w.s)));
     gl.bindBuffer(gl.ARRAY_BUFFER, ibuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(inst), gl.DYNAMIC_DRAW);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, inst.length / 4);
   }
   const proj = (p) => { const c = [0, 1, 2, 3].map((r) => vp[r] * p[0] + vp[4 + r] * p[1] + vp[8 + r] * p[2] + vp[12 + r]); return [(c[0] / c[3] + 1) / 2 * W, (1 - c[1] / c[3]) / 2 * H]; };
-  const u = m.unrated, r = m.rating, w = u.wn8 || {};
-  const tags = vs.map((v, i) => { const tw = towers[i], [x, y] = proj([tw.x, tw.h * S * 1.15 + .25, tw.z]); return `<div class="tag" style="left:${x}px;top:${y}px"><b>${esc(v.wn8?.session ?? '-')}</b><span>${esc(v.name.replace(/^X\s+/, ''))}</span></div>`; }).join('');
-  ui.innerHTML = `<div class="head"><div class="t chrome">MEMORY CARD (PS2) / 1</div><div class="s">AFTERMATH SAVE DATA · ${esc(m.realm)}</div></div>
-    <div class="menu"><div class="opt ${m.career ? '' : 'on'}">SESSION</div><div class="opt ${m.career ? 'on' : ''}">CAREER</div></div>
-    <div class="player" style="--tint:${wn8Color(w.s)}"><div class="n chrome">${esc(m.nickname)}</div><div class="w chrome">${esc(w.session ?? '-')}</div><div class="r">WN8 · ${esc(wn8Name(w.s).toUpperCase())}</div></div>
-    ${tags}
-    <div class="info"><div><span>BATTLES</span><b>${esc(u.battles?.session ?? '-')}</b></div><div><span>WINRATE</span><b>${esc(u.winrate?.session ?? '-')}</b></div><div><span>DAMAGE</span><b>${esc(u.damage?.session ?? '-')}</b></div>
-      <div><span>${r.battles?.s ? 'RATING' : 'TANKS'}</span><b>${esc(r.battles?.s ? r.rating?.session : vs.length)}</b></div><div><span>CLAN</span><b>${esc(m.clan)}</b></div></div>`;
+  card.querySelector('#tags').innerHTML = vs.map((v, i) => { const tw = towers[i], [x, y] = proj([tw.x, tw.h * S * 1.15 + .2, tw.z]); return `<div class="tag" style="left:${x}px;top:${y}px">${i + 1}</div>`; }).join('');
   return err;
 }, { hero: 2000 });
+window.fluid = true;
 </script>
 </body>
 </html>

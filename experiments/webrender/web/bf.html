@@ -8,65 +8,63 @@
 html, body { margin: 0; background: transparent; }
 body { -webkit-font-smoothing: antialiased; color: #e8eef2; font-family: Saira; font-stretch: 75%; }
 :root { --or: #ff8a1c; --tl: #3fd7ff; --dim: rgba(232,238,242,.55); }
-#card { position: relative; width: 1200px; box-sizing: border-box; padding: 30px 40px 26px; overflow: hidden; border-radius: 14px; isolation: isolate;
-  background: radial-gradient(80% 60% at 70% 30%, #1d3442 0%, #0b151c 60%, #05090c 100%); }
+/* Mobile-first at 400 px, laid out like a BF3 end-of-round screen squeezed onto a phone. */
+#card { position: relative; width: 400px; box-sizing: border-box; padding: 12px 14px 12px; overflow: hidden; border-radius: 14px; isolation: isolate; display: grid; gap: 10px;
+  background: radial-gradient(90% 60% at 70% 20%, #1d3442 0%, #0b151c 60%, #05090c 100%); }
 /* Frostbite-era post: smoke, anamorphic flare, lens dirt, vignette, scanlines. */
 .fx { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .smoke { filter: url(#smoke); opacity: .5; mix-blend-mode: screen; animation: drift 9s linear infinite alternate; }
 @keyframes drift { to { transform: translateX(-60px); } }
-.flare { background: radial-gradient(4% 30% at 78% 14%, rgba(255,255,255,.9), transparent), linear-gradient(90deg, transparent 10%, rgba(63,180,255,.0) 30%, rgba(63,180,255,.55) 78%, rgba(63,180,255,0) 100%) 0 13% / 100% 6px no-repeat;
+.flare { background: radial-gradient(4% 20% at 60% 24%, rgba(255,255,255,.9), transparent), linear-gradient(90deg, transparent 10%, rgba(63,180,255,.0) 30%, rgba(63,180,255,.55) 78%, rgba(63,180,255,0) 100%) 0 24% / 100% 5px no-repeat;
   filter: blur(1.5px); mix-blend-mode: screen; }
-.flare2 { background: radial-gradient(12% 18% at 78% 14%, rgba(80,190,255,.35), transparent 70%), radial-gradient(5% 7% at 40% 60%, rgba(80,190,255,.15), transparent), radial-gradient(3% 4% at 25% 80%, rgba(255,160,60,.15), transparent); mix-blend-mode: screen; }
+.flare2 { background: radial-gradient(12% 18% at 60% 24%, rgba(80,190,255,.35), transparent 70%), radial-gradient(5% 7% at 40% 60%, rgba(80,190,255,.15), transparent), radial-gradient(3% 4% at 25% 80%, rgba(255,160,60,.15), transparent); mix-blend-mode: screen; }
 .dirt { filter: url(#dirt); opacity: .18; mix-blend-mode: screen; }
 .vig { background: radial-gradient(120% 90% at 50% 40%, transparent 50%, rgba(0,0,0,.7)); }
 .lines { background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
 
-.top { display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid rgba(255,255,255,.25); padding-bottom: 10px; }
-.top .t { font: 800 44px/1 Saira; font-stretch: 62%; letter-spacing: 1px; }
+.top { display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid rgba(255,255,255,.25); padding-bottom: 6px; }
+.top .t { font: 800 26px/1 Saira; font-stretch: 62%; letter-spacing: .5px; }
 .top .t span { color: var(--or); }
-.top .m { font: 600 18px Saira; font-stretch: 75%; letter-spacing: 3px; color: var(--dim); text-align: right; }
+.top .m { font: 600 13px/1.25 Saira; font-stretch: 80%; letter-spacing: 2px; color: var(--dim); text-align: right; }
 .top .m b { color: var(--tl); font-weight: 700; }
-.mid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 26px; margin-top: 22px; }
-.br { position: relative; padding: 16px 18px; background: linear-gradient(180deg, rgba(20,34,44,.78), rgba(10,18,24,.78)); }
-.br::before, .br::after { content: ''; position: absolute; width: 14px; height: 14px; border: 2px solid var(--or); }
+.br { position: relative; padding: 10px 12px; background: linear-gradient(180deg, rgba(20,34,44,.8), rgba(10,18,24,.8)); }
+.br::before, .br::after { content: ''; position: absolute; width: 12px; height: 12px; border: 2px solid var(--or); }
 .br::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; } .br::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
-.lbl { font: 600 15px Saira; font-stretch: 80%; letter-spacing: 3px; color: var(--dim); text-transform: uppercase; }
-.rank { display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: center; }
-.rank svg { width: 110px; height: 110px; filter: drop-shadow(0 0 10px rgba(255,138,28,.45)); }
-.rank .n { font: 800 38px/1 Saira; font-stretch: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rank .c { font: 600 18px Saira; font-stretch: 80%; color: var(--tl); letter-spacing: 2px; margin-top: 4px; }
-.xp { margin-top: 14px; }
-.xp .bar { position: relative; height: 10px; background: rgba(255,255,255,.12); margin-top: 6px; }
-.xp .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #b85a00, var(--or)); box-shadow: 0 0 12px var(--or); animation: xp 1.2s cubic-bezier(.2,.8,.2,1) both; }
+.lbl { font: 600 13px Saira; font-stretch: 80%; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; }
+.hero { display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; align-items: center; }
+.hero svg { width: 70px; height: 70px; filter: drop-shadow(0 0 8px rgba(255,138,28,.45)); }
+.hero .n { font: 800 24px/1.05 Saira; font-stretch: 55%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero .c { font: 600 14px Saira; font-stretch: 80%; color: var(--tl); letter-spacing: 1.5px; margin-top: 2px; }
+.score { text-align: right; }
+.score .v { font: 900 60px/.9 Saira; font-stretch: 55%; color: #fff; text-shadow: 0 0 20px rgba(63,215,255,.5); font-variant-numeric: tabular-nums; }
+.score .d { font: 700 15px Saira; font-stretch: 75%; letter-spacing: 1px; }
+.xp { grid-column: 1 / -1; }
+.xp .bar { position: relative; height: 8px; background: rgba(255,255,255,.12); margin-top: 4px; }
+.xp .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #b85a00, var(--or)); box-shadow: 0 0 10px var(--or); animation: xp 1.2s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes xp { from { width: 0; } }
-.xp .row { display: flex; justify-content: space-between; font: 600 16px Saira; font-stretch: 80%; margin-top: 6px; color: var(--dim); }
+.xp .row { display: flex; justify-content: space-between; font: 600 13px Saira; font-stretch: 80%; letter-spacing: 1px; color: var(--dim); margin-bottom: 0; }
 .xp .row b { color: var(--or); }
-.score { text-align: center; }
-.score .v { font: 900 104px/1 Saira; font-stretch: 55%; color: #fff; text-shadow: 0 0 30px rgba(63,215,255,.45); letter-spacing: -1px; font-variant-numeric: tabular-nums; }
-.score .d { font: 700 22px Saira; font-stretch: 75%; letter-spacing: 2px; }
 .up { color: #8cff5a; } .dn { color: #ff5a4a; }
-.kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
-.kv b { display: block; font: 800 34px/1 Saira; font-stretch: 65%; font-variant-numeric: tabular-nums; }
-/* Ribbons: striped bars like BF3 service ribbons. */
-.ribbons { display: flex; gap: 14px; margin-top: 18px; flex-wrap: wrap; }
-.rib { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; background: rgba(10,18,24,.8); border-left: 3px solid var(--or); }
-.rib i { width: 64px; height: 22px; background: repeating-linear-gradient(90deg, var(--a) 0 8px, var(--b) 8px 12px, #fff 12px 14px, var(--b) 14px 18px); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
-.rib div { font: 700 17px/1.1 Saira; font-stretch: 75%; letter-spacing: 1px; }
-.rib small { display: block; font: 600 13px Saira; color: var(--dim); letter-spacing: 2px; }
-/* Squad scoreboard. */
-.board { margin-top: 18px; }
-.board .h, .board .r { display: grid; grid-template-columns: 46px 1fr 110px 100px 110px 120px; align-items: center; }
-.board .h { font: 600 14px Saira; font-stretch: 80%; letter-spacing: 3px; color: var(--dim); padding: 0 12px 6px; border-bottom: 1px solid rgba(255,255,255,.2); }
-.board .r { height: var(--rh); padding: 0 12px; font: 700 var(--fs) Saira; font-stretch: 75%; border-bottom: 1px solid rgba(255,255,255,.06); font-variant-numeric: tabular-nums; }
-.board .r:nth-child(odd) { background: rgba(255,255,255,.03); }
-.board .r.me { background: linear-gradient(90deg, rgba(255,138,28,.35), rgba(255,138,28,.05)); box-shadow: inset 3px 0 0 var(--or); }
+.kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 8px 12px; }
+.kv b { display: block; font: 800 24px/1.05 Saira; font-stretch: 65%; font-variant-numeric: tabular-nums; }
+.kv b i { font: 700 13px Saira; font-style: normal; margin-left: 3px; vertical-align: 3px; }
+.ribbons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rib { padding: 5px 6px 5px; background: rgba(10,18,24,.8); border-left: 3px solid var(--or); min-width: 0; }
+.rib i { display: block; height: 10px; margin-bottom: 4px; background: repeating-linear-gradient(90deg, var(--a) 0 8px, var(--b) 8px 12px, #fff 12px 14px, var(--b) 14px 18px); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6); }
+.rib div { font: 700 14px/1.1 Saira; font-stretch: 75%; letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rib small { display: block; font: 600 13px Saira; font-stretch: 80%; color: var(--dim); }
+/* Squad scoreboard: full rows up to five vehicles, two squads side by side beyond. */
+.board { display: grid; grid-template-columns: repeat(var(--cols), 1fr); column-gap: 10px; }
+.board .h, .board .r { display: grid; grid-template-columns: var(--gc); align-items: center; column-gap: 6px; }
+.board .h { font: 600 13px Saira; font-stretch: 80%; letter-spacing: 2px; color: var(--dim); padding: 0 6px 4px; border-bottom: 1px solid rgba(255,255,255,.2); }
+.board .r { height: var(--rh); padding: 0 6px; font: 700 var(--fs) Saira; font-stretch: 75%; border-bottom: 1px solid rgba(255,255,255,.07); font-variant-numeric: tabular-nums; }
+.board .r > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board .r.odd { background: rgba(255,255,255,.035); }
+.board .r.me { background: linear-gradient(90deg, rgba(255,138,28,.38), rgba(255,138,28,.05)); box-shadow: inset 3px 0 0 var(--or); }
 .board .r > :nth-child(n+3), .board .h > :nth-child(n+3) { text-align: right; }
 .board .w { color: var(--tc); }
 .board .pos { color: var(--dim); }
-#card.narrow .mid { grid-template-columns: 1fr; }
-#card.narrow .board .h, #card.narrow .board .r { grid-template-columns: 34px 1fr 70px 90px; }
-#card.narrow .board .h > :nth-child(4), #card.narrow .board .r > :nth-child(4), #card.narrow .board .h > :nth-child(5), #card.narrow .board .r > :nth-child(5) { display: none; }
-.foot { display: flex; justify-content: space-between; margin-top: 14px; font: 600 13px Saira; letter-spacing: 4px; color: var(--dim); }
+.foot { display: flex; justify-content: space-between; font: 600 12px Saira; letter-spacing: 3px; color: var(--dim); }
 </style>
 </head>
 <body>
@@ -96,31 +94,27 @@ const ribbonColors = [['#1d4e89', '#ffd24a'], ['#7a1d1d', '#f2f2f2'], ['#1f5f2a'
 
 install(async (m) => {
   const u = m.unrated, r = m.rating, w = u.wn8 || {};
-  const narrow = card.offsetWidth < 1000;
-  card.classList.toggle('narrow', narrow);
-  const vs = [...m.vehicles].sort((a, b) => (b.wn8?.s || 0) - (a.wn8?.s || 0)).slice(0, 10);
-  const rh = vs.length <= 3 ? 54 : vs.length <= 6 ? 46 : 38, fs = vs.length <= 3 ? 26 : 22;
+  const vs = [...m.vehicles].sort((a, b) => (b.wn8?.s || 0) - (a.wn8?.s || 0)).slice(0, 10), two = vs.length > 5;
   const k = Math.max(0, tiers.findLastIndex((t) => (w.s || 0) >= t));
   const next = tiers[k + 1], prog = next ? ((w.s || 0) - tiers[k]) / (next - tiers[k]) * 100 : 100;
-  const t = trend(w);
-  const won = (u.winrate?.s || 0) >= 50;
-  const kv = (l, s) => s ? `<div><span class="lbl">${esc(l)}</span><b>${esc(s.session)}</b></div>` : '';
+  const t = trend(w), won = (u.winrate?.s || 0) >= 50;
+  const ar = (s) => ['<i class="dn">▼</i>', '', '<i class="up">▲</i>'][trend(s) + 1];
+  const kv = (l, s) => `<div><span class="lbl">${esc(l)}</span><b>${esc(s?.session ?? '-')}${ar(s)}</b></div>`;
+  const cols = two ? ['#', 'VEHICLE', 'WN8'] : ['#', 'VEHICLE', 'BTL', 'WIN', 'DMG', 'WN8'];
+  const gc = two ? '16px 1fr 44px' : '16px 1fr 38px 56px 46px 50px';
+  const half = Math.ceil(vs.length / (two ? 2 : 1));
+  const row = (v, i) => `<div class="r ${i === 0 ? 'me' : ''} ${i % half % 2 ? 'odd' : ''}" style="--tc:${wn8Color(v.wn8?.s)}"><span class="pos">${i + 1}</span><span>${esc(v.name.toUpperCase())}</span>${two ? '' : `<span>${esc(v.battles?.session)}</span><span>${esc(v.winrate?.session)}</span><span>${esc(v.damage?.session)}</span>`}<span class="w">${esc(v.wn8?.session ?? '-')}</span></div>`;
+  const squad = (list, off) => `<div><div class="h">${cols.map((c) => `<span>${c}</span>`).join('')}</div>${list.map((v, i) => row(v, i + off)).join('')}</div>`;
   card.innerHTML = `<div class="fx smoke"></div><div class="fx flare2"></div><div class="fx flare"></div><div class="fx dirt"></div><div class="fx lines"></div><div class="fx vig"></div>
     <div class="top"><div class="t">${m.career ? 'SERVICE RECORD' : 'ROUND REPORT'} <span>// ${won ? 'VICTORY' : 'DEFEAT'}</span></div>
-      <div class="m">${m.scope} · <b>${esc(m.realm)}</b> · ${vs.length} VEHICLE${vs.length === 1 ? '' : 'S'}<br>[${esc(m.clan)}]</div></div>
-    <div class="mid">
-      <div class="br"><div class="rank">${insignia(w.s)}<div><div class="lbl">Soldier</div><div class="n">${esc(m.nickname.toUpperCase())}</div><div class="c">RANK ${k + 1} · ${esc(wn8Name(w.s).toUpperCase())}</div></div></div>
-        <div class="xp"><div class="lbl">Next rank${next ? ` · ${next} WN8` : ' · MAX'}</div><div class="bar"><i style="width:${Math.max(2, Math.min(100, prog))}%"></i></div>
-          <div class="row"><span>${esc(w.session ?? '-')} / ${next ?? '—'}</span><b>${next ? Math.max(0, next - Math.round(w.s || 0)) + ' TO GO' : 'TOP TIER'}</b></div></div></div>
-      <div class="br score"><div class="lbl">Score · WN8</div><div class="v">${esc(w.session ?? '-')}</div>
-        <div class="d ${t > 0 ? 'up' : t < 0 ? 'dn' : ''}">${t ? `${t > 0 ? '▲ +' : '▼ '}${Math.round(w.s - w.ref)} VS CAREER` : esc(u.battles?.session ?? '') + ' BATTLES'}</div></div>
-      <div class="br kv">${kv('Battles', u.battles)}${kv('Win rate', u.winrate)}${kv('Avg damage', u.damage)}${r.battles?.s ? kv('Rating', r.rating) : kv('Avg tier', u.tier)}</div>
-    </div>
-    <div class="ribbons">${m.highlights.slice(0, 3).map((h, i) => `<div class="rib"><i style="--a:${ribbonColors[i][0]};--b:${ribbonColors[i][1]}"></i><div>${esc(h.label.toUpperCase())} RIBBON<small>${esc(h.name)} · ${esc(h.wn8?.session ?? h.damage?.session ?? '')}</small></div></div>`).join('')}</div>
-    <div class="board" style="--rh:${rh}px;--fs:${fs}px">
-      <div class="h"><span>#</span><span>VEHICLE</span><span>BATTLES</span><span>WIN</span><span>DMG</span><span>WN8</span></div>
-      ${vs.map((v, i) => `<div class="r ${i === 0 ? 'me' : ''}" style="--tc:${wn8Color(v.wn8?.s)}"><span class="pos">${i + 1}</span><span>${esc(v.tier)} ${esc(v.name.toUpperCase())}</span><span>${esc(v.battles?.session)}</span><span>${esc(v.winrate?.session)}</span><span>${esc(v.damage?.session)}</span><span class="w">${esc(v.wn8?.session ?? '-')}</span></div>`).join('')}
-    </div>
+      <div class="m"><b>${esc(m.realm)}</b> · ${m.scope}<br>${vs.length} VEHICLE${vs.length === 1 ? '' : 'S'}</div></div>
+    <div class="br hero">${insignia(w.s)}<div style="min-width:0"><div class="lbl">Soldier [${esc(m.clan)}]</div><div class="n">${esc(m.nickname.toUpperCase())}</div><div class="c">RANK ${k + 1} · ${esc(wn8Name(w.s).toUpperCase())}</div></div>
+      <div class="score"><div class="lbl">WN8</div><div class="v">${esc(w.session ?? '-')}</div><div class="d ${t > 0 ? 'up' : t < 0 ? 'dn' : ''}">${t ? `${t > 0 ? '▲ +' : '▼ '}${Math.round(w.s - w.ref)}` : '&nbsp;'}</div></div>
+      <div class="xp"><div class="bar"><i style="width:${Math.max(2, Math.min(100, prog))}%"></i></div>
+        <div class="row"><span>NEXT RANK ${next ? `· ${next} WN8` : '· MAX'}</span><b>${next ? Math.max(0, next - Math.round(w.s || 0)) + ' TO GO' : 'TOP TIER'}</b></div></div></div>
+    <div class="br kv">${kv('Battles', u.battles)}${kv('Win', u.winrate)}${kv('Damage', u.damage)}${r.battles?.s ? kv('Rating', r.rating) : kv('Tier', u.tier)}</div>
+    ${m.highlights.length > 1 && !two ? `<div class="ribbons">${m.highlights.slice(0, 3).map((h, i) => `<div class="rib"><i style="--a:${ribbonColors[i][0]};--b:${ribbonColors[i][1]}"></i><div>${esc(h.label.toUpperCase())}</div><small>${esc(h.name)} · ${esc(h.wn8?.session ?? h.damage?.session ?? '')}</small></div>`).join('')}</div>` : ''}
+    <div class="board" style="--cols:${two ? 2 : 1};--gc:${gc};--rh:${two ? 28 : 34}px;--fs:${two ? 16 : 18}px">${two ? squad(vs.slice(0, half), 0) + squad(vs.slice(half), half) : squad(vs, 0)}</div>
     <div class="foot"><span>AFTERMATH · BATTLELOG</span><span>${new Date().toISOString().slice(0, 10)}</span></div>`;
 }, { hero: 1600 });
 window.fluid = true;

@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Review harness: shows a rendered card inside a mock Discord message at the
+     size each client displays it. ?img=<url>&mode=phone|tablet|desktop
+     Assumed boxes (Discord does not publish them): phone = chat column width
+     (viewport 390 minus avatar gutter, about 318 px); tablet and desktop = fit
+     inside 550 x 350. -->
+<style>
+@font-face { font-family: Inter; src: url(fonts/Inter.ttf); font-weight: 100 900; }
+html, body { margin: 0; background: #313338; font-family: Inter; color: #dbdee1; }
+.msg { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 14px; padding: 16px; }
+.av { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #ff0078, #48a7fa); }
+.who { font: 600 15px Inter; color: #f2f3f5; }
+.who span { font: 700 10px Inter; background: #5865f2; color: #fff; padding: 1px 4px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; }
+.who small { font: 500 12px Inter; color: #949ba4; margin-left: 6px; }
+.txt { font: 400 15px Inter; margin: 2px 0 6px; }
+img { display: block; border-radius: 8px; object-fit: contain; }
+.phone img { max-width: 100%; max-height: 520px; }
+.box img { max-width: 550px; max-height: 350px; }
+.lab { padding: 6px 16px 0; font: 600 11px Inter; letter-spacing: 1px; color: #949ba4; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="lab" id="lab"></div>
+<div class="msg"><div class="av"></div><div style="min-width:0"><div class="who">Aftermath<span>APP</span><small>Today at 21:14</small></div><div class="txt">/session</div><div id="wrap"><img id="img"></div></div></div>
+<script>
+const q = new URLSearchParams(location.search), mode = q.get('mode') || 'phone';
+document.getElementById('wrap').className = mode === 'phone' ? 'phone' : 'box';
+document.getElementById('lab').textContent = mode + ' (as displayed)';
+const img = document.getElementById('img');
+img.onload = () => { window.ready = true; };
+img.src = q.get('img');
+</script>
+</body>
+</html>

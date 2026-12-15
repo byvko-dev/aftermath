@@ -8,42 +8,44 @@
 @font-face { font-family: Silk; src: url(fonts/Silkscreen-Bold.ttf); font-weight: 700; }
 html, body { margin: 0; background: transparent; }
 body { -webkit-font-smoothing: none; font-smooth: never; }
-/* Everything sits on a 4 px grid: the world is drawn at 1/4 size and scaled up. */
-#card { position: relative; width: 1200px; height: 752px; overflow: hidden; border-radius: 16px; background: #000; color: #fff; font-family: Pixel; }
-canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-.ui { position: absolute; inset: 0; padding: 20px 24px; }
-.sh { text-shadow: 4px 0 0 #000, -4px 0 0 #000, 0 4px 0 #000, 0 -4px 0 #000, 4px 4px 0 #000, -4px -4px 0 #000, 4px -4px 0 #000, -4px 4px 0 #000; }
-/* Terraria hotbar: ten slots, the best tank selected. */
-.bar { display: flex; gap: 4px; }
-.slot { position: relative; width: 76px; height: 76px; box-sizing: border-box; border: 4px solid #2a2f6b; background: rgba(54,62,150,.78);
-  box-shadow: inset 4px 4px 0 rgba(255,255,255,.18), inset -4px -4px 0 rgba(0,0,0,.25); image-rendering: pixelated; }
-.slot.sel { border-color: #f7d44a; background: rgba(160,150,60,.85); transform: scale(1.08); z-index: 1; }
-.slot.empty { opacity: .55; }
-.slot .n { position: absolute; left: 6px; top: 2px; font: 700 16px Silk; color: #fff; }
-.slot .it { position: absolute; left: 14px; top: 18px; width: 48px; height: 36px; }
-.slot .q { position: absolute; right: 4px; bottom: 0; font: 700 20px Pixel; color: #fff; }
-.tip { margin-top: 12px; display: inline-block; padding: 8px 14px 10px; background: rgba(20,24,60,.82); border: 4px solid #0d1030; font: 400 22px/1.25 Pixel; }
-.tip .t { font: 700 26px Pixel; color: var(--rar); }
-.tip .s { color: #c8c8c8; }
-/* Life hearts = winrate, mana stars = rating. */
-.vit { position: absolute; right: 24px; top: 20px; text-align: right; }
-.vit .lbl { font: 400 22px Pixel; }
-.hearts, .stars { display: flex; gap: 4px; justify-content: flex-end; margin-top: 4px; }
-.hearts svg, .stars svg { width: 36px; height: 36px; image-rendering: pixelated; }
-/* Wood-framed stats panel and the achievement toast. */
-.panel { position: absolute; right: 24px; top: 150px; width: 360px; padding: 16px 20px; background: #5b3a1e; border: 4px solid #2e1a0b;
-  box-shadow: inset 4px 4px 0 #8a5a2e, inset -4px -4px 0 #3b2410, 0 8px 0 rgba(0,0,0,.35); font: 400 24px/1.45 Pixel; }
-.panel h3 { margin: 0 0 6px; font: 700 26px Silk; color: #f7d44a; }
-.panel div { display: flex; justify-content: space-between; }
-.panel b { font-weight: 700; }
-.ach { position: absolute; left: 40%; top: 400px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 14px 22px; background: rgba(15,15,40,.9);
-  border: 4px solid var(--rar); font: 400 22px Pixel; animation: pop .4s steps(4) both; animation-delay: .3s; white-space: nowrap; }
-@keyframes pop { from { translate: 0 -40px; opacity: 0; } }
-.ach .ic { width: 64px; height: 64px; background: var(--rar); box-shadow: inset 4px 4px 0 rgba(255,255,255,.5), inset -4px -4px 0 rgba(0,0,0,.35); display: grid; place-items: center; font: 700 34px Silk; color: #000; }
-.ach b { display: block; font: 700 40px Pixel; color: var(--rar); }
-.chat { position: absolute; left: 24px; bottom: 20px; font: 400 22px/1.3 Pixel; }
-.chat span { color: var(--c, #fff); }
-.brand { position: absolute; right: 24px; bottom: 20px; font: 700 18px Silk; opacity: .8; }
+/* Mobile-first at 400 px: the surface scene is a band on top and the stats sit
+   underground in wood panels. Pixels are 2 CSS px (6 output px at 1200 wide). */
+#card { position: relative; width: 400px; overflow: hidden; border-radius: 14px; background: #000; color: #fff; font-family: Pixel; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; z-index: 0; }
+.ui { position: relative; z-index: 1; padding: 10px 10px 12px; display: grid; gap: 8px; }
+.sh { text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; }
+.surface { min-height: 128px; display: grid; grid-template-columns: 1fr auto; align-content: space-between; gap: 6px; padding-bottom: 14px; }
+.who { font: 700 20px/1.1 Pixel; color: #f7d44a; }
+.who small { display: block; font: 400 15px Pixel; color: #fff; }
+.vit { text-align: right; font: 400 15px Pixel; }
+.hearts, .stars { display: flex; gap: 1px; justify-content: flex-end; margin: 2px 0 3px; }
+.hearts svg, .stars svg { width: 16px; height: 16px; }
+.ach { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; background: rgba(15,15,40,.88);
+  border: 2px solid var(--rar); font: 400 15px/1.1 Pixel; animation: pop .4s steps(4) both; animation-delay: .3s; }
+@keyframes pop { from { translate: 0 -20px; opacity: 0; } }
+.ach .ic { width: 40px; height: 40px; background: var(--rar); box-shadow: inset 2px 2px 0 rgba(255,255,255,.5), inset -2px -2px 0 rgba(0,0,0,.35); display: grid; place-items: center; font: 700 22px Silk; color: #000; text-shadow: none; }
+.ach b { display: block; font: 700 36px/1 Pixel; color: var(--rar); }
+.ach b small { font: 700 16px Pixel; color: #fff; }
+.wood { background: #5b3a1e; border: 2px solid #2e1a0b; box-shadow: inset 2px 2px 0 #8a5a2e, inset -2px -2px 0 #3b2410, 0 4px 0 rgba(0,0,0,.4); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 6px; }
+.stats div { text-align: center; padding: 3px 0 4px; background: rgba(0,0,0,.22); }
+.stats b { display: block; font: 700 20px/1.1 Pixel; }
+.stats span { font: 400 13px Pixel; color: #e8cfa0; }
+.stats i { font-style: normal; font-size: 13px; }
+.inv h3 { margin: 0 0 4px 2px; font: 700 14px Silk; color: #f7d44a; display: flex; justify-content: space-between; }
+.inv { padding: 6px 8px 8px; }
+.items { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 4px; }
+.it { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; padding: 3px 8px 3px 3px; background: rgba(54,62,150,.85); border: 2px solid #2a2f6b;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.15); }
+.it.sel { border-color: #f7d44a; background: rgba(140,130,50,.9); }
+.it svg { width: 40px; height: 30px; background: rgba(0,0,0,.25); }
+.it .n { font: 700 16px/1.1 Pixel; color: var(--rar); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.it .n small { display: block; font: 400 13px Pixel; color: #d8d8e8; }
+.it .w { font: 700 20px Pixel; text-align: right; }
+.it .w small { display: block; font: 400 13px Pixel; }
+.two .it { grid-template-columns: 30px 1fr auto; gap: 5px; padding-right: 6px; }
+.two .it svg { width: 30px; height: 22px; } .two .it .n { font-size: 15px; } .two .it .w { font-size: 18px; }
+.brand { display: flex; justify-content: space-between; font: 700 12px Silk; opacity: .85; padding: 0 2px; }
 </style>
 </head>
 <body>
@@ -62,73 +64,65 @@ const biome = (w) => w > 2450 ? { sky: ['#1b0f3a', '#3a1d6e', '#6b3fa0'], hills:
   : w > 450 ? { sky: ['#e8a050', '#f4c27a', '#ffe2a8'], hills: ['#c08a4a', '#d4a05a', '#e8bc72'], grass: '#e8d07a', dirt: '#b47a3e', sun: '#fff0c0' }
   : { sky: ['#3a0a12', '#6a1420', '#a02a30'], hills: ['#4a0e16', '#6a1620', '#8a2028'], grass: '#d8323c', dirt: '#5a1a1a', sun: '#ffb0a0' };
 
-function drawWorld(m, w, frame) {
-  const W = cv.width = card.offsetWidth / 4, H = cv.height = card.offsetHeight / 4;
-  const g = cv.getContext('2d'), rnd = seeded(m.nickname), b = biome(w);
-  b.sky.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, Math.floor(i * H * .22), W, H); }); // banded sky, no gradients
-  g.fillStyle = b.sun; const sx = Math.floor(W * .62 + (frame / 1000) * 2); g.fillRect(sx, 18, 10, 10); g.fillRect(sx - 2, 20, 14, 6); g.fillRect(sx + 2, 16, 6, 14);
-  for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(255,255,255,.85)'; const cx = Math.floor((rnd() * W + frame / 200 * (i % 3 + 1)) % (W + 40)) - 20, cy = 8 + Math.floor(rnd() * 30); g.fillRect(cx, cy, 18, 4); g.fillRect(cx + 4, cy - 3, 10, 4); }
+function drawWorld(m, w, frame, groundCss) {
+  const W = cv.width = card.offsetWidth / 2, H = cv.height = Math.ceil(card.offsetHeight / 2);
+  const g = cv.getContext('2d'), rnd = seeded(m.nickname), b = biome(w), ground = Math.floor(groundCss / 2);
+  b.sky.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, Math.floor(i * ground * .3), W, ground); }); // banded sky, no gradients
+  g.fillStyle = b.sun; const sx = Math.floor(W * .5 + (frame / 1000) * 2); g.fillRect(sx, 10, 8, 8); g.fillRect(sx - 2, 12, 12, 4); g.fillRect(sx + 2, 8, 4, 12);
+  for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(255,255,255,.85)'; const cx = Math.floor((rnd() * W + frame / 200 * (i % 3 + 1)) % (W + 30)) - 15, cy = 6 + Math.floor(rnd() * 24); g.fillRect(cx, cy, 14, 3); g.fillRect(cx + 3, cy - 2, 8, 3); }
   b.hills.forEach((c, layer) => { // three parallax hill layers from stepped noise
-    g.fillStyle = c; const base = H * (.55 + layer * .1), amp = 18 - layer * 4, ph = rnd() * 100;
-    for (let x = 0; x < W; x += 2) { const h = Math.round((Math.sin((x + ph) * .03 * (layer + 1)) + Math.sin((x + ph) * .011) * 1.4) * amp / 2) ; g.fillRect(x, Math.floor(base - h), 2, H); }
+    g.fillStyle = c; const base = ground * (.62 + layer * .12), amp = 12 - layer * 3, ph = rnd() * 100;
+    for (let x = 0; x < W; x += 2) { const h = Math.round((Math.sin((x + ph) * .05 * (layer + 1)) + Math.sin((x + ph) * .017) * 1.4) * amp / 2); g.fillRect(x, Math.floor(base - h), 2, H); }
   });
-  const ground = Math.floor(H * .86);
-  for (let x = 0; x < W; x += 4) { // grass on dirt blocks with a bumpy top
-    const bump = rnd() > .8 ? 4 : 0;
-    g.fillStyle = b.dirt; g.fillRect(x, ground - bump, 4, H);
+  for (let x = 0; x < W; x += 4) { // grass over dirt over stone, with ore flecks underground
+    const bump = rnd() > .8 ? 2 : 0;
+    g.fillStyle = b.dirt; g.fillRect(x, ground - bump, 4, 40);
+    g.fillStyle = '#4a4a52'; g.fillRect(x, ground + 24 + (rnd() > .5 ? 4 : 0), 4, H);
     g.fillStyle = b.grass; g.fillRect(x, ground - bump, 4, 2);
-    if (rnd() > .9) { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x + 1, ground + 4 + Math.floor(rnd() * 6), 2, 2); }
   }
+  const ores = ['#d88a4a', '#c8c8d0', '#f0d050', '#6ad0ff', '#c070ff'];
+  for (let i = 0; i < W * H / 60; i++) { const x = Math.floor(rnd() * W / 2) * 2, y = ground + 6 + Math.floor(rnd() * (H - ground) / 2) * 2;
+    g.fillStyle = rnd() > .9 ? ores[Math.floor(rnd() * ores.length)] : 'rgba(0,0,0,.22)'; g.fillRect(x, y, 2, 2); }
   for (let i = 0; i < 4; i++) { // trees
-    const tx = Math.floor(rnd() * (W - 20)), th = 14 + Math.floor(rnd() * 14);
+    const tx = Math.floor(rnd() * (W - 20)), th = 10 + Math.floor(rnd() * 10);
     g.fillStyle = '#5a3a1a'; g.fillRect(tx + 4, ground - th, 3, th);
-    g.fillStyle = b.grass; g.fillRect(tx, ground - th - 8, 11, 8); g.fillRect(tx + 2, ground - th - 11, 7, 3);
+    g.fillStyle = b.grass; g.fillRect(tx, ground - th - 7, 11, 7); g.fillRect(tx + 2, ground - th - 10, 7, 3);
   }
   // A pixel tank parked on the grass, tinted by rarity.
   const tank = ['......XXXXXXXXXXXX', '....XXXXXXXX......', '..XXXXXXXXXXXX....', 'XXXXXXXXXXXXXXXXXX', 'OXOXOXOXOXOXOXOXOX', '.OOOOOOOOOOOOOOOO.'];
-  const tx = Math.floor(W * .42), ty = ground - tank.length;
+  const tx = Math.floor(W * .7), ty = ground - tank.length;
   tank.forEach((row, y) => [...row].forEach((c, x) => { if (c === '.') return; g.fillStyle = c === 'O' ? '#222' : rarity(w); g.fillRect(tx + x, ty + y, 1, 1); }));
 }
 
 // Item icon: a 12x9 pixel tank silhouette as an SVG of rects, so it stays crisp.
 const icon = (col) => { const map = ['....XXXXXXXX', '..XXXXX.....', '.XXXXXXXXX..', 'XXXXXXXXXXXX', 'OXOXOXOXOXOX', '.OOOOOOOOOO.'];
-  return `<svg class="it" viewBox="0 0 12 9" shape-rendering="crispEdges">${map.flatMap((r, y) => [...r].map((c, x) => c === '.' ? '' : `<rect x="${x}" y="${y + 2}" width="1" height="1" fill="${c === 'O' ? '#222' : col}"/>`)).join('')}</svg>`; };
+  return `<svg viewBox="0 0 12 9" shape-rendering="crispEdges">${map.flatMap((r, y) => [...r].map((c, x) => c === '.' ? '' : `<rect x="${x}" y="${y + 2}" width="1" height="1" fill="${c === 'O' ? '#222' : col}"/>`)).join('')}</svg>`; };
 const heart = (fill) => `<svg viewBox="0 0 9 8" shape-rendering="crispEdges"><path d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z" fill="#000"/><path d="M1 1h2v1h1v1h1V2h1V1h2v3H7v1H6v1H5v1H4V6H3V5H2V4H1z" fill="${fill ? '#e8203c' : '#4a2030'}"/><rect x="2" y="2" width="1" height="1" fill="${fill ? '#ff9aa8' : '#5a3040'}"/></svg>`;
 const star = (fill) => `<svg viewBox="0 0 9 9" shape-rendering="crispEdges"><path d="M4 0h1v3h4v1H7v1H6v2h1v2H6V8H5V7H4v1H3v1H2V7h1V5H2V4H0V3h4z" fill="${fill ? '#4aa8ff' : '#1a2a4a'}" stroke="#000" stroke-width=".4"/></svg>`;
 
 install(async (m, frame) => {
   const u = m.unrated, r = m.rating, w = u.wn8 || {};
-  card.style.height = Math.round((window.fluid && card.offsetWidth < 900 ? 1000 : 752) / 4) * 4 + 'px';
-  drawWorld(m, w.s, frame);
-  const vs = m.vehicles.slice(0, 10);
+  const vs = m.vehicles.slice(0, 10), two = vs.length > 5;
   const best = vs.reduce((bi, v, i) => (v.wn8?.s || 0) > (vs[bi]?.wn8?.s || 0) ? i : bi, 0);
-  const sel = vs[best];
-  const slots = Array.from({ length: 10 }, (_, i) => {
-    const v = vs[i];
-    if (!v) return `<div class="slot empty"><span class="n">${(i + 1) % 10}</span></div>`;
-    return `<div class="slot ${i === best ? 'sel' : ''}"><span class="n">${(i + 1) % 10}</span>${icon(rarity(v.wn8?.s))}<span class="q sh">${esc(v.wn8?.session ?? '')}</span></div>`;
-  }).join('');
   const wr = u.winrate?.s || 0, hearts = Array.from({ length: 10 }, (_, i) => heart(wr >= (i + 1) * 10 - 5)).join('');
-  const rt = r.battles?.s ? r.rating?.s || 0 : 0, stars = Array.from({ length: 6 }, (_, i) => star(rt >= (i + 1) * 1000)).join('');
-  const t = trend(w);
+  const rated = r.battles?.s, rt = rated ? r.rating?.s || 0 : 0, stars = Array.from({ length: 6 }, (_, i) => star(rt >= (i + 1) * 1000)).join('');
+  const t = trend(w), arrow = (s) => ['<i style="color:#ff9696">▼</i>', '', '<i style="color:#96ff96">▲</i>'][trend(s) + 1];
+  const stat = (s, l) => `<div class="sh"><b>${esc(s?.session ?? '-')}</b><span>${l} ${arrow(s)}</span></div>`;
   ui.innerHTML = `
-    <div class="bar">${slots}</div>
-    ${sel ? `<div class="tip sh" style="--rar:${rarity(sel.wn8?.s)}"><div class="t">${esc(sel.name)} (${esc(sel.tier)})</div>
-      <div>${esc(sel.wn8?.session)} WN8${sel.wn8?.ref != null ? ` <span class="s">(${trend(sel.wn8) > 0 ? '+' : ''}${Math.round(sel.wn8.s - sel.wn8.ref)} vs ${m.career ? 'your avg' : 'career'})</span>` : ''}</div>
-      <div class="s">${esc(sel.battles?.session)} battles · ${esc(sel.winrate?.session)} win · ${esc(sel.damage?.session)} dmg</div></div>` : ''}
-    <div class="vit sh"><div class="lbl">Win: ${esc(u.winrate?.session ?? '-')}</div><div class="hearts">${hearts}</div>
-      ${r.battles?.s ? `<div class="lbl" style="margin-top:6px">Rating: ${esc(r.rating?.session)}</div><div class="stars">${stars}</div>` : ''}</div>
-    <div class="panel sh"><h3>${m.scope}</h3>
-      <div><span>Battles</span><b>${esc(u.battles?.session ?? '-')}</b></div>
-      <div><span>Avg damage</span><b>${esc(u.damage?.session ?? '-')}</b></div>
-      <div><span>Avg tier</span><b>${esc(u.tier?.session ?? '-')}</b></div>
-      <div><span>Tanks</span><b>${vs.length}</b></div></div>
-    <div class="ach sh" style="--rar:${rarity(w.s)}"><div class="ic">${esc(m.career ? 'C' : 'S')}</div><div>${m.career ? 'Career rating' : 'Session complete!'}<b>${esc(w.session ?? '-')} WN8 · ${esc(wn8Name(w.s))}</b></div></div>
-    <div class="chat sh">
-      <div><span style="--c:#f7d44a">${esc(m.nickname)}</span> [${esc(m.clan)}] joined ${esc(m.realm)}.</div>
-      <div>${t ? `<span style="--c:${t > 0 ? '#96ff96' : '#ff9696'}">WN8 ${t > 0 ? 'rose' : 'fell'} ${Math.abs(Math.round(w.s - w.ref))} vs career.</span>` : `${esc(u.battles?.session)} battles fought.`}</div>
+    <div class="surface">
+      <div class="who sh">${esc(m.nickname)}<small>[${esc(m.clan)}] · ${esc(m.realm)}</small></div>
+      <div class="vit sh">Life ${esc(u.winrate?.session ?? '-')}<div class="hearts">${hearts.slice(0)}</div>${rated ? `Mana ${esc(r.rating?.session)}<div class="stars">${stars}</div>` : ''}</div>
+      <div class="ach sh" style="--rar:${rarity(w.s)}"><div class="ic">${m.career ? 'C' : 'S'}</div>
+        <div>${m.career ? 'Career rating' : 'Session complete!'}<b>${esc(w.session ?? '-')} <small>WN8 · ${esc(wn8Name(w.s))}</small></b>
+        ${t ? `<span style="color:${t > 0 ? '#96ff96' : '#ff9696'}">${t > 0 ? '+' : '−'}${Math.abs(Math.round(w.s - w.ref))} vs career</span>` : ''}</div></div>
     </div>
-    <div class="brand sh">AFTERMATH</div>`;
+    <div class="wood stats">${stat(u.battles, 'Battles')}${stat(u.winrate, 'Win')}${stat(u.damage, 'Damage')}${rated ? stat(r.rating, 'Rating') : stat(u.tier, 'Tier')}</div>
+    <div class="wood inv"><h3 class="sh"><span>Inventory</span><span>${vs.length} tank${vs.length === 1 ? '' : 's'}</span></h3>
+      <div class="items ${two ? 'two' : ''}" style="--cols:${two ? 2 : 1}">${vs.map((v, i) => `<div class="it ${i === best ? 'sel' : ''}" style="--rar:${rarity(v.wn8?.s)}">${icon(rarity(v.wn8?.s))}
+        <div class="n sh">${esc(v.name)}${two ? '' : `<small>Tier ${esc(v.tier)} · ${esc(v.battles?.session)} btl · ${esc(v.winrate?.session)} · ${esc(v.damage?.session)} dmg</small>`}</div>
+        <div class="w sh">${esc(v.wn8?.session ?? '-')}${two ? '' : `<small>WN8 ${arrow(v.wn8)}</small>`}</div></div>`).join('')}</div></div>
+    <div class="brand sh"><span>AFTERMATH</span><span>${m.scope}</span></div>`;
+  const sf = ui.querySelector('.surface'); drawWorld(m, w.s, frame, sf.offsetTop + sf.offsetHeight + 2);
 }, { hero: 1500 });
 window.fluid = true;
 </script>
