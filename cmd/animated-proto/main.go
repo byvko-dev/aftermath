@@ -38,6 +38,7 @@ func must(err error) {
 func main() {
 	scale := flag.Float64("scale", 1.5, "1 = 1000x610")
 	fps := flag.Int("fps", 30, "frames per second")
+	poster := flag.Float64("poster", 0.8, "intro: seconds the finished card shows before the count-up")
 	step := flag.Int("step", 15, "updates per second for numbers and bars (0 = every frame)")
 	seconds := flag.Float64("seconds", 2.3, "duration")
 	mode := flag.String("mode", "intro", "intro or loop")
@@ -72,7 +73,7 @@ func main() {
 	in := animated.Input{Nickname: acc.Nickname, ClanTag: acc.ClanTag, Realm: strings.ToUpper(string(acc.Realm)), Cards: cards}
 
 	opts := animated.Options{Scale: *scale, FPS: *fps, Seconds: *seconds, Mode: animated.Mode(*mode),
-		Backdrop: *backdrop, BackdropFPS: *bgfps, Quality: float32(*quality), Method: *method, StepFPS: *step, Format: animated.FormatWebP}
+		Backdrop: *backdrop, BackdropFPS: *bgfps, Quality: float32(*quality), Method: *method, StepFPS: *step, PosterSeconds: *poster, Format: animated.FormatWebP}
 	switch {
 	case *format == "gif":
 		opts.Format = animated.FormatGIF
@@ -126,8 +127,8 @@ func main() {
 	pct := func(p float64) time.Duration { return times[min(len(times)-1, int(float64(len(times))*p))] }
 	ms := func(d time.Duration) string { return fmt.Sprintf("%.1f", float64(d.Microseconds())/1000) }
 
-	fmt.Printf("format=%s mode=%s backdrop=%v %dx%d fps=%d seconds=%.2f rendered=%d emitted=%d dirty=%.1f%% workers=%d cpus=%d\n",
-		*format, *mode, *backdrop, res.Width, res.Height, *fps, *seconds, res.Rendered, res.Emitted,
+	fmt.Printf("format=%s mode=%s backdrop=%v poster=%.1fs %dx%d fps=%d seconds=%.2f rendered=%d emitted=%d dirty=%.1f%% workers=%d cpus=%d\n",
+		*format, *mode, *backdrop, *poster, res.Width, res.Height, *fps, *seconds, res.Rendered, res.Emitted,
 		100*float64(res.DirtyPixels)/float64(res.Width*res.Height*res.Rendered), cmp.Or(*workers, runtime.GOMAXPROCS(0)), runtime.NumCPU())
 	fmt.Printf("p50=%sms p95=%sms max=%sms bytes=%d (%.0f KiB)\n", ms(pct(0.5)), ms(pct(0.95)), ms(times[len(times)-1]), len(data), float64(len(data))/1024)
 	fmt.Printf("cpu per animation: p50=%sms p95=%sms\n", ms(cpuTimes[len(cpuTimes)/2]), ms(cpuTimes[min(len(cpuTimes)-1, int(float64(len(cpuTimes))*0.95))]))

@@ -43,6 +43,8 @@ type Options struct {
 	Format      Format
 	Quality     float32 // WebP quality
 	Method      int     // WebP method 0..6
+	// PosterSeconds holds the finished card before the intro plays.
+	PosterSeconds float64
 	// StepFPS is how often numbers and bars update. Below FPS, frames in
 	// between only redraw the hero effects, which keeps them cheap to encode.
 	StepFPS int
@@ -159,8 +161,21 @@ func (r *Renderer) Render(in Input, o Options) (*Result, error) {
 	}
 	timings["base"] = time.Since(mark)
 
-	n := int(math.Round(o.Seconds * float64(o.FPS)))
-	at := func(f int) float64 { return float64(f) / float64(o.FPS) }
+	// in the intro, a poster of the finished card comes first, so a paused
+	// or not-yet-hovered image still shows the whole session
+	poster := 0.0
+	if o.Mode == ModeIntro {
+		poster = o.PosterSeconds
+	}
+	n := int(math.Round((o.Seconds + poster) * float64(o.FPS)))
+	const final = 1e9 // a time after every animation has settled
+	inPoster := func(f int) bool { return float64(f)/float64(o.FPS) < poster }
+	at := func(f int) float64 {
+		if inPoster(f) {
+			return final
+		}
+		return float64(f)/float64(o.FPS) - poster
+	}
 	full := image.Rect(0, 0, sc.w, sc.h)
 
 	var pal *gifPalette
@@ -170,7 +185,7 @@ func (r *Renderer) Render(in Input, o Options) (*Result, error) {
 		w.ensure(sc.w, sc.h)
 		settled := at(n - 1)
 		if o.Mode == ModeIntro {
-			settled = 1e9
+			settled = final
 		}
 		sc.renderFrame(w, full, settled)
 		pal = buildGIFPalette(w.buf)
@@ -184,7 +199,7 @@ func (r *Renderer) Render(in Input, o Options) (*Result, error) {
 		w.ensure(sc.w, sc.h)
 		rect := full
 		bgMoved := o.Backdrop && quant(at(f-1), sc.bgRate()) != quant(at(f), sc.bgRate())
-		if f > 0 && !bgMoved && o.Format != FormatRaw {
+		if f > 0 && !bgMoved && inPoster(f-1) == inPoster(f) && o.Format != FormatRaw {
 			rect = image.Rectangle{}
 			for _, e := range sc.elems {
 				rect = rect.Union(e.damage(at(f-1), at(f)).Intersect(full))
