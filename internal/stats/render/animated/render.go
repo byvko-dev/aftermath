@@ -39,6 +39,7 @@ const (
 	DesignStory Design = "story" // Spotify Wrapped style beats
 	DesignPixel Design = "pixel" // Terraria style pixel art
 	DesignHUD   Design = "hud"   // Battlefield 3/4 style HUD
+	DesignPS2   Design = "ps2"   // early PlayStation 2 menu
 )
 
 type Options struct {

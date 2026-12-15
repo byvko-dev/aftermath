@@ -154,6 +154,8 @@ func (r *Renderer) build(in Input, o Options) *scene {
 		buildPixel(b, v)
 	case DesignHUD:
 		buildHUD(b, v)
+	case DesignPS2:
+		buildPS2(b, v)
 	default:
 		buildGlass(b, v)
 	}
