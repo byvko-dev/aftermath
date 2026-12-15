@@ -1,6 +1,7 @@
 package animated
 
 import (
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -224,3 +225,61 @@ var (
 	better = rgb{70, 220, 120}
 	worse  = rgb{255, 90, 90}
 )
+
+// delta is the signed gap to the reference, as players say it: "+312",
+// "−1.4%". Winrate gaps keep one decimal, everything else none. It returns ""
+// when there is nothing to compare.
+func (s stat) delta() string {
+	if s.Tag == pc.TagBattles || !s.N.Numeric || !s.Ref.Numeric || s.Ref.Value == 0 {
+		return ""
+	}
+	dec := 0
+	if s.N.Suffix == "%" || s.N.Decimals > 0 {
+		dec = 1
+	}
+	d := s.N.Value - s.Ref.Value
+	txt := strconv.FormatFloat(math.Abs(d), 'f', dec, 64)
+	if z := strconv.FormatFloat(0, 'f', dec, 64); txt == z {
+		return "±" + z + s.N.Suffix
+	}
+	if d > 0 {
+		return "+" + txt + s.N.Suffix
+	}
+	return "−" + txt + s.N.Suffix
+}
+
+func (s stat) deltaColor() rgb {
+	switch s.trend() {
+	case 1:
+		return better
+	case -1:
+		return worse
+	}
+	return muted
+}
+
+// nextWN8Tier returns the next tier's lower bound and name, or ok=false at the top.
+func nextWN8Tier(v float64) (float64, string, bool) {
+	for _, t := range wn8Tiers {
+		if v <= t {
+			return t + 1, rc.GetWN8TierName(float32(t + 1)), true
+		}
+	}
+	return 0, "", false
+}
+
+// highlightOf returns the short highlight label a tank earned, if any.
+func (v view) highlightOf(t tank) string {
+	for _, h := range v.Highlights {
+		if h.Name != t.Name && h.Name != t.Tier+" "+t.Name { // highlight titles carry the tier
+			continue
+		}
+		for _, p := range [][2]string{{"Impact", "Impact"}, {"Performance", "Best"}, {"Favorite", "Favorite"}} {
+			if strings.Contains(h.Label, p[0]) {
+				return p[1]
+			}
+		}
+		return h.Label
+	}
+	return ""
+}

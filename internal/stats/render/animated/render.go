@@ -1,6 +1,7 @@
 package animated
 
 import (
+	_ "embed"
 	"errors"
 	"image"
 	"math"
@@ -93,36 +94,76 @@ type Result struct {
 // Renderer keeps warm state between requests: parsed font and one worker per
 // core, each with its own frame buffer and font faces.
 type Renderer struct {
-	font    *truetype.Font
 	workers []*worker
 }
 
+// weight picks one of the Roboto cuts. Medium is the production default font;
+// the rest ship with this package.
+type weight int
+
+const (
+	wMedium weight = iota
+	wRegular
+	wBold
+	wBlack
+	wCond    // condensed bold, for names that run out of room
+	wCondReg // condensed regular
+	numWeights
+)
+
+//go:embed fonts/Roboto-Regular.ttf
+var robotoRegular []byte
+
+//go:embed fonts/Roboto-Bold.ttf
+var robotoBold []byte
+
+//go:embed fonts/Roboto-Black.ttf
+var robotoBlack []byte
+
+//go:embed fonts/RobotoCondensed-Bold.ttf
+var robotoCondBold []byte
+
+//go:embed fonts/RobotoCondensed-Regular.ttf
+var robotoCond []byte
+
+type faceKey struct {
+	wt   weight
+	size float64
+}
+
 type worker struct {
-	font  *truetype.Font
-	faces map[float64]font.Face
+	fonts []*truetype.Font
+	faces map[faceKey]font.Face
 	buf   *image.RGBA
 }
 
-func (w *worker) face(size float64) font.Face {
-	f, ok := w.faces[size]
+func (w *worker) face(size float64) font.Face { return w.faceW(wMedium, size) }
+
+func (w *worker) faceW(wt weight, size float64) font.Face {
+	k := faceKey{wt, size}
+	f, ok := w.faces[k]
 	if !ok {
-		f = truetype.NewFace(w.font, &truetype.Options{Size: size, Hinting: font.HintingNone})
-		w.faces[size] = f
+		f = truetype.NewFace(w.fonts[wt], &truetype.Options{Size: size, Hinting: font.HintingNone})
+		w.faces[k] = f
 	}
 	return f
 }
 
 func NewRenderer(fontData []byte, workers int) (*Renderer, error) {
-	f, err := truetype.Parse(fontData)
-	if err != nil {
-		return nil, err
+	fonts := make([]*truetype.Font, numWeights)
+	for i, data := range [][]byte{fontData, robotoRegular, robotoBold, robotoBlack, robotoCondBold, robotoCond} {
+		f, err := truetype.Parse(data)
+		if err != nil {
+			return nil, err
+		}
+		fonts[i] = f
 	}
 	if workers <= 0 {
 		workers = runtime.GOMAXPROCS(0)
 	}
-	r := &Renderer{font: f}
+	r := &Renderer{}
 	for range workers {
-		r.workers = append(r.workers, &worker{font: f, faces: map[float64]font.Face{}})
+		r.workers = append(r.workers, &worker{fonts: fonts, faces: map[faceKey]font.Face{}})
 	}
 	return r, nil
 }

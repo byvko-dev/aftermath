@@ -94,17 +94,25 @@ func (b *builder) drawPanel(ch *chrome, r image.Rectangle, rad float64) {
 }
 
 func (b *builder) text(s string, x, y, size float64, al align, c rgb) {
-	face := b.w.face(size * b.s)
+	b.textW(wMedium, s, x, y, size, al, c)
+}
+
+func (b *builder) textW(wt weight, s string, x, y, size float64, al align, c rgb) {
+	face := b.w.faceW(wt, size*b.s)
 	b.later(func(dst *image.RGBA) { drawText(dst, dst.Rect, face, s, b.px(x), b.px(y), al, c.nrgba(1)) })
 }
 
 // number shows a stat value: counting up in the intro, static in the loop.
 func (b *builder) number(n number, x, y, size float64, al align, c rgb, start, dur float64) *countUp {
+	return b.numberW(wMedium, n, x, y, size, al, c, start, dur)
+}
+
+func (b *builder) numberW(wt weight, n number, x, y, size float64, al align, c rgb, start, dur float64) *countUp {
 	if b.o.Mode != ModeIntro || !n.Numeric {
-		b.text(n.Final, x, y, size, al, c)
+		b.textW(wt, n.Final, x, y, size, al, c)
 		return nil
 	}
-	face := b.w.face(size * b.s)
+	face := b.w.faceW(wt, size*b.s)
 	tw := textWidth(face, n.Final)
 	x0 := b.px(x)
 	switch al {
@@ -115,7 +123,7 @@ func (b *builder) number(n number, x, y, size float64, al align, c rgb, start, d
 	}
 	pad := b.px(4)
 	box := image.Rect(x0-pad, b.px(y-size*0.85), x0+tw+pad, b.px(y+size*0.25))
-	e := &countUp{timed: timed{start, dur}, rate: b.o.stepRate(), n: n, size: size * b.s, x: b.px(x), y: b.px(y), al: al, color: c, box: box}
+	e := &countUp{timed: timed{start, dur}, rate: b.o.stepRate(), n: n, wt: wt, size: size * b.s, x: b.px(x), y: b.px(y), al: al, color: c, box: box}
 	b.elems = append(b.elems, e)
 	return e
 }

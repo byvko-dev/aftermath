@@ -47,6 +47,7 @@ type countUp struct {
 	rate   float64 // updates per second
 	reveal *wipe   // hidden until this wipe uncovers it
 	n      number
+	wt     weight
 	size   float64
 	x, y   int // baseline anchor
 	al     align
@@ -72,7 +73,7 @@ func (c *countUp) draw(w *worker, dst *image.RGBA, clip image.Rectangle, t float
 		}
 	}
 	p := easeOutExpo(progress(quant(t, c.rate), c.start, c.dur))
-	drawText(dst, clip, w.face(c.size), c.n.at(p), c.x, c.y, c.al, c.color.nrgba(1))
+	drawText(dst, clip, w.faceW(c.wt, c.size), c.n.at(p), c.x, c.y, c.al, c.color.nrgba(1))
 }
 
 // bar fills a rounded track from the left, with a bright head while moving.
@@ -102,77 +103,6 @@ func (b *bar) draw(w *worker, dst *image.RGBA, clip image.Rectangle, t float64) 
 	fillRounded(dst, clip, fill, rad, b.color, rgb{b.color.r * 0.7, b.color.g * 0.7, b.color.b * 0.7}, 1, 1)
 	if p > 0 && p < 1 {
 		glow(dst, clip, float64(fill.Max.X), float64(fill.Min.Y)+rad, rad*5, b.color, 0.9*(1-p))
-	}
-}
-
-// gauge is the ring around the hero rating: it fills like the bars in the
-// intro, and in the loop a comet of light orbits it.
-type gauge struct {
-	timed
-	cx, cy, radius, thick float64
-	frac                  float64
-	color                 rgb
-	loop                  bool
-	period                float64
-}
-
-func (g *gauge) box() image.Rectangle {
-	e := g.radius + g.thick*3
-	return image.Rect(int(g.cx-e), int(g.cy-e), int(g.cx+e)+1, int(g.cy+e)+1)
-}
-
-func (g *gauge) damage(t0, t1 float64) image.Rectangle {
-	if g.loop || g.changes(t0, t1) {
-		return g.box()
-	}
-	return image.Rectangle{}
-}
-
-func (g *gauge) draw(w *worker, dst *image.RGBA, clip image.Rectangle, t float64) {
-	area := g.box().Intersect(clip)
-	if area.Empty() {
-		return
-	}
-	end := 2 * math.Pi * g.frac
-	if !g.loop {
-		end *= easeOutCubic(progress(t, g.start, g.dur))
-	}
-	head := 2 * math.Pi * math.Mod(t/g.period, 1)
-	half := g.thick / 2
-	for y := area.Min.Y; y < area.Max.Y; y++ {
-		dy := float64(y) + 0.5 - g.cy
-		for x := area.Min.X; x < area.Max.X; x++ {
-			dx := float64(x) + 0.5 - g.cx
-			d := math.Sqrt(dx*dx + dy*dy)
-			radial := half - math.Abs(d-g.radius) + 0.5
-			if radial <= -g.thick*2 {
-				continue
-			}
-			ang := math.Atan2(dx, -dy)
-			if ang < 0 {
-				ang += 2 * math.Pi
-			}
-			if !g.loop && radial > 0 && end > 0 {
-				cov := math.Min(1, radial) * math.Max(0, math.Min(1, (end-ang)*d+0.5))
-				if cov > 0 {
-					k := 0.55 + 0.45*ang/(2*math.Pi)
-					blendOver(dst, x, y, rgb{g.color.r * k, g.color.g * k, g.color.b * k}, cov)
-				}
-			}
-			if g.loop {
-				// light trailing behind the orbiting head, plus a halo around the ring
-				behind := math.Mod(head-ang+4*math.Pi, 2*math.Pi)
-				trail := math.Max(0, 1-behind/1.4)
-				halo := math.Max(0, 1-math.Abs(d-g.radius)/(g.thick*2))
-				if a := trail * trail * halo * halo; a > 0 {
-					addLight(dst, x, y, rgb{255, 255, 255}, 0.75*a)
-				}
-			}
-		}
-	}
-	if !g.loop && end > 0 && end < 2*math.Pi*g.frac {
-		hx, hy := g.cx+g.radius*math.Sin(end), g.cy-g.radius*math.Cos(end)
-		glow(dst, clip, hx, hy, g.thick*3, g.color, 0.9)
 	}
 }
 
@@ -213,73 +143,6 @@ func (p *pulse) draw(w *worker, dst *image.RGBA, clip image.Rectangle, t float64
 	}
 }
 
-// sparks fly off the hero ring, leaving the number in the middle readable.
-// Each one advances a whole number of cycles per period, so loops are seamless.
-type sparks struct {
-	area           image.Rectangle // clip, usually the hero panel
-	cx, cy, radius float64
-	color          rgb
-	period         float64
-	from, to       float64 // active window; equal means always on
-	particles      []spark
-}
-
-type spark struct{ angle, phase, speed, size, travel, swirl float64 }
-
-func newSparks(area image.Rectangle, cx, cy, radius float64, color rgb, scale, period float64, n int) *sparks {
-	e := &sparks{area: area, cx: cx, cy: cy, radius: radius, color: color, period: period}
-	seed := uint32(2166136261)
-	rnd := func() float64 {
-		seed ^= seed << 13
-		seed ^= seed >> 17
-		seed ^= seed << 5
-		return float64(seed%10000) / 10000
-	}
-	for range n {
-		e.particles = append(e.particles, spark{
-			angle:  rnd() * 2 * math.Pi,
-			phase:  rnd(),
-			speed:  float64(1 + int(rnd()*2)),
-			size:   (1.2 + rnd()*2.2) * scale,
-			travel: (14 + rnd()*34) * scale,
-			swirl:  0.15 + rnd()*0.35,
-		})
-	}
-	return e
-}
-
-func (e *sparks) envelope(t float64) float64 {
-	if e.from == e.to {
-		return 1
-	}
-	return progress(t, e.from, 0.15) * (1 - progress(t, e.to-0.4, 0.4))
-}
-
-func (e *sparks) damage(t0, t1 float64) image.Rectangle {
-	if e.envelope(t0) > 0 || e.envelope(t1) > 0 {
-		return e.area
-	}
-	return image.Rectangle{}
-}
-
-func (e *sparks) draw(w *worker, dst *image.RGBA, clip image.Rectangle, t float64) {
-	env := e.envelope(t)
-	if env <= 0 {
-		return
-	}
-	c := e.area.Intersect(clip)
-	for _, p := range e.particles {
-		ph := math.Mod(p.phase+p.speed*t/e.period, 1)
-		ang := p.angle + p.swirl*ph
-		r := e.radius + ph*p.travel
-		x := e.cx + r*math.Sin(ang)
-		y := e.cy - r*math.Cos(ang) - ph*p.travel*0.4
-		a := math.Sin(math.Pi*math.Sqrt(ph)) * env
-		glow(dst, c, x, y, p.size*3.5, e.color, 0.8*a)
-		glow(dst, c, x, y, p.size*1.2, rgb{255, 255, 255}, 0.9*a)
-	}
-}
-
 // sweep is a diagonal band of light that crosses every glass panel.
 type sweep struct {
 	timed
@@ -289,6 +152,7 @@ type sweep struct {
 	slope    float64 // x shift per row
 	strength float64
 	mask     []uint8
+	clip     image.Rectangle // limits the light to one area when set
 }
 
 func (s *sweep) center(t float64) (float64, bool) {
@@ -298,8 +162,17 @@ func (s *sweep) center(t float64) (float64, bool) {
 	}
 	p = 0.5 - 0.5*math.Cos(math.Pi*p) // ease in and out
 	along, across := s.dims()
+	origin := 0.0
+	if !s.clip.Empty() { // cross the clip area in the full duration
+		along, across = s.clip.Dx(), s.clip.Dy()
+		origin = float64(s.clip.Min.X) + float64(s.clip.Min.Y)*s.slope
+		if s.vertical {
+			along, across = across, along
+			origin = float64(s.clip.Min.Y) + float64(s.clip.Min.X)*s.slope
+		}
+	}
 	span := float64(along) + float64(across)*s.slope + 2*s.width
-	return -s.width + p*span, true
+	return origin - s.width + p*span, true
 }
 
 // dims returns the canvas length along the motion and across it.
@@ -313,10 +186,14 @@ func (s *sweep) dims() (int, int) {
 func (s *sweep) band(c float64) image.Rectangle {
 	_, across := s.dims()
 	lo, hi := int(c-s.width-float64(across)*s.slope)-1, int(c+s.width)+2
-	if s.vertical {
-		return image.Rect(0, lo, s.w, hi).Intersect(image.Rect(0, 0, s.w, s.h))
+	area := image.Rect(0, 0, s.w, s.h)
+	if !s.clip.Empty() {
+		area = s.clip
 	}
-	return image.Rect(lo, 0, hi, s.h).Intersect(image.Rect(0, 0, s.w, s.h))
+	if s.vertical {
+		return image.Rect(0, lo, s.w, hi).Intersect(area)
+	}
+	return image.Rect(lo, 0, hi, s.h).Intersect(area)
 }
 
 func (s *sweep) damage(t0, t1 float64) image.Rectangle {
