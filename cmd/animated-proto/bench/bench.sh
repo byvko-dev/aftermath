@@ -19,22 +19,43 @@ run() {
 echo "== today's still renderer (PNG), for reference"
 baseline /tmp 2>&1 | grep -v '"level"'
 
-run -format webp -mode intro -scale 1.0
-run -format webp -mode intro -scale 1.25
-run -format webp -mode intro -scale 1.5
-run -format webp -mode intro -scale 1.0 -fps 24 -step 12
-run -format webp -mode loop -scale 1.0 -seconds 3
-run -format webp -mode loop -scale 1.0 -seconds 2 -fps 20
-run -format webp -mode loop -scale 1.0 -seconds 3 -backdrop
-run -format webp -mode loop -scale 1.0 -seconds 3 -backdrop -bgfps 10
-run -format webp -mode loop -scale 0.8 -seconds 2 -fps 20 -backdrop
-run -format gif -mode intro -scale 1.0
-run -format avif-vaapi -mode intro -scale 1.0
-run -format avif-vaapi -mode loop -scale 1.0 -seconds 3 -backdrop
-run -format avif-vaapi -mode loop -scale 1.5 -seconds 3 -backdrop
-run -format mp4-vaapi -mode loop -scale 1.5 -seconds 3 -backdrop
-run -format avif-svt -mode intro -scale 1.0 -iters 10
+echo "#### every design, session with 10 tanks (the heaviest case), intro"
+run -design glass -tanks 10
+run -design tower -tanks 10
+run -design story -tanks 10 -seconds 5.6
+run -design pixel -tanks 10
+run -design pixel -tanks 10 -format gif
+run -design hud -tanks 10
+run -design ps2 -tanks 10
 
-echo "== single core cost"
-run -format webp -mode intro -scale 1.0 -workers 1 -iters 10
+echo "#### career view and fewer tanks"
+run -design glass -view career -tanks 10
+run -design tower -view career -tanks 10
+run -design glass -tanks 1
+run -design glass -tanks 5
+
+echo "#### seamless loops, 10 tanks"
+run -design glass -tanks 10 -mode loop -seconds 3
+run -design tower -tanks 10 -mode loop -seconds 3
+run -design pixel -tanks 10 -mode loop -seconds 4
+run -design hud -tanks 10 -mode loop -seconds 3
+run -design ps2 -tanks 10 -mode loop -seconds 3
+
+echo "#### width and resolution"
+run -design glass -tanks 10 -width 640
+run -design glass -tanks 10 -width 1300
+run -design glass -tanks 10 -scale 1.5
+
+echo "#### moving backdrop"
+run -design glass -tanks 10 -mode loop -seconds 3 -backdrop -bgfps 10
+run -design glass -tanks 10 -mode loop -seconds 3 -backdrop
+
+echo "#### GPU video encode (VCN via VA-API) and software AV1"
+run -design glass -tanks 10 -format avif-vaapi
+run -design glass -tanks 10 -format avif-vaapi -mode loop -seconds 3 -backdrop -scale 1.5
+run -design glass -tanks 10 -format mp4-vaapi -mode loop -seconds 3 -backdrop -scale 1.5
+run -design glass -tanks 10 -format avif-svt -iters 10
+
+echo "#### single core cost"
+run -design glass -tanks 10 -workers 1 -iters 10
 echo "== done"
