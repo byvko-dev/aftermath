@@ -4,6 +4,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"flag"
 	"fmt"
@@ -127,7 +128,7 @@ func main() {
 
 	fmt.Printf("format=%s mode=%s backdrop=%v %dx%d fps=%d seconds=%.2f rendered=%d emitted=%d dirty=%.1f%% workers=%d cpus=%d\n",
 		*format, *mode, *backdrop, res.Width, res.Height, *fps, *seconds, res.Rendered, res.Emitted,
-		100*float64(res.DirtyPixels)/float64(res.Width*res.Height*res.Rendered), max(*workers, runtime.GOMAXPROCS(0)), runtime.NumCPU())
+		100*float64(res.DirtyPixels)/float64(res.Width*res.Height*res.Rendered), cmp.Or(*workers, runtime.GOMAXPROCS(0)), runtime.NumCPU())
 	fmt.Printf("p50=%sms p95=%sms max=%sms bytes=%d (%.0f KiB)\n", ms(pct(0.5)), ms(pct(0.95)), ms(times[len(times)-1]), len(data), float64(len(data))/1024)
 	fmt.Printf("cpu per animation: p50=%sms p95=%sms\n", ms(cpuTimes[len(cpuTimes)/2]), ms(cpuTimes[min(len(cpuTimes)-1, int(float64(len(cpuTimes))*0.95))]))
 	fmt.Printf("cold: assets=%sms prepare(cards)=%sms renderer=%sms first=%sms\n", ms(assetsTime), ms(prepTime), ms(newTime), ms(cold))
