@@ -67,6 +67,8 @@ export function model(p, hero = 0) {
     },
     vehicles,
     highlights: (u.highlights || []).map((h) => ({ ...vehicle(h), label: h.meta })),
+    // Stats the cards don't carry: per tank by name, '' for the account; each is [value, reference].
+    extra: p.extra || {}, date: p.date || '', tanksPlayed: p.tanks || vehicles.length,
   };
 }
 

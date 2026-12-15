@@ -26,7 +26,7 @@ func main() {
 	web := flag.String("web", "experiments/webrender/web", "design pages directory")
 	bin := flag.String("chrome", os.Getenv("CHROME_BIN"), "chromium binary")
 	gpu := flag.String("gpu", "metal", "metal | vulkan | gl | swiftshader")
-	designs := flag.String("designs", "timing,phantom,pixel,bf,ps2", "comma-separated design pages (the older 1200 px pages bento, ticker, pipboy, receipt, glass, holo, shader, kinetic stay runnable as effect stress tests)")
+	designs := flag.String("designs", "terrain", "comma-separated design pages (terrain is the current design; timing, phantom, pixel, bf, ps2 and the 1200 px pages bento, ticker, pipboy, receipt, glass, holo, shader, kinetic stay runnable as earlier looks and effect stress tests)")
 	browsers := flag.Int("browsers", 1, "browser processes")
 	tabs := flag.Int("tabs", 1, "warm tabs per design per browser")
 	dpr := flag.Float64("dpr", 2, "device pixel ratio (when -width is 0)")

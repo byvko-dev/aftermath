@@ -1,0 +1,218 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Inter; src: url(fonts/Inter.ttf); font-weight: 100 900; }
+html, body { margin: 0; background: transparent; }
+body { -webkit-font-smoothing: antialiased; }
+/* Stat terrain, phone-first: 360 px wide, rendered at 3x. Every tank is a mountain:
+   height is WN8, width is battles, and its own usual is the sea level. */
+#card { position: relative; width: 360px; overflow: hidden; background: #050608; color: #eeeeea;
+  font: 400 12px/1.2 Inter; font-feature-settings: "tnum" 1, "cv11" 1; }
+.top { padding: 14px 16px 0; }
+.land { position: relative; height: 196px; margin-top: -6px; }
+.land canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.hd b { font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hd b span { font-size: 12px; font-weight: 500; color: #8b8e94; margin-left: 5px; }
+.hd i { font-style: normal; font-size: 12px; color: #8b8e94; white-space: nowrap; }
+.hero { margin-top: 10px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.big { font-size: 50px; font-weight: 750; letter-spacing: -1.5px; line-height: .95; }
+.tl { font-size: 12px; margin-top: 5px; color: #8b8e94; }
+.hero > div:first-child { min-width: 0; }
+.tl b { font-weight: 600; }
+.vd { font-size: 13px; line-height: 1.3; text-align: right; width: 132px; flex: none; color: #c9cbcf; }
+.vd b { color: #fff; font-weight: 650; }
+.pk { position: absolute; transform: translate(-50%, -100%); text-align: center; white-space: nowrap; font-size: 12px; font-weight: 700; line-height: 1;
+  text-shadow: 0 0 3px #050608, 0 0 3px #050608, 0 0 6px #050608; }
+.pk i { display: block; font-style: normal; font-size: 11px; font-weight: 600; color: #8b8e94; margin-top: 1px; }
+.sea { position: absolute; left: 10px; bottom: 6px; font-size: 11px; color: #6f9fe0; background: #050608d9; padding: 2px 6px; border-radius: 4px; }
+.sum { display: grid; grid-template-columns: repeat(4, 1fr); padding: 10px 16px 10px; border-top: 1px solid #ffffff1a; border-bottom: 1px solid #ffffff1a; }
+.sum b { display: block; font-size: 16px; font-weight: 650; }
+.sum span { font-size: 11px; color: #8b8e94; }
+.up { color: #7fe39a; } .dn { color: #f08a8f; }
+.d { font-size: 11px; font-weight: 600; margin-left: 2px; }
+.rows { padding: 2px 16px 0; }
+.t { display: grid; grid-template-columns: 20px 1fr auto; column-gap: 8px; padding: 8px 0 8px; border-bottom: 1px solid #ffffff10; }
+.t .n { grid-row: span 2; font-size: 13px; font-weight: 700; color: #8b8e94; padding-top: 1px; }
+.t .nm { font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t .nm small { font-size: 11px; font-weight: 500; color: #8b8e94; margin-left: 4px; }
+.t .nm em { font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: #8b8e94; margin-left: 6px; }
+.t .w { font-size: 15px; font-weight: 700; text-align: right; }
+.t .w .d { display: inline; }
+.t .st { grid-column: 2 / 4; display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; color: #c9cbcf; white-space: nowrap; }
+.t .st span { color: #8b8e94; margin-right: 3px; }
+.many .t { padding: 6px 0; }
+.ft { display: flex; justify-content: space-between; gap: 8px; padding: 10px 16px 14px; font-size: 11.5px; color: #8b8e94; }
+.ft b { color: #eeeeea; font-weight: 600; }
+/* One tank: no ranking, so its numbers spread out with their usual underneath. */
+/* Wide (tablet, desktop after a tap): the land gets taller and the tanks split into two columns. */
+.wide .land { height: 250px; }
+.wide .sum { grid-template-columns: repeat(6, 1fr); }
+.wide .rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; grid-auto-flow: column; grid-template-rows: repeat(var(--half), auto); }
+.wide.solo .grid { grid-template-columns: repeat(6, 1fr); }
+.solo .grid { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 12px; padding: 12px 16px 4px; }
+.solo .grid b { display: block; font-size: 16px; font-weight: 650; }
+.solo .grid span { font-size: 11px; color: #8b8e94; }
+.solo .grid i { display: block; font-style: normal; font-size: 11px; color: #8b8e94; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div id="card"></div>
+<script type="module">
+import { install, wn8Color, wn8Name, esc } from './common.js';
+
+const card = document.getElementById('card');
+const canvas = document.createElement('canvas');
+let gl, prog, buf;
+
+const VS = `#version 300 es
+in vec2 p; in vec4 c; uniform vec2 res; out vec4 vc;
+void main() { vc = c; gl_Position = vec4(p / res * 2. - 1., 0., 1.) * vec4(1., -1., 1., 1.); }`;
+const FS = `#version 300 es
+precision mediump float; in vec4 vc; out vec4 o; void main() { o = vc; }`;
+function init() {
+  gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  buf = gl.createBuffer();
+}
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const fmt = (v, d = 0) => v == null || !Number.isFinite(v) ? '–' : v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// Peak slots on the ground plane (x across, z from back to front), spread so labels don't collide.
+const SLOTS = [[.5, .55], [.2, .66], [.8, .66], [.33, .28], [.67, .28], [.08, .3], [.92, .3], [.3, .86], [.7, .86], [.5, .92]];
+
+function terrain(m, vs, W, H, dpr) {
+  const maxB = Math.max(...vs.map((v) => v.battles?.s || 1));
+  const HI = Math.max(3600, ...vs.map((v) => v.wn8?.s || 0)) * 1.05;
+  const solo = vs.length === 1;
+  // In a session the order is by WN8, so the tallest mountain takes the central slot.
+  const peaks = vs.map((v, i) => ({ v, i, x: solo ? .5 : SLOTS[i][0], z: solo ? .55 : SLOTS[i][1],
+    s: (solo ? .14 : vs.length <= 5 ? .05 : .035) + .045 * Math.sqrt((v.battles?.s || 1) / maxB),
+    h: (v.wn8?.s || 0) / HI, sea: (v.wn8?.ref ?? v.wn8?.s ?? 0) / HI }));
+  const ground = (x, z) => .05 + .025 * Math.sin(x * 31 + z * 11) * Math.cos(x * 9 - z * 17) + .015 * Math.sin(x * 67 - z * 5);
+  // The surface is the highest of the ground, each tank's mountain, and, for a tank that fell short,
+  // a faint outline of the mountain it usually reaches. Each point remembers which of those formed it.
+  const hAt = (x, z) => {
+    let h = ground(x, z), p = null, ghost = false;
+    for (const q of peaks) {
+      const g = Math.exp(-((x - q.x) ** 2 + ((z - q.z) * 1.3) ** 2) / (2 * q.s * q.s));
+      if (q.h * g > h) { h = q.h * g; p = q; ghost = false; }
+      if (q.sea > q.h && q.sea * g > h) { h = q.sea * g; p = q; ghost = true; }
+    }
+    return { h, p, ghost };
+  };
+  // Eye 1.2 up and 1.2 in front of the near edge, pitched 0.5 rad down (fitted so the ground spans y 150 to 255).
+  const proj = (x, y, z) => { const dx = (x - .5) * 2.1, dy = y * .7 - 1.2, dz = z * 1.6 - 1.6 - 1.2, cy = Math.cos(.5), sy = Math.sin(.5);
+    const ry = dy * cy - dz * sy, dep = -dy * sy - dz * cy;
+    return [W / 2 + dx / dep * 1.4 * W / 2, H * .6 - ry / dep * 1.4 * W / 2]; };
+  const ROWS = 36, XS = 300, tris = [], lines = [];
+  const push = (arr, x, y, c) => arr.push(x * dpr, y * dpr, ...c);
+  const lw = 1.25;
+  for (let r = 0; r <= ROWS; r++) {
+    const z = r / ROWS, pts = [];
+    for (let j = 0; j <= XS; j++) {
+      const x = -0.45 + j / XS * 1.9, { h, p, ghost } = hAt(x, z);
+      const land = p && !ghost && h > p.sea && h > .1;
+      // Above its own usual a ridge is white, and its summit takes the tank's WN8 tier colour.
+      const top = land ? Math.min(1, Math.max(0, (h - p.sea) / Math.max(.05, p.h - p.sea))) : 0;
+      const col = land ? rgb(wn8Color(p.v.wn8?.s)).map((t, k) => 0.93 + (t - 0.93) * top ** 2) : ghost ? [.2, .3, .45] : [.25, .49, .77];
+      pts.push([...proj(x, h, z), col, land ? 1 : ghost ? .55 : .8]);
+    }
+    // Hidden lines: each row first paints black down to the bottom edge, then draws its line.
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [ax, ay] = pts[k], [bx, by] = pts[k + 1], bk = [.02, .024, .03, 1];
+      push(tris, ax, ay, bk); push(tris, bx, by, bk); push(tris, ax, H, bk);
+      push(tris, bx, by, bk); push(tris, bx, H, bk); push(tris, ax, H, bk);
+      const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, w = (pts[k][3] === 1 ? lw : lw * .8) / 2, nx = -dy / l * w, ny = dx / l * w;
+      const ca = [...pts[k][2], pts[k][3]], cb = [...pts[k + 1][2], pts[k + 1][3]];
+      push(tris, ax + nx, ay + ny, ca); push(tris, bx + nx, by + ny, cb); push(tris, ax - nx, ay - ny, ca);
+      push(tris, bx + nx, by + ny, cb); push(tris, bx - nx, by - ny, cb); push(tris, ax - nx, ay - ny, ca);
+    }
+  }
+  const data = new Float32Array(tris);
+  gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+  const lp = gl.getAttribLocation(prog, 'p'), lc = gl.getAttribLocation(prog, 'c');
+  gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 24, 0);
+  gl.enableVertexAttribArray(lc); gl.vertexAttribPointer(lc, 4, gl.FLOAT, false, 24, 8);
+  gl.uniform2f(gl.getUniformLocation(prog, 'res'), canvas.width, canvas.height);
+  gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
+  // Summit labels, placed where the camera sees each peak.
+  return peaks.map((p) => { const [x, y] = proj(p.x, Math.max(p.h, p.sea), p.z); return { x, y: y - 4, p }; });
+}
+
+install(async (m) => {
+  const u = m.unrated, r = m.rating, w = u.wn8 || {};
+  const vs = [...m.vehicles].slice(0, 10);
+  if (!m.career) vs.sort((a, b) => (b.wn8?.s || 0) - (a.wn8?.s || 0));
+  const n = vs.length, solo = n === 1, many = n > 5, wide = card.offsetWidth >= 600;
+  const ex = (name) => m.extra[name] || {};
+  const d = (s, ref, dig = 0, unit = '') => { if (s == null || ref == null) return ''; const diff = s - ref; if (Math.abs(diff) < 10 ** -dig / 2) return '';
+    return `<span class="d ${diff > 0 ? 'up' : 'dn'}">${diff > 0 ? '▲' : '▼'}</span>`; };
+  const hl = Object.fromEntries(m.highlights.map((h) => [h.name.replace(/^[IVX]+ /, ''), h.label]));
+  const better = vs.filter((v) => v.wn8?.ref != null && v.wn8.s > v.wn8.ref).length;
+  const verdict = solo ? `${(vs[0]?.wn8?.s ?? 0) >= (vs[0]?.wn8?.ref ?? 0) ? 'Above' : 'Below'} its usual WN8.`
+    : m.career ? `<b>${better} of your top ${n}</b> beat your average.` : `Beat your usual WN8 on <b>${better} of ${n}</b> tanks.`;
+  const delta = w.ref != null ? `<b class="${w.s >= w.ref ? 'up' : 'dn'}">${w.s >= w.ref ? '+' : '−'}${fmt(Math.abs(w.s - w.ref))}</b> vs usual` : `${fmt(u.battles?.s)} battles`;
+  const tc = wn8Color(w.s);
+  const ax = ex('');
+  const stat = (v, l, dl) => `<div><b>${v}${dl || ''}</b><span>${l}</span></div>`;
+  const sum = [stat(esc(u.battles?.session ?? '–'), 'Battles'), stat(esc(u.winrate?.session ?? '–'), 'Winrate', d(u.winrate?.s, u.winrate?.ref, 2)),
+    stat(esc(u.damage?.session ?? '–'), 'Damage', d(u.damage?.s, u.damage?.ref)),
+    r.battles?.s ? stat(esc(r.rating?.session), 'Rating') : stat(esc(u.tier?.session ?? '–'), 'Avg tier'),
+    ...(wide ? [stat(fmt(ax.Survival?.[0]) + '%', 'Survival', d(ax.Survival?.[0], ax.Survival?.[1])), stat(fmt(ax.Ratio?.[0], 2), 'Damage ratio', d(ax.Ratio?.[0], ax.Ratio?.[1], 2))] : [])].join('');
+  const row = (v, i) => { const e = ex(v.name), sv = e.Survival || [], dr = e.Ratio || [];
+    return `<div class="t"><div class="n">${i + 1}</div>
+      <div class="nm">${esc(v.name)}<small>${esc(v.battles?.session)} btl</small>${hl[v.name] ? `<em>${esc(hl[v.name])}</em>` : ''}</div>
+      <div class="w" style="color:${wn8Color(v.wn8?.s)}">${esc(v.wn8?.session ?? '–')}${d(v.wn8?.s, v.wn8?.ref)}</div>
+      <div class="st"><div><span>Win</span>${esc(v.winrate?.session)}${d(v.winrate?.s, v.winrate?.ref, 2)}</div><div><span>Dmg</span>${esc(v.damage?.session)}${d(v.damage?.s, v.damage?.ref)}</div>
+        <div><span>Surv</span>${fmt(sv[0])}%${d(sv[0], sv[1])}</div><div><span>DR</span>${fmt(dr[0], 2)}${d(dr[0], dr[1], 2)}</div></div></div>`; };
+  let body;
+  if (solo) {
+    const v = vs[0], e = ex(v.name), cell = (val, l, ref, dl) => `<div><b>${val}${dl}</b><span>${l}</span>${ref != null ? `<i>usual ${ref}</i>` : ''}</div>`;
+    const acc = e.Accuracy || [], sv = e.Survival || [], dr = e.Ratio || [], sp = e.Spotted || [];
+    body = `<div class="sum" style="grid-template-columns:1fr auto"><div><b style="font-size:16px">${esc(v.name)}</b><span>${esc(v.battles?.session)} battles · tier ${esc(v.tier)}</span></div></div>
+      <div class="grid">
+      ${cell(esc(v.wn8?.session), 'WN8', v.wn8?.ref != null ? fmt(v.wn8.ref) : null, d(v.wn8?.s, v.wn8?.ref))}
+      ${cell(esc(v.winrate?.session), 'Winrate', v.winrate?.ref != null ? fmt(v.winrate.ref, 2) + '%' : null, d(v.winrate?.s, v.winrate?.ref, 2))}
+      ${cell(esc(v.damage?.session), 'Damage', v.damage?.ref != null ? fmt(v.damage.ref) : null, d(v.damage?.s, v.damage?.ref))}
+      ${cell(fmt(sv[0]) + '%', 'Survival', sv[1] != null ? fmt(sv[1]) + '%' : null, d(sv[0], sv[1]))}
+      ${cell(fmt(dr[0], 2), 'Damage ratio', dr[1] != null ? fmt(dr[1], 2) : null, d(dr[0], dr[1], 2))}
+      ${cell(fmt(acc[0]) + '%', 'Accuracy', acc[1] != null ? fmt(acc[1]) + '%' : null, d(acc[0], acc[1]))}
+      </div>`;
+  } else body = `<div class="sum">${sum}</div><div class="rows">${vs.map(row).join('')}</div>`;
+  const more = m.career && m.tanksPlayed > n ? `<span>+${m.tanksPlayed - n} more tanks</span>` : '';
+  const ranked = r.battles?.s ? `<span>Ranked <b>${esc(r.rating?.session)}</b> · ${esc(r.battles?.session)} battles · ${esc(r.winrate?.session)}</span>` : `<span>${esc(m.realm)} · Aftermath</span>`;
+  card.className = (solo ? 'solo' : many ? 'many' : 'few') + (wide ? ' wide' : '');
+  card.style.setProperty('--half', Math.ceil(n / 2));
+  card.innerHTML = `<div class="top"><div class="hd"><b>${esc(m.nickname)}<span>${esc(m.clan)}</span></b><i>${m.career ? 'Career' : 'Session'} · ${esc(m.date)}</i></div>
+    <div class="hero"><div><div class="big" style="color:${tc}">${esc(w.session ?? '–')}</div><div class="tl">WN8 · <b style="color:${tc}">${esc(wn8Name(w.s))}</b> · ${delta}</div></div><div class="vd">${verdict}</div></div></div>
+    <div class="land"><div id="pk"></div><div class="sea">${m.career ? 'Sea level: your average WN8' : 'Sea level: each tank’s own usual'}</div></div>
+    ${body}<div class="ft">${ranked}${more}</div>`;
+  const land = card.querySelector('.land'); land.prepend(canvas);
+  const W = land.offsetWidth, H = land.offsetHeight, dpr = devicePixelRatio;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  let err = '';
+  try { if (!gl) init(); } catch (e) { err = 'WebGL2: ' + e.message; }
+  if (gl) {
+    const tags = terrain(m, vs, W, H, dpr);
+    // Labels sit on their summits; one that would cover another moves beside its peak, then below it.
+    const placed = [], lw = solo ? 150 : 36, lh = solo || n <= 5 || wide ? 26 : 14;
+    for (const t of [...tags].sort((a, b) => a.y - b.y)) {
+      const tries = [[0, 0], [lw * .7, 12], [-lw * .7, 12], [0, lh + 14], [lw, 26], [-lw, 26]];
+      const ok = tries.find(([dx, dy]) => !placed.some((q) => Math.abs(q.x - (t.x + dx)) < lw && Math.abs(q.y - (t.y + dy)) < lh)) || tries[0];
+      t.x = Math.max(lw / 2, Math.min(W - lw / 2, t.x + ok[0])); t.y = Math.max(lh, t.y + ok[1]); placed.push(t);
+    }
+    card.querySelector('#pk').innerHTML = tags.map(({ x, y, p }) => `<div class="pk" style="left:${x}px;top:${y}px;color:${wn8Color(p.v.wn8?.s)}">${solo ? '' : `${p.i + 1}`}${solo ? `<i>${esc(p.v.wn8?.session)} WN8${p.v.wn8?.ref != null ? ` · usual ${fmt(p.v.wn8.ref)}` : ''}</i>` : n <= 5 || wide ? `<i>${esc(p.v.wn8?.session)}</i>` : ''}</div>`).join('');
+  }
+  return err;
+}, { hero: 0 });
+window.fluid = true;
+</script>
+</body>
+</html>
