@@ -11,3 +11,11 @@ env $(rg --no-filename -o 'MustGetEnv\("[A-Z0-9_]+' internal/constants | cut -d'
 The PNGs in `.amp/in/` are named by theme, view and scenario. JPEG previews in `.amp/in/artifacts/` use two pixels per display point. They assume available widths of 320, 480 and 600 points and a shared height limit of 350 points.
 
 Append `atlas` to the command for the concept collection, or `atlas 19` for just the metro map. The numbered `study-*.jpg` images use the same five-tank session in a single run. These are fixed compositions for exploring art direction, not responsive layouts.
+
+Append `metro` instead for three responsive maps of the same prepared cards:
+
+- Confluence gives each tank a branch. Its hue is the WN8 band and its width follows battles relative to the busiest tank, with a minimum stroke for visibility. Gold rings mark awards. Missing WN8 leaves the station disconnected. Career shows only the qualifying highlights.
+- Express stops at recent tanks in red and award winners in gold. A double station belongs to both. Short or long lists switch from stacked station labels to full-width rows.
+- Links follows each award from the metric that earned it: WN8 in blue, battles in orange and damage in red. An award the bot suppresses gets no track.
+
+The separate teal line groups rating results. Small up/down triangles compare session values with their saved baselines, independently of line color. Only the English caption set is exercised here.

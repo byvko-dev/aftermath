@@ -30,6 +30,12 @@ func main() {
 		session, career := examples(test.n, test.mode)
 		for i, r := range []report{session, career} {
 			name := fmt.Sprintf("%s-%d%s", []string{"session", "career"}[i], test.n, test.mode)
+			if len(os.Args) > 1 && os.Args[1] == "metro" {
+				for _, design := range []string{"express", "confluence", "links"} {
+					save(design+"-"+name, transit(r, design))
+				}
+				continue
+			}
 			save("apex-"+name, apex(r))
 			save("eclipse-"+name, eclipse(r))
 		}
