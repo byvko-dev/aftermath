@@ -14,6 +14,8 @@ Append `atlas` to the command for the concept collection, or `atlas 19` for just
 
 Append `metro` for paired maps with and without the rating strip. Each pair uses the same regular results for 1–10 tanks. Every route uses the same stroke. The prototypes use English captions.
 
-- `parallel-session` places recent vehicles on red (below career) or green (above career). Compare each vehicle with its own history, using the first available difference in WN8, average damage, then win rate. A shared stop means no difference or no comparison. Station centers use Aftermath’s WN8 colors. The other stats keep individual chevrons.
-- `fleet-career` explores a longer list using career vehicle frames, most battles first. Blue serves all vehicles and gold connects highlights. `stations-career` keeps the bot’s shorter highlights list. Neither treats a career score as a change. `stations-session` shows the blue and gold alternative on recent vehicles.
+The straight maps use two vertical tracks: red for below the baseline and green for above. Use the first difference in WN8, average damage, then win rate. A shared vehicle stop means no difference or no comparison. Station centers use Aftermath’s WN8 colors. Gold connects the overview stats.
+
+- `straight-session` compares the session in each vehicle with that vehicle’s career stats, newest first.
+- `straight-career` compares each vehicle with the player’s account-wide career stats, most battles first. `compact-career` uses the same comparison on the shorter highlights list.
 - Crossrail follows recent tanks in red. A red center marks Biggest Impact. Green continues from damage to Best Performance and gold from battles to Favorite Tank. If an award is absent, that route ends at the overview. The reordered five-tank fixture moves the Lorraine to the newest position to exercise the reverse bend.

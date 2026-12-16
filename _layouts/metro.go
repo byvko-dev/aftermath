@@ -12,9 +12,8 @@ const (
 	navy      = 0x10283c
 	muted     = 0x435768
 	redLine   = 0xf04329
-	greenLine = 0x00957b
+	greenLine = 0x00964d
 	goldLine  = 0xffb400
-	blueLine  = 0x1759bc
 	gauge     = 14
 )
 
@@ -30,7 +29,7 @@ type network struct {
 	w, header, nameWidth, valuesWidth float64
 	vehicles                          []line
 	wnWidth                           float64
-	parallel, stationColors           bool
+	parallel                          bool
 }
 
 func transit(r report, design string) image.Image {
@@ -49,8 +48,7 @@ func transit(r report, design string) image.Image {
 	if design == "crossrail" {
 		m.crossrail()
 	} else {
-		m.stationColors = true
-		m.parallel = design == "parallel"
+		m.parallel = true
 		m.interchange()
 	}
 	return m.dst
@@ -151,7 +149,7 @@ func (m *network) number(l line, k c.Tag, x, y float64, f font, ink uint32) {
 	}
 	m.text(f, rgb(ink), x, y, middle, l.values[k])
 	// The band's color stays visible even when there's no personal comparison.
-	if k == wn && !m.stationColors && l.bandColor() != stock {
+	if k == wn && !m.parallel && l.bandColor() != stock {
 		ink = l.bandColor()
 		if !dark(ink) {
 			ink = mix(ink, 0, .22)
@@ -161,6 +159,12 @@ func (m *network) number(l line, k c.Tag, x, y float64, f font, ink uint32) {
 		}
 	}
 	if d != 0 {
+		if m.parallel {
+			ink = redLine
+			if d > 0 {
+				ink = greenLine
+			}
+		}
 		m.chevron(x+half+14, y, d, ink)
 	}
 }

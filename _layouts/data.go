@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"image/color"
@@ -38,6 +39,13 @@ func check(err error) {
 	}
 }
 
+func difference(v, baseline frame.Value) int {
+	if frame.InvalidValue.Equals(v) || frame.InvalidValue.Equals(baseline) {
+		return 0
+	}
+	return cmp.Compare(v.Float(), baseline.Float())
+}
+
 func read[D any](name, award string, blocks []c.StatsBlock[D, string], compare bool) line {
 	l := line{name: name, award: award, values: map[c.Tag]string{}, delta: map[c.Tag]int{}}
 	for _, b := range blocks {
@@ -50,16 +58,22 @@ func read[D any](name, award string, blocks []c.StatsBlock[D, string], compare b
 			l.band = render.GetRatingTierName(v.Float())
 		}
 		if d, ok := any(b.Data).(s.BlockData); ok && compare && b.Tag != c.TagBattles && b.Tag != c.TagRankedRating && !(b.Tag == c.TagWN8 && name == "Regular") {
-			old := d.Career()
-			if !frame.InvalidValue.Equals(old) && !frame.InvalidValue.Equals(v) {
-				if v.Float() > old.Float() {
-					l.delta[b.Tag] = 1
-				} else if v.Float() < old.Float() {
-					l.delta[b.Tag] = -1
-				}
-			}
+			l.delta[b.Tag] = difference(v, d.Career())
 		}
 		l.values[b.Tag] = v.String()
+	}
+	return l
+}
+
+func careerVehicle(name, award string, blocks []c.StatsBlock[p.BlockData, string], account frame.StatsFrame) line {
+	l := read(name, award, blocks, false)
+	for _, block := range blocks {
+		if block.Tag == games {
+			continue
+		}
+		baseline, err := c.PresetValue(block.Tag, account)
+		check(err)
+		l.delta[block.Tag] = difference(block.Value(), baseline)
 	}
 	return l
 }
@@ -188,7 +202,7 @@ func examples(n int, variant string) (report, report) {
 	}
 	if variant != "selected" {
 		for _, h := range pc.Highlights {
-			b.awards = append(b.awards, read(h.Title, h.Meta, h.Blocks, false))
+			b.awards = append(b.awards, careerVehicle(h.Title, h.Meta, h.Blocks, career.RegularBattles.StatsFrame))
 			if variant != "fleet" && career.RatingBattles.Battles > 0 && pc.Rating.Meta {
 				break
 			}
@@ -202,9 +216,9 @@ func examples(n int, variant string) (report, report) {
 		for _, id := range ids {
 			v := glossary[id]
 			name := logic.IntToRoman(v.Tier) + " " + v.Name(language.English)
-			var blocks []c.StatsBlock[string, string]
+			var blocks []c.StatsBlock[p.BlockData, string]
 			for _, k := range tankKeys {
-				block := c.NewBlock[string, string](k, "")
+				block := c.NewBlock[p.BlockData, string](k, p.BlockData{})
 				check(block.FillValue(*vehicles[id].StatsFrame))
 				blocks = append(blocks, block)
 			}
@@ -214,7 +228,7 @@ func examples(n int, variant string) (report, report) {
 					award = h.award
 				}
 			}
-			b.rows = append(b.rows, read(name, award, blocks, false))
+			b.rows = append(b.rows, careerVehicle(name, award, blocks, career.RegularBattles.StatsFrame))
 		}
 	}
 	if variant != "selected" && len(a.rows) != min(10, n) {

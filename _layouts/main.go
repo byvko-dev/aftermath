@@ -45,8 +45,8 @@ func main() {
 				if len(compact.modes) > 1 && len(compact.awards) > 1 {
 					compact.awards = compact.awards[:1]
 				}
-				save("fleet-career"+suffix, transit(fleet, "stations"))
-				save("stations-career"+suffix, transit(compact, "stations"))
+				save("straight-career"+suffix, transit(fleet, "parallel"))
+				save("compact-career"+suffix, transit(compact, "parallel"))
 			}
 			continue
 		}
@@ -64,10 +64,7 @@ func main() {
 }
 
 func mapsFor(name string, r report) {
-	save("stations-"+name, transit(r, "stations"))
-	if len(r.rows) > 0 {
-		save("parallel-"+name, transit(r, "parallel"))
-	}
+	save("straight-"+name, transit(r, "parallel"))
 	if len(r.rows) >= 4 && len(r.awards) == 0 {
 		save("crossrail-"+name, transit(r, "crossrail"))
 	}
