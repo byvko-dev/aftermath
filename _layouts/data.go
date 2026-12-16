@@ -97,6 +97,10 @@ func examples(n int, variant string) (report, report) {
 			v := a.RegularBattles.Vehicles[strconv.Itoa(min(i, 9))]
 			v.VehicleID = id
 			v.LastBattleTime = end.Add(time.Duration(i-n) * time.Minute)
+			if variant == "reordered" {
+				// Exercise award routes that run north instead of south.
+				v.LastBattleTime = end.Add(-[]time.Duration{4, 1, 3, 5, 2}[i] * time.Minute)
+			}
 			a.RegularBattles.Vehicles[id] = v
 		}
 		if i < n {

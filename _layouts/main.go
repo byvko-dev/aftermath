@@ -23,6 +23,10 @@ func main() {
 		mode string
 	}
 	tests := []scenario{{12, "regular"}, {1, "selected"}, {0, "rating"}, {0, "empty"}}
+	maps := len(os.Args) > 1 && os.Args[1] == "metro"
+	if maps {
+		tests = append(tests, scenario{5, "reordered"})
+	}
 	for n := 1; n <= 10; n++ {
 		tests = append(tests, scenario{n, "both"})
 	}
@@ -30,9 +34,10 @@ func main() {
 		session, career := examples(test.n, test.mode)
 		for i, r := range []report{session, career} {
 			name := fmt.Sprintf("%s-%d%s", []string{"session", "career"}[i], test.n, test.mode)
-			if len(os.Args) > 1 && os.Args[1] == "metro" {
-				for _, design := range []string{"express", "confluence", "links"} {
-					save(design+"-"+name, transit(r, design))
+			if maps {
+				save("circle-"+name, transit(r, "circle"))
+				if len(r.rows) >= 4 && len(r.awards) == 0 {
+					save("crossrail-"+name, transit(r, "crossrail"))
 				}
 				continue
 			}

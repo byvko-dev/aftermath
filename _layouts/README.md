@@ -12,10 +12,7 @@ The PNGs in `.amp/in/` are named by theme, view and scenario. JPEG previews in `
 
 Append `atlas` to the command for the concept collection, or `atlas 19` for just the metro map. The numbered `study-*.jpg` images use the same five-tank session in a single run. These are fixed compositions for exploring art direction, not responsive layouts.
 
-Append `metro` instead for three responsive maps of the same prepared cards:
+Append `metro` for two maps of the same prepared cards. Every route uses the same stroke. A tank’s WN8 dot shows its performance band. Triangles compare session values with the player’s own history. The prototypes use English captions.
 
-- Confluence gives each tank a branch. Its hue is the WN8 band and its width follows battles relative to the busiest tank, with a minimum stroke for visibility. Gold rings mark awards. Missing WN8 leaves the station disconnected. Career shows only the qualifying highlights.
-- Express stops at recent tanks in red and award winners in gold. A double station belongs to both. Short or long lists switch from stacked station labels to full-width rows.
-- Links follows each award from the metric that earned it: WN8 in blue, battles in orange and damage in red. An award the bot suppresses gets no track.
-
-The separate teal line groups rating results. Small up/down triangles compare session values with their saved baselines, independently of line color. Only the English caption set is exercised here.
+- Crossrail follows recent tanks in red. A red center marks Biggest Impact. Green continues from damage to Best Performance and gold from battles to Favorite Tank. If an award is absent, that route ends at the overview. The reordered five-tank fixture moves the Lorraine to the newest position to exercise the reverse bend.
+- Circle runs around the overview. Blue serves all recent tanks, gold serves highlights, and a double stop belongs to both. This layout also handles career, fewer than four tanks, and winners outside the recent list. Those cases only produce Circle images.
