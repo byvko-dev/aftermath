@@ -14,6 +14,10 @@ import (
 func main() {
 	check(localization.LoadAssets(os.DirFS("."), "static/localization"))
 	check(os.MkdirAll(".amp/in/artifacts", 0755))
+	if len(os.Args) > 1 && os.Args[1] == "atlas" {
+		atlas(os.Args[2:])
+		return
+	}
 	type scenario struct {
 		n    int
 		mode string
