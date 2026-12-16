@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"image/color"
+	"slices"
 	"strconv"
 	"time"
 
 	"github.com/cufee/aftermath/internal/localization"
+	"github.com/cufee/aftermath/internal/logic"
 	render "github.com/cufee/aftermath/internal/render/common"
 	fetch "github.com/cufee/aftermath/internal/stats/fetch/v1"
 	"github.com/cufee/aftermath/internal/stats/frame"
@@ -187,9 +189,32 @@ func examples(n int, variant string) (report, report) {
 	if variant != "selected" {
 		for _, h := range pc.Highlights {
 			b.awards = append(b.awards, read(h.Title, h.Meta, h.Blocks, false))
-			if career.RatingBattles.Battles > 0 && pc.Rating.Meta {
+			if variant != "fleet" && career.RatingBattles.Battles > 0 && pc.Rating.Meta {
 				break
 			}
+		}
+	}
+	if variant == "fleet" {
+		vehicles := career.RegularBattles.Vehicles
+		slices.SortStableFunc(ids, func(a, b string) int {
+			return int(vehicles[b].Battles) - int(vehicles[a].Battles)
+		})
+		for _, id := range ids {
+			v := glossary[id]
+			name := logic.IntToRoman(v.Tier) + " " + v.Name(language.English)
+			var blocks []c.StatsBlock[string, string]
+			for _, k := range tankKeys {
+				block := c.NewBlock[string, string](k, "")
+				check(block.FillValue(*vehicles[id].StatsFrame))
+				blocks = append(blocks, block)
+			}
+			var award string
+			for _, h := range b.awards {
+				if h.name == name {
+					award = h.award
+				}
+			}
+			b.rows = append(b.rows, read(name, award, blocks, false))
 		}
 	}
 	if variant != "selected" && len(a.rows) != min(10, n) {

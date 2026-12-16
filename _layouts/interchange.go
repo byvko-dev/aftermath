@@ -2,9 +2,19 @@ package main
 
 import c "github.com/cufee/aftermath/internal/stats/prepare/common/v1"
 
+// Use the first metric that actually moved against this tank's baseline.
+func (l line) direction() int {
+	for _, k := range []c.Tag{wn, dmg, wr} {
+		if l.delta[k] != 0 {
+			return l.delta[k]
+		}
+	}
+	return 0
+}
+
 // Keep the numbers in one line per vehicle. The name and figures meet at
 // their station, so even a very wide label has an unambiguous reading order.
-func (m *network) interchange(fromTop bool) {
+func (m *network) interchange() {
 	groups := [][]c.Tag{{wr, dmg}, {games, tier}}
 	if m.a.name == "Rating" {
 		groups[1][1] = c.TagDamageRatio
@@ -13,13 +23,13 @@ func (m *network) interchange(fromTop bool) {
 		groups[1] = append(groups[1], c.TagDamageRatio)
 	}
 	x := max(382., m.nameWidth+69)
-	m.measure(x + max(78+float64(len(groups[0]))*145, m.valuesWidth+91))
+	m.measure(x + max(513, m.valuesWidth+91))
 	top, base := m.header+56, m.header+260
 	y := base + 26
 	pitch := max(45., 82-5*float64(len(m.vehicles)))
 	var stops []float64
 	if len(m.vehicles) > 0 {
-		y += 45
+		y += 67
 	}
 	lastAward := 0.
 	for _, l := range m.vehicles {
@@ -36,22 +46,28 @@ func (m *network) interchange(fromTop bool) {
 		bottom += 126
 	}
 	m.begin(bottom)
-	// Both runs continue beyond the crop. Leave the return bend on the east.
 	east := m.w - 35
-	entry := []float64{0, top}
-	if fromTop {
-		entry = []float64{x - 111, m.header, x - 111, top - 35, x - 76, top}
-	}
-	m.rail(redLine, append(entry, east-50, top, east, top+50, east, base-50, east-50, base, 0, base)...)
-	m.score(m.a, x/2, top+77, x-84, 100, navy, 0xc93624)
-	if len(m.rows) > 0 {
-		m.rail(blueLine, x, m.header, x, stops[len(m.rows)-1])
-		m.transfer(x, x, top)
+	m.rail(redLine, x, m.header, x, top, east-50, top, east, top+50, east, base-50, east-50, base, 0, base)
+	m.score(m.a, x/2, top+77, x-84, 100, navy, navy)
+	if m.parallel {
+		m.rail(redLine, x, m.header, x, y+24)
+		m.transfer(x, x, base)
+	} else if len(m.rows) > 0 {
+		m.rail(blueLine, x, top, x, stops[len(m.rows)-1])
 		m.transfer(x, x, base)
 	}
+	m.dot(x, top, 18, navy)
+	m.dot(x, top, 12, m.a.bandColor())
 	dx := (east - 12 - x) / float64(len(groups[0]))
-	if lastAward > 0 {
-		m.rail(goldLine, m.w, base+25, x+67, base+25, x+26, base+66, x+26, lastAward)
+	const gap = 36
+	if m.parallel {
+		m.rail(greenLine, m.w, base+25, x+66, base+25, x+gap, base+55, x+gap, y+24)
+		m.dot(x, base+76, 15, redLine)
+		m.dot(x+gap, base+76, 15, greenLine)
+		m.chevron(x, base+76, -1, stock)
+		m.chevron(x+gap, base+76, 1, stock)
+	} else if lastAward > 0 {
+		m.rail(goldLine, m.w, base+25, x+66, base+25, x+gap, base+55, x+gap, lastAward)
 	}
 	for i, keys := range groups {
 		cy, sy := top, top+45
@@ -60,7 +76,7 @@ func (m *network) interchange(fromTop bool) {
 		}
 		for j, k := range keys {
 			cx := x + dx*(float64(j)+.5)
-			if i == 1 && lastAward > 0 {
+			if i == 1 && (m.parallel || lastAward > 0) {
 				m.box(cx-15, cy-15, 30, 55, 15, navy)
 				m.box(cx-9.5, cy-9.5, 19, 44, 9.5, stock)
 			} else {
@@ -81,20 +97,35 @@ func (m *network) interchange(fromTop bool) {
 		return
 	}
 	w := m.w - x - 91
-	m.columns(x+60, w, base+60, nil)
+	m.columns(x+60, w, base+76, nil)
 	for i, l := range m.vehicles {
 		cy, ty := stops[i], stops[i]
 		if l.award != "" {
 			ty -= 13
 			m.text(legend, rgb(muted), x-35, ty+28, right, l.award)
-			if i >= len(m.rows) {
-				m.stop(x+26, cy)
-			} else {
-				m.transfer(x, x+26, cy)
-			}
-		} else {
-			m.stop(x, cy)
 		}
+		start, end, sx := x, x, x
+		switch {
+		case m.parallel:
+			d := l.direction()
+			if d >= 0 {
+				end += gap
+			}
+			if d > 0 {
+				start += gap
+			}
+			sx = (start + end) / 2
+		case i >= len(m.rows):
+			start, end, sx = x+gap, x+gap, x+gap
+		case l.award != "":
+			end += gap
+		}
+		if start == end {
+			m.stop(start, cy)
+		} else {
+			m.transfer(start, end, cy)
+		}
+		m.dot(sx, cy, 8.5, l.bandColor())
 		m.text(station, rgb(navy), x-35, ty, right, l.name)
 		m.columns(x+60, w, cy, &l)
 	}

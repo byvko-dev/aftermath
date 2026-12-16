@@ -25,27 +25,51 @@ func main() {
 	tests := []scenario{{12, "regular"}, {1, "selected"}, {0, "rating"}, {0, "empty"}}
 	maps := len(os.Args) > 1 && os.Args[1] == "metro"
 	if maps {
-		tests = append(tests, scenario{5, "reordered"}, scenario{1, "regular"}, scenario{5, "regular"}, scenario{8, "regular"}, scenario{10, "regular"})
+		tests = append(tests, scenario{5, "reordered"})
 	}
 	for n := 1; n <= 10; n++ {
 		tests = append(tests, scenario{n, "both"})
 	}
 	for _, test := range tests {
+		if maps && test.mode == "both" {
+			session, career := examples(test.n, "fleet")
+			for _, mode := range []string{"both", "regular"} {
+				if mode == "regular" {
+					session.modes = session.modes[:1]
+					career.modes = career.modes[:1]
+				}
+				suffix := fmt.Sprintf("-%d%s", test.n, mode)
+				mapsFor("session"+suffix, session)
+				fleet, compact := career, career
+				fleet.awards, compact.rows = nil, nil
+				if len(compact.modes) > 1 && len(compact.awards) > 1 {
+					compact.awards = compact.awards[:1]
+				}
+				save("fleet-career"+suffix, transit(fleet, "stations"))
+				save("stations-career"+suffix, transit(compact, "stations"))
+			}
+			continue
+		}
 		session, career := examples(test.n, test.mode)
 		for i, r := range []report{session, career} {
 			name := fmt.Sprintf("%s-%d%s", []string{"session", "career"}[i], test.n, test.mode)
 			if maps {
-				for _, design := range []string{"turn", "open"} {
-					save(design+"-"+name, transit(r, design))
-				}
-				if len(r.rows) >= 4 && len(r.awards) == 0 {
-					save("crossrail-"+name, transit(r, "crossrail"))
-				}
+				mapsFor(name, r)
 				continue
 			}
 			save("apex-"+name, apex(r))
 			save("eclipse-"+name, eclipse(r))
 		}
+	}
+}
+
+func mapsFor(name string, r report) {
+	save("stations-"+name, transit(r, "stations"))
+	if len(r.rows) > 0 {
+		save("parallel-"+name, transit(r, "parallel"))
+	}
+	if len(r.rows) >= 4 && len(r.awards) == 0 {
+		save("crossrail-"+name, transit(r, "crossrail"))
 	}
 }
 

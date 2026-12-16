@@ -30,6 +30,7 @@ type network struct {
 	w, header, nameWidth, valuesWidth float64
 	vehicles                          []line
 	wnWidth                           float64
+	parallel, stationColors           bool
 }
 
 func transit(r report, design string) image.Image {
@@ -48,7 +49,9 @@ func transit(r report, design string) image.Image {
 	if design == "crossrail" {
 		m.crossrail()
 	} else {
-		m.interchange(design == "turn")
+		m.stationColors = true
+		m.parallel = design == "parallel"
+		m.interchange()
 	}
 	return m.dst
 }
@@ -126,8 +129,19 @@ func (m *network) value(l line, k c.Tag, x, y, w, size float64, ink uint32) {
 	m.fit(sans, 20, caption, x, y+size*.47+13, middle, w-6, labels[k])
 }
 
+func (l line) bandColor() uint32 {
+	if l.band == "" || l.mark == nil {
+		return stock
+	}
+	r, g, b, _ := l.mark.RGBA()
+	return (r>>8)<<16 | (g>>8)<<8 | b>>8
+}
+
 func (m *network) number(l line, k c.Tag, x, y float64, f font, ink uint32) {
 	d := float64(l.delta[k])
+	if m.parallel && k == wn {
+		d = 0 // The stop already identifies this direction.
+	}
 	half := f.width(l.values[k]) / 2
 	if d != 0 {
 		x -= 11
@@ -137,9 +151,8 @@ func (m *network) number(l line, k c.Tag, x, y float64, f font, ink uint32) {
 	}
 	m.text(f, rgb(ink), x, y, middle, l.values[k])
 	// The band's color stays visible even when there's no personal comparison.
-	if k == wn && l.band != "" && l.mark != nil {
-		r, g, b, _ := l.mark.RGBA()
-		ink = (r>>8)<<16 | (g>>8)<<8 | b>>8
+	if k == wn && !m.stationColors && l.bandColor() != stock {
+		ink = l.bandColor()
 		if !dark(ink) {
 			ink = mix(ink, 0, .22)
 		}
@@ -148,9 +161,12 @@ func (m *network) number(l line, k c.Tag, x, y float64, f font, ink uint32) {
 		}
 	}
 	if d != 0 {
-		u := x + half + 13
-		m.poly(rgb(ink), u-8, y+6*d, u-8, y-d, u, y-9*d, u+8, y-d, u+8, y+6*d, u, y-2*d)
+		m.chevron(x+half+14, y, d, ink)
 	}
+}
+
+func (m *network) chevron(x, y, d float64, ink uint32) {
+	m.poly(rgb(ink), x-8, y+6*d, x-8, y-d, x, y-9*d, x+8, y-d, x+8, y+6*d, x, y-2*d)
 }
 
 // A highlight outside the recent list has no win rate in the prepared card.
