@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"image"
-	"image/color"
 	"image/jpeg"
 	"math"
 	"math/rand/v2"
@@ -20,12 +19,9 @@ const (
 	black  = 0x090b0e
 	cream  = 0xfff5d9
 	bold   = "Helvetica Neue Bold"
-	sans   = "Helvetica Neue"
 	mono   = "Menlo Bold"
-	book   = "Baskerville"
 	fat    = "Impact"
 	narrow = "DIN Condensed Bold"
-	round  = "Arial Rounded MT Bold"
 	heavy  = "Avenir Next Heavy"
 	medium = "Avenir Next Medium"
 	cond   = "Avenir Next Condensed Bold"
@@ -40,7 +36,6 @@ const (
 
 var tankKeys = []c.Tag{games, wr, dmg, wn}
 var regularKeys = []c.Tag{games, wr, dmg, tier}
-var colnames = []string{"Battles", "Win rate", "Damage", "WN8"}
 
 type poster struct {
 	page
@@ -53,9 +48,10 @@ type poster struct {
 func atlas(which []string) {
 	r, _ := examples(5, "both")
 	fmt.Println(r.modes, r.rows)
-	themes := []func(*poster){chrome, keys, city, foam, quartz, steps, marbles, flaps,
-		sumi, cutouts, comic, bauhaus, receipt, press, boarding, instant,
-		vinyl, ridges, metro, mixer, blocks, spokes, braid, contours}
+	themes := []func(*poster){pond, herbarium, geode, delta, abyss, specimens, timber, fireworks,
+		islands, pinball, lanterns, felt, stitch, library, hand, mobile,
+		floors, circuit, metro, cargo, mine, saturn, patchbay, chart,
+		film, zine, watch, glass, phosphor, swell, scorebook, stickers}
 	for i, theme := range themes {
 		id := fmt.Sprintf("%02d", i+1)
 		if len(which) > 0 && !slices.Contains(which, id) {
@@ -66,7 +62,7 @@ func atlas(which []string) {
 		w, h := p.dst.Rect.Dx()/scale, p.dst.Rect.Dy()/scale
 		dst := image.NewRGBA(image.Rect(0, 0, w, h))
 		draw.CatmullRom.Scale(dst, dst.Rect, p.dst, p.dst.Rect, draw.Src, nil)
-		file, err := os.Create(".amp/in/artifacts/study-" + id + ".jpg")
+		file, err := os.Create(".amp/in/artifacts/scene-" + id + ".jpg")
 		check(err)
 		check(jpeg.Encode(file, dst, &jpeg.Options{Quality: 94}))
 		check(file.Close())
@@ -182,35 +178,12 @@ func (p *poster) title(l line, x, y, w float64, face string, ink, accent uint32)
 	}
 	p.fit(face, 21, ink, x, y, left, w, l.name)
 }
-func (p *poster) strip(l line, x, y, w float64, face string, ink, sub uint32) {
-	p.title(l, x, y, w*.43-12, face, ink, sub)
-	for j, k := range tankKeys {
-		xx := x + w*(.49+.145*float64(j))
-		p.stat(font{face, 21, 0}.fit(l.values[k], w*.144-14), rgb(ink), xx, y, middle, l, k, !dark(ink))
-	}
-	p.SetColor(l.mark)
-	p.DrawCircle(x+w-2, y, 4)
-	p.Fill()
-}
-func (p *poster) ledger(x, y, w, dy float64, face string, ink, sub uint32) {
-	for j, s := range colnames {
-		p.fit(medium, 16, sub, x+w*(.49+.145*float64(j)), y, middle, w*.145-6, s)
-	}
-	for i, l := range p.rows {
-		p.strip(l, x, y+dy*(float64(i)+.82), w, face, ink, sub)
-	}
-}
 func (p *poster) tile(l line, x, y, w float64, face string, ink, sub uint32) {
 	p.title(l, x, y, w-16, face, ink, sub)
 	p.SetColor(l.mark)
 	p.DrawCircle(x+w-5, y, 5)
 	p.Fill()
 	p.metrics(l, tankKeys, x-5, y+40, w+10, 21, face, ink, sub)
-}
-func (p *poster) tileRow(x, y, w, dy float64, face string, ink, sub uint32) {
-	for i, l := range p.rows {
-		p.tile(l, x, y+dy*float64(i), w, face, ink, sub)
-	}
 }
 func (p *poster) chip(l line, x, y, w float64, face string, ink, sub uint32) {
 	p.fit(face, 19, ink, x, y, middle, w, l.name)
@@ -226,4 +199,3 @@ func (p *poster) chip(l line, x, y, w float64, face string, ink, sub uint32) {
 		p.stat(font{face, 19, 0}.fit(l.values[k], w-43), rgb(ink), x+w/2-7, yy, right, l, k, !dark(ink))
 	}
 }
-func rgba(v uint32) color.RGBA { return color.RGBA{byte(v >> 16), byte(v >> 8), byte(v), 255} }
