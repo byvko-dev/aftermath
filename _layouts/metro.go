@@ -29,6 +29,7 @@ type network struct {
 	poster
 	w, header, nameWidth, valuesWidth float64
 	vehicles                          []line
+	wnWidth                           float64
 }
 
 func transit(r report, design string) image.Image {
@@ -39,6 +40,7 @@ func transit(r report, design string) image.Image {
 	}
 	for _, l := range m.vehicles {
 		m.nameWidth = max(m.nameWidth, station.width(l.name))
+		m.wnWidth = max(m.wnWidth, figure.width(l.values[wn]))
 		for i, k := range tankKeys {
 			m.valuesWidth = max(m.valuesWidth, (figure.width(l.values[k])+25)/[]float64{.21, .28, .26, .23}[i])
 		}
@@ -46,7 +48,7 @@ func transit(r report, design string) image.Image {
 	if design == "crossrail" {
 		m.crossrail()
 	} else {
-		m.interchange()
+		m.interchange(design == "turn")
 	}
 	return m.dst
 }
@@ -116,8 +118,7 @@ func (m *network) score(l line, x, y, w, size float64, ink, caption uint32) {
 
 func (m *network) value(l line, k c.Tag, x, y, w, size float64, ink uint32) {
 	f := font{bold, size, 0}.fit(l.values[k], w-20)
-	m.text(f, rgb(ink), x, y, middle, l.values[k])
-	m.arrow(l, k, x+f.width(l.values[k])/2+8, y)
+	m.number(l, k, x, y, f, ink)
 	caption := uint32(muted)
 	if ink == stock {
 		caption = 0xbee6e3
@@ -125,13 +126,30 @@ func (m *network) value(l line, k c.Tag, x, y, w, size float64, ink uint32) {
 	m.fit(sans, 20, caption, x, y+size*.47+13, middle, w-6, labels[k])
 }
 
-func (m *network) arrow(l line, k c.Tag, x, y float64) {
-	if d := float64(l.delta[k]); d != 0 {
-		col := uint32(0x007766)
-		if d < 0 {
-			col = 0xc43424
+func (m *network) number(l line, k c.Tag, x, y float64, f font, ink uint32) {
+	d := float64(l.delta[k])
+	half := f.width(l.values[k]) / 2
+	if d != 0 {
+		x -= 11
+		if k == wn {
+			x += m.wnWidth/2 - half
 		}
-		m.poly(rgb(col), x-4.5, y+3.5*d, x+4.5, y+3.5*d, x, y-4*d)
+	}
+	m.text(f, rgb(ink), x, y, middle, l.values[k])
+	// The band's color stays visible even when there's no personal comparison.
+	if k == wn && l.band != "" && l.mark != nil {
+		r, g, b, _ := l.mark.RGBA()
+		ink = (r>>8)<<16 | (g>>8)<<8 | b>>8
+		if !dark(ink) {
+			ink = mix(ink, 0, .22)
+		}
+		if d == 0 {
+			m.box(x-half, y+13, 2*half, 5, 2, ink)
+		}
+	}
+	if d != 0 {
+		u := x + half + 13
+		m.poly(rgb(ink), u-8, y+6*d, u-8, y-d, u, y-9*d, u+8, y-d, u+8, y+6*d, u, y-2*d)
 	}
 }
 
@@ -147,14 +165,8 @@ func (m *network) columns(x, w, y float64, l *line) {
 		}
 		if l == nil {
 			m.text(legend, rgb(muted), xx, y, middle, labels[k])
-		} else if v := l.values[k]; v != "" {
-			m.text(figure, rgb(navy), xx, y, middle, v)
-			half := figure.width(v) / 2
-			if k == wn && l.band != "" && l.mark != nil {
-				r, g, b, _ := l.mark.RGBA()
-				m.dot(xx-half-10, y, 6, (r>>8)<<16|(g>>8)<<8|b>>8)
-			}
-			m.arrow(*l, k, xx+half+8, y)
+		} else if l.values[k] != "" {
+			m.number(*l, k, xx, y, figure, navy)
 		}
 	}
 }

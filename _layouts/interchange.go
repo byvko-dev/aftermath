@@ -4,7 +4,7 @@ import c "github.com/cufee/aftermath/internal/stats/prepare/common/v1"
 
 // Keep the numbers in one line per vehicle. The name and figures meet at
 // their station, so even a very wide label has an unambiguous reading order.
-func (m *network) interchange() {
+func (m *network) interchange(fromTop bool) {
 	groups := [][]c.Tag{{wr, dmg}, {games, tier}}
 	if m.a.name == "Rating" {
 		groups[1][1] = c.TagDamageRatio
@@ -36,10 +36,14 @@ func (m *network) interchange() {
 		bottom += 126
 	}
 	m.begin(bottom)
-	// The north and south sides of the loop each serve one row of metrics.
+	// Both runs continue beyond the crop. Leave the return bend on the east.
 	east := m.w - 35
-	m.rail(redLine, 175, top, east-50, top, east, top+50, east, base-50, east-50, base, 85, base, 35, base-50, 35, top+50, 85, top, 175, top)
-	m.score(m.a, (x+35)/2, top+77, x-106, 96, navy, 0xc93624)
+	entry := []float64{0, top}
+	if fromTop {
+		entry = []float64{x - 111, m.header, x - 111, top - 35, x - 76, top}
+	}
+	m.rail(redLine, append(entry, east-50, top, east, top+50, east, base-50, east-50, base, 0, base)...)
+	m.score(m.a, x/2, top+77, x-84, 100, navy, 0xc93624)
 	if len(m.rows) > 0 {
 		m.rail(blueLine, x, m.header, x, stops[len(m.rows)-1])
 		m.transfer(x, x, top)

@@ -12,7 +12,7 @@ The PNGs in `.amp/in/` are named by theme, view and scenario. JPEG previews in `
 
 Append `atlas` to the command for the concept collection, or `atlas 19` for just the metro map. The numbered `study-*.jpg` images use the same five-tank session in a single run. These are fixed compositions for exploring art direction, not responsive layouts.
 
-Append `metro` for two maps of the same prepared cards. Every route uses the same stroke. A tank’s WN8 dot shows its performance band. Triangles compare session values with the player’s own history. The prototypes use English captions.
+Append `metro` for maps of the same prepared cards, including regular-only runs with 1, 5, 8, 10 and 12 tanks. Every route uses the same stroke. Chevrons point above or below the player’s own career value. On WN8, the chevron’s color shows the performance band. An underline carries the band alone when there’s no direction to show. The prototypes use English captions.
 
 - Crossrail follows recent tanks in red. A red center marks Biggest Impact. Green continues from damage to Best Performance and gold from battles to Favorite Tank. If an award is absent, that route ends at the overview. The reordered five-tank fixture moves the Lorraine to the newest position to exercise the reverse bend.
-- Circle runs around the overview. Blue serves all recent tanks, gold serves highlights, and a double stop belongs to both. This layout also handles career, fewer than four tanks, and winners outside the recent list. Those cases only produce Circle images.
+- Circle’s red line enters from the top (`turn`) or the left (`open`) and leaves on the left. Blue serves all recent tanks, gold serves highlights, and a double stop belongs to both. Career, fewer than four tanks and winners outside the recent list use only these two variants.
