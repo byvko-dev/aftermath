@@ -132,6 +132,9 @@ func (p *poster) fade(y, h, w float64, a, b uint32) {
 }
 func (p *poster) grain(s int) {
 	for i := 0; i < len(p.dst.Pix); i += 4 {
+		if p.dst.Pix[i+3] != 255 {
+			continue
+		}
 		v := p.random.IntN(2*s+1) - s
 		for j := range 3 {
 			p.dst.Pix[i+j] = uint8(max(0, min(255, int(p.dst.Pix[i+j])+v)))

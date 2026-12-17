@@ -20,10 +20,11 @@ const (
 )
 
 var (
-	identity = font{bold, 25, 0}
-	legend   = font{bold, 18, 0}
-	station  = font{bold, 24, 0}
-	figure   = font{"DIN Alternate Bold", 26, 0}
+	identity    = font{bold, 25, 0}
+	legend      = font{bold, 18, 0}
+	station     = font{bold, 24, 0}
+	figure      = font{"DIN Alternate Bold", 26, 0}
+	stationKeys = []c.Tag{wn, wr, dmg, games}
 )
 
 type network struct {
@@ -32,7 +33,7 @@ type network struct {
 	w, header, nameWidth, valuesWidth float64
 	vehicles                          []line
 	routes                            map[uint32]service
-	signs                             bool
+	design                            string
 }
 
 func transit(r report, design string) image.Image {
@@ -48,22 +49,19 @@ func transit(r report, design string) image.Image {
 			_, l.name, _ = strings.Cut(l.name, " ")
 		}
 		m.nameWidth = max(m.nameWidth, station.width(l.name))
-		for i, k := range tankKeys {
+		for i, k := range stationKeys {
 			m.valuesWidth = max(m.valuesWidth, (figure.width(l.values[k])+14)/[]float64{.21, .28, .26, .23}[i])
 		}
 	}
 	if design == "crossrail" {
 		m.crossrail()
 	} else {
-		m.routePalette = palettes[design]
-		if design == "plain" || design == "signs" {
-			m.routePalette = palettes["junction"]
+		m.design = design
+		m.routePalette = palettes["junction"]
+		if inks, ok := palettes[design]; ok {
+			m.routePalette = inks
 		}
 		m.routes, m.random = m.services(r.accountID)
-		m.signs = design == "signs"
-		if design == "plain" {
-			m.random = nil
-		}
 		m.interchange()
 	}
 	return m.dst
@@ -114,8 +112,12 @@ func (m *network) routePath(xy ...float64) {
 }
 
 func (m *network) stop(x, y float64, fill uint32) {
-	m.dot(x, y, 14, navy)
-	m.stationRing(x, y, fill)
+	m.dot(x, y, 19, stock)
+	if fill == stock {
+		fill = navy
+	}
+	m.dot(x, y, 15, fill)
+	m.dot(x, y, 7.5, stock)
 }
 
 func (m *network) stationRing(x, y float64, fill uint32) {
@@ -149,7 +151,7 @@ func (m *network) value(l line, k c.Tag, x, y, w, size float64, ink uint32) {
 
 // A highlight outside the recent list has no win rate in the prepared card.
 func (m *network) columns(x, w, y float64, l *line) {
-	for i, k := range tankKeys {
+	for i, k := range stationKeys {
 		xx := x + w*[]float64{.09, .36, .65, .90}[i]
 		if len(m.rows) == 0 {
 			if k == wr {
@@ -160,7 +162,11 @@ func (m *network) columns(x, w, y float64, l *line) {
 		if l == nil {
 			m.text(legend, rgb(muted), xx, y, middle, labels[k])
 		} else if l.values[k] != "" {
-			m.text(figure, rgb(navy), xx, y, middle, l.values[k])
+			ink := uint32(navy)
+			if k == wn && m.design == "numbers" && l.band != "" {
+				ink = mix(l.bandColor(), navy, .21)
+			}
+			m.text(figure, rgb(ink), xx, y, middle, l.values[k])
 		}
 	}
 }

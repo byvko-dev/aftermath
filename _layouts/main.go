@@ -24,14 +24,18 @@ func main() {
 			s, c := accountExamples(id, 5, "fleet")
 			p := palettes["junction"]
 			lines, _ := p.services(s.accountID)
-			fmt.Println(id, "red", lines[p.red], "green", lines[p.green], "blue", lines[p.blue])
+			fmt.Println(id, "red", lines[p.red], "green", lines[p.green], "overview", lines[p.overview])
 			save(id+"-session", transit(s, "junction"))
+			save(id+"-numbers", transit(s, "numbers"))
 			c.awards = nil
 			save(id+"-career", transit(c, "junction"))
 			if id == tests.DefaultAccountNA {
-				for _, design := range []string{"plain", "signs", "original", "london", "new-york", "hong-kong"} {
+				for _, design := range []string{"plum", "island", "plain", "signs", "original", "london", "new-york", "hong-kong"} {
 					save(design, transit(s, design))
 				}
+				// Isolate the seed change by holding the printed values fixed.
+				s.accountBattles++
+				save("next-ticket", transit(s, "junction"))
 			}
 		}
 		save("station-colors", paletteKey())

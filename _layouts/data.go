@@ -30,6 +30,7 @@ type line struct {
 }
 type report struct {
 	accountID           string
+	accountBattles      uint64
 	player, view, date  string
 	modes, rows, awards []line
 	omitted             int
@@ -106,6 +107,8 @@ func accountExamples(accountID string, n int, variant string) (report, report) {
 	end := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
 	session, career, err := tests.StaticTestingFetch().SessionStats(ctx, accountID, end.AddDate(0, 0, -2))
 	check(err)
+	// Capture the account count before filtering vehicles or hiding modes.
+	battles := uint64(career.RegularBattles.Battles + career.RatingBattles.Battles)
 	if variant == "fleet" {
 		// Replay the randomized WN8 samples from the marked ten-vehicle maps.
 		for i, pair := range [][2]int{
@@ -170,8 +173,8 @@ func accountExamples(accountID string, n int, variant string) (report, report) {
 	printer, err := localization.NewPrinterWithFallback("stats", language.English, language.English)
 	check(err)
 	opts := []c.Option{c.WithPrinter(printer, language.English)}
-	a := report{accountID: session.Account.ID, player: player, view: "Session", date: "Dec 13–15, 2026"}
-	b := report{accountID: career.Account.ID, player: player, view: "Career", date: "Dec 15, 2022 – Dec 15, 2026"}
+	a := report{accountID: session.Account.ID, accountBattles: battles, player: player, view: "Session", date: "Dec 13–15, 2026"}
+	b := report{accountID: career.Account.ID, accountBattles: battles, player: player, view: "Career", date: "Dec 15, 2022 – Dec 15, 2026"}
 	if variant == "selected" {
 		opts = append(opts, c.WithVehicleIDs(ids...))
 		vehicle := fmt.Sprintf(" · %d %s", tiers[0], names[0])

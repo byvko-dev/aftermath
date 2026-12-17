@@ -86,14 +86,15 @@ func (f font) fit(s string, w float64) font {
 
 type page struct {
 	*gg.Context
-	dst *image.RGBA
+	dst  *image.RGBA
+	halo color.Color
 }
 
 func newPage(w, h float64) page {
 	dst := image.NewRGBA(image.Rect(0, 0, int(math.Ceil(w*scale)), int(math.Ceil(h*scale))))
 	ctx := gg.NewContextForRGBA(dst)
 	ctx.Scale(scale, scale)
-	return page{ctx, dst}
+	return page{Context: ctx, dst: dst}
 }
 func rgb(n uint32) color.Color { return color.RGBA{uint8(n >> 16), uint8(n >> 8), uint8(n), 255} }
 
@@ -112,6 +113,12 @@ func (p page) text(f font, col color.Color, x, y, anchor float64, s string) {
 	r := m.Rect.Add(at)
 	if !r.In(p.dst.Rect) {
 		panic(fmt.Sprintf("%q outside page: %v / %v", s, r, p.dst.Rect))
+	}
+	if p.halo != nil && col != p.halo {
+		paper := image.NewUniform(p.halo)
+		for _, offset := range []image.Point{{-6, 0}, {6, 0}, {0, -6}, {0, 6}, {-4, -4}, {-4, 4}, {4, -4}, {4, 4}} {
+			draw.DrawMask(p.dst, r.Add(offset), paper, image.Point{}, m, image.Point{}, draw.Over)
+		}
 	}
 	draw.DrawMask(p.dst, r, image.NewUniform(col), image.Point{}, m, image.Point{}, draw.Over)
 }
