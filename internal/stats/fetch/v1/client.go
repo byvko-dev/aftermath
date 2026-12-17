@@ -71,6 +71,7 @@ type Client interface {
 
 type statsOptions struct {
 	WithWN8      bool
+	WithoutClan  bool
 	VehicleIDs   []string
 	ReferenceID  string
 	SnapshotType models.SnapshotType
@@ -90,6 +91,9 @@ func WithWN8() StatsOption {
 	return func(so *statsOptions) {
 		so.WithWN8 = true
 	}
+}
+func WithoutClan() StatsOption {
+	return func(so *statsOptions) { so.WithoutClan = true }
 }
 func WithType(sType models.SnapshotType) StatsOption {
 	return func(so *statsOptions) {

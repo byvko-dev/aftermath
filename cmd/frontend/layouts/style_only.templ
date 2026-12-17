@@ -1,7 +1,6 @@
 package layouts
 
 import (
-	"github.com/cufee/aftermath/cmd/frontend/components"
 	"github.com/cufee/aftermath/cmd/frontend/handler"
 )
 
@@ -12,20 +11,59 @@ var StyleOnly handler.Layout = func(ctx *handler.Context, children ...templ.Comp
 templ styleOnly(children ...templ.Component) {
 	<!DOCTYPE html>
 	<html lang="en" data-theme="dark">
-		@components.Head()
-		<body hx-ext="multi-swap,head-support" class="flex flex-col">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<link rel="icon" type="image/x-icon" href="/assets/favicon.ico"/>
+			<style>
+				:root {
+					background: transparent;
+					white-space: nowrap;
+					font: 1rem/1.5 ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+					color: oklch(74.6477% .0216 264.436);
+				}
+				* { box-sizing: border-box; }
+				body { margin: 0; }
+				img { display: block; max-width: 100%; height: auto; }
+				.min-w-max { min-width: max-content; }
+				.w-full { width: 100%; }
+				.flex { display: flex; }
+				.flex-col { flex-direction: column; }
+				.grow { flex-grow: 1; }
+				.grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+				.hidden { display: none; }
+				.items-center { align-items: center; }
+				.justify-center { justify-content: center; }
+				.justify-between { justify-content: space-between; }
+				.gap-1 { gap: .25rem; }
+				.gap-2 { gap: .5rem; }
+				.gap-3 { gap: .75rem; }
+				.p-4 { padding: 1rem; }
+				.px-4 { padding-inline: 1rem; }
+				.px-3 { padding-inline: .75rem; }
+				.py-1 { padding-block: .25rem; }
+				.m-auto { margin: auto; }
+				.bg-black { background: rgb(0 0 0 / 80%); }
+				.card { border-radius: 1rem; }
+				.rounded-lg { border-radius: 20px; }
+				.rounded-xl { border-radius: 25px; }
+				.rounded-full { border-radius: 9999px; }
+				.size-5 { width: 1.25rem; height: 1.25rem; }
+				.size-12 { width: 3rem; height: 3rem; }
+				.h-14 { height: 3.5rem; }
+				.text-center { text-align: center; }
+				.text-2xl { font-size: 1.5rem; line-height: 2rem; }
+				.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+				.text-sm { font-size: .875rem; line-height: 1.25rem; }
+				.text-white { color: white; }
+				.text-gray-300 { color: #d1d5db; }
+				.text-gray-600 { color: #4b5563; }
+			</style>
+		</head>
+		<body class="flex flex-col">
 			for _, render := range children {
 				@render
 			}
-			<script>
-				// enable swap on 422, this status code is used for validation errors and returns error messages bound to elements
-				document.body.addEventListener('htmx:beforeOnLoad', function (evt) {
-						if (evt.detail.xhr.status === 422) {
-								evt.detail.shouldSwap = true;
-								evt.detail.isError = false;
-						}
-				});
-			</script>
 		</body>
 	</html>
 }

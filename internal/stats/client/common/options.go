@@ -19,6 +19,7 @@ type requestOptions struct {
 	footerText         []string
 	promoText          []string
 	withWN8            bool
+	withoutClan        bool
 	VehicleIDs         []string
 	Subscriptions      []models.UserSubscription
 	theme              *common.Theme
@@ -48,6 +49,9 @@ func WithSubscriptions(subs []models.UserSubscription) RequestOption {
 }
 func WithWN8() RequestOption {
 	return func(o *requestOptions) { o.withWN8 = true }
+}
+func WithoutClan() RequestOption {
+	return func(o *requestOptions) { o.withoutClan = true }
 }
 func WithVehicleIDs(vid ...string) RequestOption {
 	return func(o *requestOptions) { o.VehicleIDs = vid }
@@ -129,6 +133,9 @@ func (o requestOptions) FetchOpts() []fetch.StatsOption {
 	}
 	if o.withWN8 {
 		opts = append(opts, fetch.WithWN8())
+	}
+	if o.withoutClan {
+		opts = append(opts, fetch.WithoutClan())
 	}
 	if o.VehicleIDs != nil {
 		opts = append(opts, fetch.WithVehicleIDs(o.VehicleIDs...))
