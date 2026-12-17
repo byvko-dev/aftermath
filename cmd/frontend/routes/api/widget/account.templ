@@ -1,7 +1,7 @@
 package widget
 
 import (
-	"context"
+	"errors"
 	"github.com/cufee/aftermath/cmd/frontend/components/widget"
 	"github.com/cufee/aftermath/cmd/frontend/handler"
 	"github.com/cufee/aftermath/internal/database/models"
@@ -15,16 +15,11 @@ import (
 
 var AccountWidget handler.Partial = func(ctx *handler.Context) (templ.Component, error) {
 	accountID := ctx.Path("accountId")
-	if accountID == "" {
+	if _, ok := ctx.Wargaming().RealmFromID(accountID); !ok {
 		return nil, ctx.Redirect("/widget", http.StatusTemporaryRedirect)
 	}
 
-	account, err := ctx.Fetch().Account(ctx.Context, accountID)
-	if err != nil {
-		return nil, ctx.Redirect("/widget", http.StatusTemporaryRedirect)
-	}
-
-	var opts = []client.RequestOption{client.WithWN8()}
+	var opts = []client.RequestOption{client.WithWN8(), client.WithoutClan()}
 	if ref := ctx.Query("ref"); ref != "" {
 		opts = append(opts, client.WithReferenceID(ref))
 	}
@@ -32,7 +27,10 @@ var AccountWidget handler.Partial = func(ctx *handler.Context) (templ.Component,
 		opts = append(opts, client.WithType(models.SnapshotType(t)))
 	}
 
-	cards, _, err := ctx.Client.Stats(language.English).SessionCards(context.Background(), account.ID, time.Now(), opts...)
+	cards, meta, err := ctx.Client.Stats(language.English).SessionCards(ctx.Context, accountID, time.Now(), opts...)
+	if errors.Is(err, client.ErrAccountNotTracked) {
+		return nil, ctx.Redirect("/widget", http.StatusTemporaryRedirect)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +46,7 @@ var AccountWidget handler.Partial = func(ctx *handler.Context) (templ.Component,
 		wopts = append(wopts, widget.WithUnratedOverview(v == "1"))
 	}
 
-	return accountWidget(widget.Widget(account, cards, wopts...)), nil
+	return accountWidget(widget.Widget(meta.Stats["session"].Account, cards, wopts...)), nil
 }
 
 templ accountWidget(widget templ.Component) {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net/http/httptrace"
 	"slices"
 	"sync"
 	"time"
@@ -33,6 +34,7 @@ type multiSourceClient struct {
 	database  database.Client
 	wargaming wargaming.Client
 	averages  averages.Source
+	clans     sync.Map // account ID -> *types.ClanMember, for display only
 }
 
 func NewMultiSourceClient(wargaming wargaming.Client, averages averages.Source, database database.Client) (*multiSourceClient, error) {
@@ -165,45 +167,56 @@ func (c *multiSourceClient) Account(ctx context.Context, id string) (models.Acco
 	return account, nil
 }
 
-/*
-Get live account stats from wargaming
-  - Each request will be retried c.retriesPerRequest times
-  - This function will assume the player ID is valid and optimistically run all request concurrently, returning the first error once all request finish
-*/
 func (c *multiSourceClient) CurrentStats(ctx context.Context, id string, opts ...StatsOption) (AccountStatsOverPeriod, error) {
-	var options statsOptions
-	for _, apply := range opts {
-		apply(&options)
+	options := ParseOptions(opts)
+	stats, averages, err := c.currentStats(ctx, id, options)
+	if options.WithWN8 && err == nil {
+		stats.AddWN8(averages)
 	}
+	return stats, err
+}
 
+func (c *multiSourceClient) currentStats(ctx context.Context, id string, options statsOptions) (AccountStatsOverPeriod, map[string]frame.StatsFrame, error) {
 	realm, ok := c.wargaming.RealmFromID(id)
 	if !ok {
-		return AccountStatsOverPeriod{}, wargaming.ErrRealmNotSupported
+		return AccountStatsOverPeriod{}, nil, wargaming.ErrRealmNotSupported
 	}
 
 	var group sync.WaitGroup
-	group.Add(3)
-
 	var clan types.ClanMember
+	var freshClan bool
 	var account retry.DataWithErr[types.ExtendedAccount]
 	var vehicles retry.DataWithErr[[]types.VehicleStatsFrame]
 	var averages retry.DataWithErr[map[string]frame.StatsFrame]
 
-	go func() {
-		defer group.Done()
+	// The embedded client takes a rate-limit slot before GetConn. Give the larger
+	// tank response the first slot without waiting for it to finish downloading.
+	started := make(chan struct{})
+	signal := sync.OnceFunc(func() { close(started) })
+	tankCtx := httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{GetConn: func(string) { signal() }})
 
+	group.Go(func() {
+		<-started
 		account = retry.Retry(func() (types.ExtendedAccount, error) {
 			return c.wargaming.AccountByID(ctx, realm, id)
 		}, c.retriesPerRequest, c.retrySleepInterval)
-	}()
-	go func() {
-		defer group.Done()
-		// we should not retry this request since it is not critical and will fail on accounts without a clan
-		clan, _ = c.wargaming.AccountClan(ctx, realm, id)
-	}()
-	go func() {
-		defer group.Done()
-
+	})
+	if !options.WithoutClan {
+		group.Go(func() {
+			if cached, ok := c.clans.Load(id); ok {
+				clan = *cached.(*types.ClanMember)
+				return
+			}
+			<-started
+			// The batch API distinguishes no membership from a failed lookup.
+			members, err := c.wargaming.BatchAccountClan(ctx, realm, []string{id})
+			if err == nil {
+				clan, freshClan = members[id]
+			}
+		})
+	}
+	group.Go(func() {
+		defer signal()          // pre-transport error or a client without tracing
 		var vehicleIDs []string // nil array will return all vehicles
 		if options.VehicleIDs != nil && len(options.VehicleIDs) < 100 {
 			// wg only supports 100 vehicles IDs per request
@@ -211,10 +224,10 @@ func (c *multiSourceClient) CurrentStats(ctx context.Context, id string, opts ..
 		}
 
 		vehicles = retry.Retry(func() ([]types.VehicleStatsFrame, error) {
-			return c.wargaming.AccountVehicles(ctx, realm, id, vehicleIDs)
+			return c.wargaming.AccountVehicles(tankCtx, realm, id, vehicleIDs)
 		}, c.retriesPerRequest, c.retrySleepInterval)
 
-		if vehicles.Err != nil || len(vehicles.Data) < 1 || !options.WithWN8 {
+		if vehicles.Err != nil || len(vehicles.Data) < 1 {
 			return
 		}
 
@@ -230,6 +243,9 @@ func (c *multiSourceClient) CurrentStats(ctx context.Context, id string, opts ..
 			vehicles.Data = filtered
 		}
 
+		if !options.WithWN8 {
+			return
+		}
 		var ids []string
 		for _, v := range vehicles.Data {
 			tid := fmt.Sprint(v.TankID)
@@ -237,15 +253,15 @@ func (c *multiSourceClient) CurrentStats(ctx context.Context, id string, opts ..
 		}
 		a, err := c.database.GetVehicleAverages(ctx, ids)
 		averages = retry.DataWithErr[map[string]frame.StatsFrame]{Data: a, Err: err}
-	}()
+	})
 
 	group.Wait()
 
 	if account.Err != nil {
-		return AccountStatsOverPeriod{}, parseWargamingError(account.Err)
+		return AccountStatsOverPeriod{}, nil, parseWargamingError(account.Err)
 	}
 	if vehicles.Err != nil {
-		return AccountStatsOverPeriod{}, parseWargamingError(vehicles.Err)
+		return AccountStatsOverPeriod{}, nil, parseWargamingError(vehicles.Err)
 	}
 	if averages.Err != nil {
 		// not critical, this will only affect WN8
@@ -253,9 +269,13 @@ func (c *multiSourceClient) CurrentStats(ctx context.Context, id string, opts ..
 	}
 
 	stats := WargamingToStats(realm, account.Data, clan, vehicles.Data)
-	if options.WithWN8 {
-		stats.AddWN8(averages.Data)
+	// A full account upsert would overwrite stored membership with an omitted,
+	// failed or cached lookup. Only persist a complete live response.
+	if !freshClan {
+		return stats, averages.Data, nil
 	}
+	c.clans.Store(id, &clan)
+	time.AfterFunc(5*time.Minute, func() { c.clans.CompareAndDelete(id, &clan) })
 
 	go func(account models.Account) {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -267,7 +287,7 @@ func (c *multiSourceClient) CurrentStats(ctx context.Context, id string, opts ..
 		}
 	}(stats.Account)
 
-	return stats, nil
+	return stats, averages.Data, nil
 }
 
 func (c *multiSourceClient) SessionStats(ctx context.Context, id string, sessionStart time.Time, opts ...StatsOption) (AccountStatsOverPeriod, AccountStatsOverPeriod, error) {
@@ -284,25 +304,12 @@ func (c *multiSourceClient) SessionStats(ctx context.Context, id string, session
 
 	var accountSnapshot retry.DataWithErr[models.AccountSnapshot]
 	var vehiclesSnapshots retry.DataWithErr[[]models.VehicleSnapshot]
-	var averages retry.DataWithErr[map[string]frame.StatsFrame]
+	var averages map[string]frame.StatsFrame
 	var current retry.DataWithErr[AccountStatsOverPeriod]
 
 	var group sync.WaitGroup
 	group.Go(func() {
-
-		stats, err := c.CurrentStats(ctx, id, opts...)
-		current = retry.DataWithErr[AccountStatsOverPeriod]{Data: stats, Err: err}
-
-		if err != nil || stats.RegularBattles.Battles < 1 || !options.WithWN8 {
-			return
-		}
-
-		var ids []string
-		for id := range stats.RegularBattles.Vehicles {
-			ids = append(ids, id)
-		}
-		a, err := c.database.GetVehicleAverages(ctx, ids)
-		averages = retry.DataWithErr[map[string]frame.StatsFrame]{Data: a, Err: err}
+		current.Data, averages, current.Err = c.currentStats(ctx, id, options)
 	})
 
 	group.Add(1)
@@ -338,10 +345,6 @@ func (c *multiSourceClient) SessionStats(ctx context.Context, id string, session
 			return AccountStatsOverPeriod{}, AccountStatsOverPeriod{}, ErrSessionNotFound
 		}
 		return AccountStatsOverPeriod{}, AccountStatsOverPeriod{}, accountSnapshot.Err
-	}
-	if averages.Err != nil {
-		// not critical, this will only affect WN8
-		log.Err(averages.Err).Msg("failed to get tank averages")
 	}
 
 	if options.VehicleIDs != nil {
@@ -405,8 +408,8 @@ func (c *multiSourceClient) SessionStats(ctx context.Context, id string, session
 	}
 
 	if options.WithWN8 {
-		career.AddWN8(averages.Data)
-		session.AddWN8(averages.Data)
+		career.AddWN8(averages)
+		session.AddWN8(averages)
 	}
 
 	return session, career, nil
