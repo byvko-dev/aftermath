@@ -3,7 +3,9 @@ package main
 // These are schematic excerpts. Keep the connections fixed and move the
 // whole sheet, so a different crop never invents a new transfer.
 func (m *network) backer() {
-	zoom := (1 + m.rnd(.25)) * m.w / 895
+	// Keep the five-unit backer strokes just below the foreground gauge,
+	// independent of how far a long name stretches the page.
+	zoom := (gauge - 2.8 + m.rnd(1.4)) / 5
 	m.Push()
 	m.DrawRectangle(0, m.header, m.w, float64(m.dst.Rect.Dy())/scale-m.header)
 	m.Clip()
@@ -90,7 +92,7 @@ func (m *network) backer() {
 		hub(492, 343, 13)
 		hub(640, 130, 0)
 		hub(559, 648, 0)
-		m.path(5, link, 438, 611, 438, 648)
+		line(link, 438, 611, 438, 648)
 		hub(438, 617, 0)
 		hub(438, 648, 0)
 	}

@@ -1,13 +1,30 @@
 package main
 
 import (
+	"embed"
 	"image"
 	"image/color"
 	"image/draw"
 	"math"
 	"math/rand/v2"
 	"strconv"
+	"sync"
 )
+
+//go:embed paper/*.jpg paper/*.png
+var paperScans embed.FS
+
+var ticketStock = sync.OnceValues(func() (*image.Gray, *image.Gray) {
+	load := func(name string) *image.Gray {
+		f, err := paperScans.Open("paper/" + name)
+		check(err)
+		defer f.Close()
+		img, _, err := image.Decode(f)
+		check(err)
+		return img.(*image.Gray)
+	}
+	return load("folds.jpg"), load("tears.png")
+})
 
 func (m *network) service() service {
 	if m.routes[m.red] == underground {
@@ -43,8 +60,7 @@ func (m *network) printTicket(l line) {
 	mode := m.service()
 	const seam = 324.
 	right := m.w - ticketMargin
-	// Knock the perforations and a ragged edge out of the paper itself so
-	// the map shows through and the shadow follows the cut.
+	// The map shows through the perforations and the shadow follows the cut.
 	m.DrawCircle(seam, 0, 12)
 	m.DrawCircle(seam, ticketHeight, 12)
 	for i := 0; i < 8; i++ {
@@ -56,23 +72,6 @@ func (m *network) printTicket(l line) {
 		}
 		m.DrawCircle(ticketMargin, ticketHeight/2, 8)
 	}
-	x := seam + 66 + m.rnd(right-seam-132)
-	edge, dir := 0., 1.
-	if m.random.IntN(2) == 0 {
-		edge, dir = ticketHeight, -1
-	}
-	depth := 14 + m.rnd(9)
-	slant := m.rnd(18) - 9
-	m.MoveTo(x-9, edge)
-	for i := 1; i <= 8; i++ {
-		t := float64(i) / 8
-		m.LineTo(x+slant*t-7*(1-t)+m.rnd(3)-1.5, edge+dir*depth*t)
-	}
-	for i := 7; i >= 0; i-- {
-		t := float64(i) / 8
-		m.LineTo(x+slant*t+6*(1-t)+m.rnd(3)-1.5, edge+dir*depth*t)
-	}
-	m.ClosePath()
 	m.Clip()
 	m.InvertMask()
 	m.Push()
@@ -123,22 +122,55 @@ func (m *network) printTicket(l line) {
 }
 
 func (m *network) wear(seam, right float64) {
-	// A shallow fold between columns catches light on one side only.
-	fold := seam + 16 + (right-seam-32)*float64(1+m.random.IntN(3))/4
-	skew := m.rnd(24) - 12
-	m.poly(color.NRGBA{21, 36, 48, 38}, fold-8, 0, fold, 0, fold+skew, ticketHeight, fold+skew-3, ticketHeight)
-	m.poly(color.NRGBA{255, 254, 242, 128}, fold, 0, fold+3, 0, fold+skew+6, ticketHeight, fold+skew, ticketHeight)
-	for range 90 {
-		x := ticketMargin + 5 + m.rnd(right-ticketMargin-10)
-		y := m.rnd(8)
-		if m.random.IntN(2) == 0 {
-			y = ticketHeight - y
+	folds, tears := ticketStock()
+	w, h := m.dst.Rect.Dx(), m.dst.Rect.Dy()
+	// Crop a continuous strip across the stub and body. Only the print
+	// underneath the lettering is worn, so small digits keep their contrast.
+	crop := int(float64(folds.Rect.Dx()) * (.7 + m.rnd(.3)))
+	x0 := m.random.IntN(folds.Rect.Dx() - crop + 1)
+	y0 := m.random.IntN(folds.Rect.Dy() - crop*h/w)
+	flip := m.random.IntN(2) == 0
+	for y := range h {
+		row := folds.Pix[(y0+y*crop/w)*folds.Stride+x0:]
+		for x := range w {
+			i := m.dst.PixOffset(x, y)
+			if m.dst.Pix[i+3] != 255 {
+				continue
+			}
+			u := x * crop / w
+			if flip {
+				u = crop - 1 - u
+			}
+			light := (int(row[u]) - 127) * 3 / 5
+			for c := range 3 {
+				m.dst.Pix[i+c] = uint8(max(0, min(255, int(m.dst.Pix[i+c])+light)))
+			}
 		}
-		m.SetColor(color.NRGBA{255, 250, 228, uint8(35 + m.random.IntN(90))})
-		m.DrawEllipse(x, y, .6+m.rnd(4), .3+m.rnd(.9))
-		m.Fill()
 	}
-	m.grain(19)
+
+	// Two photographed edges. Black is missing paper; the lighter rim is
+	// exposed fibre and mid-grey leaves the stock unchanged.
+	tw, th := tears.Rect.Dx(), tears.Rect.Dy()/2
+	x0 = int((seam + 20 + m.rnd(right-seam-40-float64(tw)/scale)) * scale)
+	y0 = m.random.IntN(2) * th
+	bottom := m.random.IntN(2) == 0
+	for y := range th {
+		dy := y
+		if bottom {
+			dy = h - y - 1
+		}
+		for x := range tw {
+			v := int(tears.GrayAt(x, y0+y).Y)
+			i := m.dst.PixOffset(x0+x, dy)
+			if v < 20 {
+				clear(m.dst.Pix[i : i+4])
+				continue
+			}
+			for c := range 3 {
+				m.dst.Pix[i+c] = uint8(max(0, min(255, int(m.dst.Pix[i+c])+v-128)))
+			}
+		}
+	}
 }
 
 func (m *network) emblem(mode service, ink uint32) {
