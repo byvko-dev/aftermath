@@ -9,6 +9,8 @@ import (
 	"math/rand/v2"
 	"strconv"
 	"sync"
+
+	"github.com/nao1215/imaging"
 )
 
 //go:embed paper/*.jpg paper/*.png
@@ -41,22 +43,28 @@ func (m *network) ticket(l line, y float64) {
 	paper.random = rand.New(rand.NewPCG(id, m.accountBattles))
 	paper.page = newPage(m.w, ticketHeight)
 	// Bound the rise at the ends instead of the angle on wider cards.
-	rise := math.Copysign(7+paper.rnd(6), paper.rnd(1)-.5)
+	rise := math.Copysign(4+paper.rnd(5), paper.rnd(1)-.5)
 	x, dy := paper.rnd(20)-10, paper.rnd(6)-3
-	paper.printTicket(l)
-	shadow := image.NewRGBA(paper.dst.Bounds())
-	draw.DrawMask(shadow, shadow.Bounds(), image.NewUniform(color.RGBA{3, 6, 10, 42}), image.Point{}, paper.dst, image.Point{}, draw.Src)
+	fold := paper.printTicket(l)
+	// The shadow stays on the map as the paper lifts away from it.
+	const pad = 8 * scale
+	bounds := paper.dst.Bounds()
+	bounds.Max.Y += 2 * pad
+	shadow := image.NewRGBA(bounds)
+	draw.DrawMask(shadow, paper.dst.Rect.Add(image.Pt(0, pad)), image.NewUniform(color.RGBA{3, 6, 10, 46}), image.Point{}, paper.dst, image.Point{}, draw.Src)
+	bent := image.NewRGBA(bounds)
+	paper.bend(bent, fold, pad)
 
 	m.Push()
 	m.Translate(x, y+dy)
 	m.RotateAbout(math.Atan2(2*rise, m.w), m.w/2, ticketHeight/2)
 	m.Scale(1./scale, 1./scale)
-	m.DrawImage(shadow, scale, 3*scale)
-	m.DrawImage(paper.dst, 0, 0)
+	m.DrawImage(imaging.Blur(shadow, 1.7*scale), scale, 2*scale-pad)
+	m.DrawImage(bent, 0, -pad)
 	m.Pop()
 }
 
-func (m *network) printTicket(l line) {
+func (m *network) printTicket(l line) int {
 	mode := m.service()
 	const seam = 324.
 	right := m.w - ticketMargin
@@ -109,7 +117,7 @@ func (m *network) printTicket(l line) {
 			m.poly(rgb(0xe68b36), x, ticketHeight-16, x+7, ticketHeight-16, x-5, ticketHeight, x-12, ticketHeight)
 		}
 	}
-	m.wear(seam, right)
+	fold := m.wear(seam, right)
 	m.Translate(80, ticketHeight/2)
 	m.Scale(.92, .92)
 	m.emblem(mode, l.bandColor())
@@ -119,9 +127,10 @@ func (m *network) printTicket(l line) {
 	for i, k := range overview {
 		m.value(l, k, seam+16+(float64(i)+.5)*dx, 54, dx, 30, navy)
 	}
+	return fold
 }
 
-func (m *network) wear(seam, right float64) {
+func (m *network) wear(seam, right float64) int {
 	folds, tears := ticketStock()
 	w, h := m.dst.Rect.Dx(), m.dst.Rect.Dy()
 	// Crop a continuous strip across the stub and body. Only the print
@@ -130,22 +139,36 @@ func (m *network) wear(seam, right float64) {
 	x0 := m.random.IntN(folds.Rect.Dx() - crop + 1)
 	y0 := m.random.IntN(folds.Rect.Dy() - crop*h/w)
 	flip := m.random.IntN(2) == 0
+	columns := make([]int, w)
 	for y := range h {
 		row := folds.Pix[(y0+y*crop/w)*folds.Stride+x0:]
 		for x := range w {
-			i := m.dst.PixOffset(x, y)
-			if m.dst.Pix[i+3] != 255 {
-				continue
-			}
 			u := x * crop / w
 			if flip {
 				u = crop - 1 - u
 			}
-			light := (int(row[u]) - 127) * 3 / 5
+			columns[x] += int(row[u])
+			i := m.dst.PixOffset(x, y)
+			if m.dst.Pix[i+3] != 255 {
+				continue
+			}
+			light := (int(row[u]) - 127) / 9
 			for c := range 3 {
 				m.dst.Pix[i+c] = uint8(max(0, min(255, int(m.dst.Pix[i+c])+light)))
 			}
 		}
+	}
+
+	// Find one crease from the scan's strongest light-to-dark transition.
+	fold, contrast := 0, -1
+	for x := 100 * scale; x < w-100*scale; x++ {
+		d := columns[x+4*scale] - columns[x-4*scale]
+		if max(d, -d) > contrast {
+			fold, contrast = x, max(d, -d)
+		}
+	}
+	if m.random.IntN(4) != 0 {
+		return fold
 	}
 
 	// Two photographed edges. Black is missing paper; the lighter rim is
@@ -167,8 +190,41 @@ func (m *network) wear(seam, right float64) {
 				continue
 			}
 			for c := range 3 {
-				m.dst.Pix[i+c] = uint8(max(0, min(255, int(m.dst.Pix[i+c])+v-128)))
+				m.dst.Pix[i+c] = uint8(max(0, min(255, int(m.dst.Pix[i+c])+(v-128)/3)))
 			}
+		}
+	}
+	return fold
+}
+
+func (m *network) bend(dst *image.RGBA, fold, pad int) {
+	w, h := m.dst.Rect.Dx(), m.dst.Rect.Dy()
+	left := m.random.IntN(2) == 0
+	lift := 4 + m.rnd(2)
+	for x := range w {
+		edge := w - x
+		if left {
+			edge = x
+		}
+		curl := min(1, max(0, 1-(float64(edge)/scale-ticketMargin)/125))
+		ridge := math.Exp(-math.Abs(float64(x-fold)) / (42 * scale))
+		offset := float64(pad) - scale*(lift*curl*curl+2*ridge)
+		// Shift the entire printed column, including its transparent cuts.
+		dy := int(offset)
+		frac := int((offset - float64(dy)) * 256)
+		i := dst.PixOffset(x, dy)
+		var prev [4]int
+		for y := range h {
+			j := m.dst.PixOffset(x, y)
+			for c := range 4 {
+				v := int(m.dst.Pix[j+c])
+				dst.Pix[i+c] = uint8((prev[c]*frac + v*(256-frac) + 128) >> 8)
+				prev[c] = v
+			}
+			i += dst.Stride
+		}
+		for c := range 4 {
+			dst.Pix[i+c] = uint8((prev[c]*frac + 128) >> 8)
 		}
 	}
 }
