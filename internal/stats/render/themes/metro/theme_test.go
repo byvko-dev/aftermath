@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"math"
 	"strconv"
 	"strings"
 	"testing"
@@ -20,6 +21,28 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/text/language"
 )
+
+func TestBackerAtlas(t *testing.T) {
+	for i, sheet := range atlas {
+		atOrigin := 0
+		for _, r := range sheet {
+			require.GreaterOrEqual(t, len(r.xy), 4, "sheet %d", i)
+			require.Zero(t, len(r.xy)%2, "incomplete station on sheet %d", i)
+			for j := 0; j < len(r.xy); j += 2 {
+				x, y := r.xy[j], r.xy[j+1]
+				if x == 0 && y == 0 {
+					atOrigin++
+				}
+				if j > 0 {
+					dx, dy := math.Abs(x-r.xy[j-2]), math.Abs(y-r.xy[j-1])
+					require.Positive(t, dx+dy, "duplicate station on sheet %d", i)
+					require.True(t, dx == 0 || dy == 0 || dx == dy, "off-grid bend on sheet %d", i)
+				}
+			}
+		}
+		require.GreaterOrEqual(t, atOrigin, 2, "the crop needs an interchange on sheet %d", i)
+	}
+}
 
 func TestStationComparison(t *testing.T) {
 	var stats, previous fetch.StatsWithVehicles

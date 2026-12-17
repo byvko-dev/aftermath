@@ -1,26 +1,54 @@
 package metro
 
+import "math/rand/v2"
+
+type rail struct {
+	color uint32
+	xy    []float64
+}
+
+// Print local route colors as tints of the same paper. Mix a little navy
+// into the ink so even a yellow or silver line survives the reduction.
+func backerInk(ink uint32, empty bool) uint32 {
+	strength := uint32(8)
+	if empty {
+		strength = 24
+	}
+	var tint uint32
+	for _, shift := range []int{16, 8, 0} {
+		paper := uint32(stock) >> shift & 255
+		channel := (3*(ink>>shift&255) + (navy >> shift & 255)) / 4
+		mixed := (paper*(100-strength) + channel*strength) / 100
+		tint |= mixed << shift
+	}
+	return tint
+}
+
 // These are schematic excerpts. Keep the connections fixed and move the
 // whole sheet, so a different crop never invents a new transfer.
 func (m *network) backer() {
+	// Choose independently of the foreground service and ticket streams.
+	// The three original hand-drawn sheets still match their service.
+	index := rand.New(rand.NewPCG(m.accountID, ^m.accountID)).IntN(len(atlas) + 3)
+	empty := !m.hasRegular && len(m.rating.values) == 0
 	// Keep the five-unit backer strokes just below the foreground gauge,
 	// independent of how far a long name stretches the page.
 	zoom := (gauge - 2.8 + m.rnd(1.4)) / 5
 	m.Push()
-	jade, ash, sand, rose, link := uint32(0xe7ede3), uint32(0xe9ece8), uint32(0xf3ebe0), uint32(0xf3eae3), uint32(0xe3e7e1)
-	if !m.hasRegular && len(m.rating.values) == 0 {
+	defer m.Pop()
+	link := uint32(0xe3e7e1)
+	if empty {
 		// Show the connected network rather than enlarging an empty stop.
 		// Pan around the hubs so every crop contains a recognizable junction.
 		zoom = 1.1 + m.rnd(.4)
-		jade, ash, sand, rose, link = 0xc1dcd1, 0xd4dfe3, 0xecd8b9, 0xe7c8bf, 0xc4cbce
-		m.Translate(m.w*.62, m.header+147)
+		link = 0xc4cbce
+		m.Translate(m.w*.72, m.header+147)
 		m.Scale(zoom, zoom)
-		hubY := map[service]float64{tram: 465, ferry: 436, express: 369}[m.mode]
-		m.Translate(-450+m.rnd(190)-95, -hubY+m.rnd(160)-80)
+		m.Translate(m.rnd(130)-65, m.rnd(130)-65)
 	} else {
-		m.Translate(m.w/2, m.header+324)
+		m.Translate(m.w/2, m.header+min(324, (float64(m.Height())-m.header)/2))
 		m.Scale(zoom, zoom)
-		m.Translate(-450+m.rnd(160)-80, -330+m.rnd(120)-60)
+		m.Translate(m.rnd(160)-80, m.rnd(80)-40)
 	}
 	line := func(ink uint32, xy ...float64) {
 		m.routePath(xy...)
@@ -38,6 +66,36 @@ func (m *network) backer() {
 		m.box(x-10, y-10, 20+span, 20, 10, link)
 		m.box(x-6, y-6, 12+span, 12, 6, stock)
 	}
+	if index < len(atlas) {
+		// Omit minor stops on bends, but always mark a transfer where
+		// routes share a station. Crossings alone don't imply a transfer.
+		seen := make(map[[2]float64]bool)
+		for _, r := range atlas[index] {
+			ink := backerInk(r.color, empty)
+			xy := r.xy
+			line(ink, xy...)
+			for i := 0; i < len(xy); i += 2 {
+				p := [2]float64(xy[i:])
+				if seen[p] {
+					hub(p[0], p[1], 0)
+					continue
+				}
+				seen[p] = true
+				if i > 0 && i+2 < len(xy) {
+					dx, dy := p[0]-xy[i-2], p[1]-xy[i-1]
+					if dx*(xy[i+3]-p[1]) != dy*(xy[i+2]-p[0]) {
+						continue
+					}
+				}
+				stops(ink, p[0], p[1])
+			}
+		}
+		return
+	}
+	hubY := map[service]float64{tram: 465, ferry: 436, express: 369}[m.mode]
+	m.Translate(-450, -hubY)
+	jade, ash := backerInk(0x008849, empty), backerInk(0x4888ae, empty)
+	sand, rose := backerInk(0xf09619, empty), backerInk(0xe12828, empty)
 	switch m.mode {
 	case tram:
 		// Croydon loop, then Sandilands and the fork at Arena.
@@ -99,5 +157,4 @@ func (m *network) backer() {
 		hub(438, 617, 0)
 		hub(438, 648, 0)
 	}
-	m.Pop()
 }
