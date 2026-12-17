@@ -29,7 +29,7 @@ func (r *client) PeriodCards(ctx context.Context, accountId string, from time.Ti
 
 	// cache account and record session snapshots
 	go func(id, reference string) {
-		_, err = r.database.GetAccountByID(ctx, id)
+		_, err := r.database.GetAccountByID(ctx, id)
 		if !database.IsNotFound(err) {
 			// account was found or some other error happened - no need to do anything here
 			return
