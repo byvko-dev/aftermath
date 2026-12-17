@@ -30,7 +30,7 @@ type widgetEndpointResponse struct {
 	Cards   session.Cards        `json:"cards"`
 }
 
-func customWidgetFromID(ctx context.Context, core core.Client, widgetID string) (widgetEndpointResponse, error) {
+func customWidgetFromID(ctx context.Context, core core.Client, widgetID string, opts ...client.RequestOption) (widgetEndpointResponse, error) {
 	settings, err := core.Database().GetWidgetSettings(ctx, widgetID)
 	if err != nil {
 		return widgetEndpointResponse{}, err
@@ -50,8 +50,8 @@ func customWidgetFromID(ctx context.Context, core core.Client, widgetID string) 
 		return widgetEndpointResponse{}, errors.New("private accounts cannot be tracked")
 	}
 
-	var opts = []client.RequestOption{client.WithWN8(), client.WithReferenceID(settings.ID), client.WithType(models.SnapshotTypeWidget)}
-	cards, _, err := core.Stats(language.English).SessionCards(context.Background(), account.ID, time.Now(), opts...)
+	opts = append(opts, client.WithWN8(), client.WithReferenceID(settings.ID), client.WithType(models.SnapshotTypeWidget))
+	cards, meta, err := core.Stats(language.English).SessionCards(ctx, account.ID, time.Now(), opts...)
 	if err != nil {
 		if errors.Is(err, fetch.ErrSessionNotFound) {
 			core.Background().Go(func() {
@@ -79,7 +79,7 @@ func customWidgetFromID(ctx context.Context, core core.Client, widgetID string) 
 		}
 		return widgetEndpointResponse{}, err
 	}
-	return widgetEndpointResponse{Account: account, Cards: cards, Options: settings.Style, version: models.TimeToString(settings.UpdatedAt)}, nil
+	return widgetEndpointResponse{Account: meta.Stats["session"].Account, Cards: cards, Options: settings.Style, version: models.TimeToString(settings.UpdatedAt)}, nil
 }
 
 var CustomLiveWidget handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Component, error) {
@@ -88,7 +88,7 @@ var CustomLiveWidget handler.Page = func(ctx *handler.Context) (handler.Layout, 
 		return nil, nil, ctx.Redirect("/app", http.StatusMovedPermanently)
 	}
 
-	widgetData, err := customWidgetFromID(ctx.Context, ctx.Client, widgetID)
+	widgetData, err := customWidgetFromID(ctx.Context, ctx.Client, widgetID, client.WithoutClan())
 	if err != nil {
 		if database.IsNotFound(err) {
 			return nil, nil, ctx.Redirect("/app", http.StatusTemporaryRedirect)
@@ -112,12 +112,7 @@ var CustomLiveWidgetJSON handler.Endpoint = func(ctx *handler.Context) error {
 }
 
 templ customLiveWidget(id, version string, widget templ.Component) {
-	<div class="min-w-max">
-		@widget
-	</div>
-	<style>
-    :root { background-color: rgba(0, 0, 0, 0); white-space: nowrap; }
-  </style>
+	@liveWidget(widget)
 	@logic.EmbedMinifiedScript(customLiveWidgetScript(logic.StringIfElse("ws", "wss", constants.DevMode), constants.FrontendHost, id, version), logic.StringIfElse("ws", "wss", constants.DevMode), constants.FrontendHost, id, version)
 }
 
@@ -148,54 +143,33 @@ script customLiveWidgetScript(protocol, host, id, version string) {
 }
 
 var LiveWidget handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Component, error) {
-	accountID := ctx.Path("accountId")
-	if accountID == "" {
-		return nil, nil, errors.New("invalid account id")
-	}
-
-	account, err := ctx.Fetch().Account(ctx.Context, accountID)
-	if err != nil {
-		return nil, nil, errors.New("invalid account id")
-	}
-
-	var opts = []client.RequestOption{client.WithWN8()}
-	cards, _, err := ctx.Client.Stats(language.English).SessionCards(context.Background(), account.ID, time.Now(), opts...)
+	data, err := accountWidgetData(ctx, client.WithoutClan())
 	if err != nil {
 		return nil, nil, err
 	}
-
-	var wopts = widget.WidgetOptions{widget.WithAutoReload()}
-	if v, err := strconv.Atoi(ctx.Query("vl")); err == nil && v >= 0 && v <= 10 {
-		wopts = append(wopts, widget.WithVehicleLimit(int(v)))
-	}
-	if v := ctx.Query("or"); v != "" {
-		wopts = append(wopts, widget.WithRatingOverview(v == "1"))
-	}
-	if v := ctx.Query("ou"); v != "" {
-		wopts = append(wopts, widget.WithUnratedOverview(v == "1"))
-	}
-
-	return layouts.StyleOnly, liveWidget(widget.Widget(account, cards, wopts...)), nil
+	return layouts.StyleOnly, liveWidget(widget.Widget(data.Account, data.Cards, widget.WithAutoReload(), widget.WithStyle(&data.Options))), nil
 }
 
 var LiveWidgetJSON handler.Endpoint = func(ctx *handler.Context) error {
-	accountID := ctx.Path("accountId")
-	if accountID == "" {
-		return ctx.JSON(map[string]string{"error": "invalid account id"})
-	}
-
-	account, err := ctx.Fetch().Account(ctx.Context, accountID)
-	if err != nil {
-		return ctx.JSON(map[string]string{"error": "invalid account id"})
-	}
-
-	var opts = []client.RequestOption{client.WithWN8()}
-	cards, _, err := ctx.Client.Stats(language.English).SessionCards(context.Background(), account.ID, time.Now(), opts...)
+	data, err := accountWidgetData(ctx)
 	if err != nil {
 		return ctx.JSON(map[string]string{"error": err.Error()})
 	}
+	return ctx.JSON(data)
+}
 
-	var wopts = widget.WidgetOptions{widget.WithAutoReload()}
+func accountWidgetData(ctx *handler.Context, opts ...client.RequestOption) (widgetEndpointResponse, error) {
+	accountID := ctx.Path("accountId")
+	if _, ok := ctx.Wargaming().RealmFromID(accountID); !ok {
+		return widgetEndpointResponse{}, errors.New("invalid account id")
+	}
+	opts = append(opts, client.WithWN8())
+	cards, meta, err := ctx.Client.Stats(language.English).SessionCards(ctx.Context, accountID, time.Now(), opts...)
+	if err != nil {
+		return widgetEndpointResponse{}, err
+	}
+
+	var wopts widget.WidgetOptions
 	if v, err := strconv.Atoi(ctx.Query("vl")); err == nil && v >= 0 && v <= 10 {
 		wopts = append(wopts, widget.WithVehicleLimit(int(v)))
 	}
@@ -206,14 +180,11 @@ var LiveWidgetJSON handler.Endpoint = func(ctx *handler.Context) error {
 		wopts = append(wopts, widget.WithUnratedOverview(v == "1"))
 	}
 
-	return ctx.JSON(widgetEndpointResponse{Account: account, Cards: cards, Options: wopts.Style()})
+	return widgetEndpointResponse{Account: meta.Stats["session"].Account, Cards: cards, Options: wopts.Style()}, nil
 }
 
 templ liveWidget(widget templ.Component) {
 	<div class="min-w-max">
 		@widget
 	</div>
-	<style>
-    :root { background-color: rgba(0, 0, 0, 0); white-space: nowrap; }
-  </style>
 }
