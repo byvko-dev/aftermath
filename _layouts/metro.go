@@ -14,6 +14,7 @@ const (
 	redLine   = 0xf04329
 	greenLine = 0x00964d
 	goldLine  = 0xffb400
+	blueLine  = 0x2269c2
 	gauge     = 14
 )
 
@@ -49,7 +50,7 @@ func transit(r report, design string) image.Image {
 		m.crossrail()
 	} else {
 		m.parallel = true
-		m.interchange()
+		m.interchange(design == "split")
 	}
 	return m.dst
 }
@@ -97,9 +98,14 @@ func (m *network) rail(ink uint32, xy ...float64) {
 	m.Stroke()
 }
 
-func (m *network) stop(x, y float64) {
-	m.dot(x, y, 13, navy)
-	m.dot(x, y, 8.5, stock)
+func (m *network) stop(x, y float64, fill uint32) {
+	m.dot(x, y, 14, navy)
+	m.stationRing(x, y, fill)
+}
+
+func (m *network) stationRing(x, y float64, fill uint32) {
+	m.dot(x, y, 10.5, fill)
+	m.dot(x, y, 5, stock)
 }
 
 func (m *network) transfer(start, end, y float64) {
@@ -275,7 +281,7 @@ func (m *network) crossrail() {
 			sx -= shift
 		}
 		if l.award == "" {
-			m.stop(sx, y)
+			m.stop(sx, y, stock)
 		} else {
 			lane := lanes[l.award]
 			m.transfer(lane, x, y)
@@ -298,7 +304,7 @@ func (m *network) branch(col uint32, a, b c.Tag, y, end, lane float64) {
 	}
 	for i, k := range []c.Tag{a, b} {
 		cx := 94. + float64(i)*172
-		m.stop(cx, y)
+		m.stop(cx, y, stock)
 		m.value(m.a, k, cx, y+42, 156, 35, navy)
 	}
 }

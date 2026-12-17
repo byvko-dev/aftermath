@@ -100,6 +100,17 @@ func examples(n int, variant string) (report, report) {
 	end := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
 	session, career, err := tests.StaticTestingFetch().SessionStats(ctx, tests.DefaultAccountNA, end.AddDate(0, 0, -2))
 	check(err)
+	if variant == "fleet" {
+		// Replay the randomized WN8 samples from the marked ten-vehicle maps.
+		for i, pair := range [][2]int{
+			{1321, 3378}, {2570, 3890}, {629, 380}, {2318, 1454}, {857, 1515},
+			{1103, 3559}, {2222, 720}, {2798, 1943}, {3115, 3690}, {289, 3228},
+		} {
+			id := strconv.Itoa(i)
+			session.RegularBattles.Vehicles[id].StatsFrame.SetWN8(pair[0])
+			career.RegularBattles.Vehicles[id].StatsFrame.SetWN8(pair[1])
+		}
+	}
 	names := []string{"Progetto CC55 mod. 54", "Lorraine Бесстрашный", "FV4201 Chieftain Proto", "巴顿 M48", "B-C 25 t", "ИС-7", "E 100", "Rhm.-B. WT", "Leopard 1", "T-62A", "B1", "T29"}
 	tiers := []int{8, 8, 9, 10, 10, 10, 10, 8, 10, 10, 4, 7}
 	var ids []string

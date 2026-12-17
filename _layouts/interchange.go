@@ -14,7 +14,7 @@ func (l line) direction() int {
 
 // Keep the numbers in one line per vehicle. The name and figures meet at
 // their station, so even a very wide label has an unambiguous reading order.
-func (m *network) interchange() {
+func (m *network) interchange(split bool) {
 	groups := [][]c.Tag{{wr, dmg}, {games, tier}}
 	if m.a.name == "Rating" {
 		groups[1][1] = c.TagDamageRatio
@@ -24,8 +24,11 @@ func (m *network) interchange() {
 	}
 	x := max(382., m.nameWidth+69)
 	m.measure(x + max(513, m.valuesWidth+91))
-	top, base := m.header+56, m.header+260
-	y := base + 12
+	mid, base := m.header+149, m.header+240
+	if split {
+		base += 38
+	}
+	y := base + 32
 	pitch := max(45., 82-5*float64(len(m.vehicles)))
 	var stops []float64
 	if len(m.vehicles) > 0 {
@@ -45,30 +48,40 @@ func (m *network) interchange() {
 	}
 	m.begin(bottom)
 	const gap = 40
-	east := m.w - 35
-	dx := (east - 12 - x - gap) / float64(len(groups[0]))
-	m.rail(goldLine, x+gap+dx/2, top, east-50, top, east, top+50, east, base-50, east-50, base, 0, base)
-	m.score(m.a, x/2, top+77, x-84, 100, navy, navy)
-	if len(stops) > 0 {
-		m.rail(redLine, x, m.header, x, y+24)
-		m.rail(greenLine, x+gap, m.header, x+gap, y+24)
-		m.transfer(x, x+gap, base)
-		m.dot(x+gap/2, base, 9, m.a.bandColor())
-		m.dot(x, base+58, 16, redLine)
-		m.dot(x+gap, base+58, 16, greenLine)
-		m.chevron(x, base+58, -1, stock)
-		m.chevron(x+gap, base+58, 1, stock)
+	center := x + gap/2
+	dx := (m.w - center - 48) / float64(len(groups[0]))
+	if split {
+		top, bottom := mid-94, mid+107
+		m.rail(blueLine, x, m.header, x, bottom-45, x+45, bottom, m.w, bottom)
+		m.rail(goldLine, x/2, top, m.w-35, top, m.w+10, top-45)
+		m.stop(x/2, top, m.a.bandColor())
+		m.score(m.a, x/2, mid-12, x-84, 100, navy, navy)
+		for j, k := range groups[0] {
+			cx := center + 27 + dx*(float64(j)+.5)
+			m.stop(cx, top, goldLine)
+			m.stop(cx, bottom, blueLine)
+			m.value(m.a, k, cx, top+45, dx-5, 35, navy)
+			m.value(m.a, groups[1][j], cx, bottom-73, dx-5, 35, navy)
+		}
+	} else {
+		m.rail(goldLine, center, m.header, center, mid-34, center+34, mid, m.w, mid)
+		m.stop(center, mid-75, m.a.bandColor())
+		m.score(m.a, center/2, mid-24, center-84, 100, navy, navy)
+		for j, k := range groups[0] {
+			cx := center + 27 + dx*(float64(j)+.5)
+			m.stop(cx-18, mid, goldLine)
+			m.stop(cx+18, mid, goldLine)
+			m.value(m.a, k, cx, mid-75, dx-5, 35, navy)
+			m.value(m.a, groups[1][j], cx, mid+46, dx-5, 35, navy)
+		}
 	}
-	for i, keys := range groups {
-		cy, sy := top, top+45
-		if i == 1 {
-			cy, sy = base, base-73
-		}
-		for j, k := range keys {
-			cx := x + gap + dx*(float64(j)+.5)
-			m.stop(cx, cy)
-			m.value(m.a, k, cx, sy, dx-5, 35, navy)
-		}
+	if len(stops) > 0 {
+		m.rail(greenLine, 0, base, x-8, base, x+gap, base+48, x+gap, y+24)
+		m.rail(redLine, 0, base+28, x-36, base+28, x, base+64, x, y+24)
+		m.dot(x, base+78, 16, redLine)
+		m.dot(x+gap, base+78, 16, greenLine)
+		m.chevron(x, base+78, -1, stock)
+		m.chevron(x+gap, base+78, 1, stock)
 	}
 	if m.b.name != "" {
 		m.rule(rgb(navy), 0, y+24, m.w, 126)
@@ -82,7 +95,7 @@ func (m *network) interchange() {
 		return
 	}
 	w := m.w - x - 91
-	m.columns(x+60, w, base+58, nil)
+	m.columns(x+60, w, base+78, nil)
 	for i, l := range m.vehicles {
 		cy, ty := stops[i], stops[i]
 		if l.award != "" {
@@ -91,12 +104,12 @@ func (m *network) interchange() {
 		}
 		d := l.direction()
 		sx := x + float64(d+1)*gap/2
-		if d == 0 {
+		if (!split && l.award != "") || d == 0 {
 			m.transfer(x, x+gap, cy)
+			m.stationRing(sx, cy, l.bandColor())
 		} else {
-			m.stop(sx, cy)
+			m.stop(sx, cy, l.bandColor())
 		}
-		m.dot(sx, cy, 8.5, l.bandColor())
 		m.text(station, rgb(navy), x-35, ty, right, l.name)
 		m.columns(x+60, w, cy, &l)
 	}

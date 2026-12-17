@@ -12,10 +12,10 @@ The PNGs in `.amp/in/` are named by theme, view and scenario. JPEG previews in `
 
 Append `atlas` to the command for the concept collection, or `atlas 19` for just the metro map. The numbered `study-*.jpg` images use the same five-tank session in a single run. These are fixed compositions for exploring art direction, not responsive layouts.
 
-Append `metro` for paired maps with and without the rating strip. Each pair uses the same regular results for 1–10 tanks. Every route uses the same stroke. The prototypes use English captions.
+Append `metro` for maps with and without the rating strip. The 1–10 vehicle series replays the mock WN8 samples from the ten-vehicle reference so the two layouts show the same scores on every run. The prototypes use English captions.
 
-The straight maps use two vertical tracks: red for below the baseline and green for above. Use the first difference in WN8, average damage, then win rate. A shared vehicle stop means no difference or no comparison. Station centers use Aftermath’s WN8 colors. Gold connects the overview stats.
+The red and green tracks enter from the left and turn down. Session compares each vehicle with its own career, newest first. Career compares each vehicle with the account, most battles first. Compact shows only career highlights. The WN8 ring sits on red for below, green for above, or between tracks for a tie or missing comparison. The comparison uses the first difference in WN8, average damage, then win rate.
 
-- `straight-session` compares the session in each vehicle with that vehicle’s career stats, newest first.
-- `straight-career` compares each vehicle with the player’s account-wide career stats, most battles first. `compact-career` uses the same comparison on the shorter highlights list.
+- `paired` runs one gold line between the overview rows with two stops per column. Highlights span the tracks with the ring on the relevant side.
+- `split` uses gold for the upper row and blue for the lower row. The vehicle stops stay circular when a comparison is available.
 - Crossrail follows recent tanks in red. A red center marks Biggest Impact. Green continues from damage to Best Performance and gold from battles to Favorite Tank. If an award is absent, that route ends at the overview. The reordered five-tank fixture moves the Lorraine to the newest position to exercise the reverse bend.
