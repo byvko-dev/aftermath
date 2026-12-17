@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"github.com/cufee/aftermath/internal/localization"
+	"github.com/cufee/aftermath/tests"
 	"golang.org/x/image/draw"
 )
 
@@ -16,6 +17,24 @@ func main() {
 	check(os.MkdirAll(".amp/in/artifacts", 0755))
 	if len(os.Args) > 1 && os.Args[1] == "atlas" {
 		atlas(os.Args[2:])
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "services" {
+		for _, id := range []string{tests.DefaultAccountNA, tests.DefaultAccountEU, tests.DefaultAccountAS} {
+			s, c := accountExamples(id, 5, "fleet")
+			p := palettes["junction"]
+			lines, _ := p.services(s.accountID)
+			fmt.Println(id, "red", lines[p.red], "green", lines[p.green], "blue", lines[p.blue])
+			save(id+"-session", transit(s, "junction"))
+			c.awards = nil
+			save(id+"-career", transit(c, "junction"))
+			if id == tests.DefaultAccountNA {
+				for _, design := range []string{"plain", "signs", "original", "london", "new-york", "hong-kong"} {
+					save(design, transit(s, design))
+				}
+			}
+		}
+		save("station-colors", paletteKey())
 		return
 	}
 	type scenario struct {

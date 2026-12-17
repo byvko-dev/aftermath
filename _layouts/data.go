@@ -23,11 +23,13 @@ import (
 
 type line struct {
 	name, award, band string
+	vehicleTier       string
 	values            map[c.Tag]string
 	mark              color.Color
 	delta             map[c.Tag]int
 }
 type report struct {
+	accountID           string
 	player, view, date  string
 	modes, rows, awards []line
 	omitted             int
@@ -96,9 +98,13 @@ func total(a *fetch.AccountStatsOverPeriod) {
 }
 
 func examples(n int, variant string) (report, report) {
+	return accountExamples(tests.DefaultAccountNA, n, variant)
+}
+
+func accountExamples(accountID string, n int, variant string) (report, report) {
 	ctx := context.Background()
 	end := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
-	session, career, err := tests.StaticTestingFetch().SessionStats(ctx, tests.DefaultAccountNA, end.AddDate(0, 0, -2))
+	session, career, err := tests.StaticTestingFetch().SessionStats(ctx, accountID, end.AddDate(0, 0, -2))
 	check(err)
 	if variant == "fleet" {
 		// Replay the randomized WN8 samples from the marked ten-vehicle maps.
@@ -136,11 +142,13 @@ func examples(n int, variant string) (report, report) {
 	}
 	glossary, err := tests.StaticTestingDatabase().GetVehicles(ctx, ids)
 	check(err)
+	tierByTitle := make(map[string]string, len(ids))
 	for i, id := range ids {
 		v := glossary[id]
 		v.LocalizedNames[language.English] = names[i]
 		v.Tier = tiers[i]
 		glossary[id] = v
+		tierByTitle[logic.IntToRoman(v.Tier)+" "+v.Name(language.English)] = strconv.Itoa(v.Tier)
 	}
 	player := "[" + career.Account.ClanTag + "]  " + career.Account.Nickname
 	switch n {
@@ -162,12 +170,13 @@ func examples(n int, variant string) (report, report) {
 	printer, err := localization.NewPrinterWithFallback("stats", language.English, language.English)
 	check(err)
 	opts := []c.Option{c.WithPrinter(printer, language.English)}
-	a := report{player: player, view: "Session", date: "Dec 13–15, 2026"}
-	b := report{player: player, view: "Career", date: "Dec 15, 2022 – Dec 15, 2026"}
+	a := report{accountID: session.Account.ID, player: player, view: "Session", date: "Dec 13–15, 2026"}
+	b := report{accountID: career.Account.ID, player: player, view: "Career", date: "Dec 15, 2022 – Dec 15, 2026"}
 	if variant == "selected" {
 		opts = append(opts, c.WithVehicleIDs(ids...))
-		a.view += " · VIII " + names[0]
-		b.view += " · VIII " + names[0]
+		vehicle := fmt.Sprintf(" · %d %s", tiers[0], names[0])
+		a.view += vehicle
+		b.view += vehicle
 	}
 	sc, err := s.NewCards(session, career, glossary, opts...)
 	check(err)
@@ -247,6 +256,11 @@ func examples(n int, variant string) (report, report) {
 	}
 	if a.omitted > 0 {
 		a.view += fmt.Sprintf(" · %d of %d", len(a.rows), n)
+	}
+	for _, rows := range [][]line{a.rows, a.awards, b.rows, b.awards} {
+		for i := range rows {
+			rows[i].vehicleTier = tierByTitle[rows[i].name]
+		}
 	}
 	return a, b
 }

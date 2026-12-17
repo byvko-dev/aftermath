@@ -3,6 +3,7 @@ package main
 import (
 	"image"
 	"math"
+	"strings"
 
 	c "github.com/cufee/aftermath/internal/stats/prepare/common/v1"
 )
@@ -27,10 +28,11 @@ var (
 
 type network struct {
 	poster
+	routePalette
 	w, header, nameWidth, valuesWidth float64
 	vehicles                          []line
-	wnWidth                           float64
-	parallel                          bool
+	routes                            map[uint32]service
+	signs                             bool
 }
 
 func transit(r report, design string) image.Image {
@@ -39,17 +41,29 @@ func transit(r report, design string) image.Image {
 	if len(r.modes) > 1 {
 		m.b = r.modes[1]
 	}
-	for _, l := range m.vehicles {
+	for j := range m.vehicles {
+		l := &m.vehicles[j]
+		// Both regular and highlighted cards include the tier as a prefix.
+		if design != "crossrail" && l.vehicleTier != "" {
+			_, l.name, _ = strings.Cut(l.name, " ")
+		}
 		m.nameWidth = max(m.nameWidth, station.width(l.name))
-		m.wnWidth = max(m.wnWidth, figure.width(l.values[wn]))
 		for i, k := range tankKeys {
-			m.valuesWidth = max(m.valuesWidth, (figure.width(l.values[k])+25)/[]float64{.21, .28, .26, .23}[i])
+			m.valuesWidth = max(m.valuesWidth, (figure.width(l.values[k])+14)/[]float64{.21, .28, .26, .23}[i])
 		}
 	}
 	if design == "crossrail" {
 		m.crossrail()
 	} else {
-		m.parallel = true
+		m.routePalette = palettes[design]
+		if design == "plain" || design == "signs" {
+			m.routePalette = palettes["junction"]
+		}
+		m.routes, m.random = m.services(r.accountID)
+		m.signs = design == "signs"
+		if design == "plain" {
+			m.random = nil
+		}
 		m.interchange()
 	}
 	return m.dst
@@ -78,9 +92,11 @@ func (m *network) begin(height float64) {
 
 // Take the corners off the 45-degree turns, keeping the stations on straights.
 func (m *network) rail(ink uint32, xy ...float64) {
-	m.SetColor(rgb(ink))
-	m.SetLineCapButt()
-	m.SetLineWidth(gauge * scale)
+	m.routePath(xy...)
+	m.strokeRoute(ink)
+}
+
+func (m *network) routePath(xy ...float64) {
 	m.MoveTo(xy[0], xy[1])
 	for i := 2; i < len(xy)-2; i += 2 {
 		x, y := xy[i], xy[i+1]
@@ -95,7 +111,6 @@ func (m *network) rail(ink uint32, xy ...float64) {
 		m.QuadraticTo(x, y, x+r*bx/b, y+r*by/b)
 	}
 	m.LineTo(xy[len(xy)-2], xy[len(xy)-1])
-	m.Stroke()
 }
 
 func (m *network) stop(x, y float64, fill uint32) {
@@ -124,59 +139,12 @@ func (m *network) score(l line, x, y, w, size float64, ink, caption uint32) {
 }
 
 func (m *network) value(l line, k c.Tag, x, y, w, size float64, ink uint32) {
-	f := font{bold, size, 0}.fit(l.values[k], w-20)
-	m.number(l, k, x, y, f, ink)
+	m.fit(bold, size, ink, x, y, middle, w-6, l.values[k])
 	caption := uint32(muted)
 	if ink == stock {
 		caption = 0xbee6e3
 	}
 	m.fit(sans, 20, caption, x, y+size*.47+13, middle, w-6, labels[k])
-}
-
-func (l line) bandColor() uint32 {
-	if l.band == "" || l.mark == nil {
-		return stock
-	}
-	r, g, b, _ := l.mark.RGBA()
-	return (r>>8)<<16 | (g>>8)<<8 | b>>8
-}
-
-func (m *network) number(l line, k c.Tag, x, y float64, f font, ink uint32) {
-	d := float64(l.delta[k])
-	if m.parallel && k == wn {
-		d = 0 // The stop already identifies this direction.
-	}
-	half := f.width(l.values[k]) / 2
-	if d != 0 {
-		x -= 11
-		if k == wn {
-			x += m.wnWidth/2 - half
-		}
-	}
-	m.text(f, rgb(ink), x, y, middle, l.values[k])
-	// The band's color stays visible even when there's no personal comparison.
-	if k == wn && !m.parallel && l.bandColor() != stock {
-		ink = l.bandColor()
-		if !dark(ink) {
-			ink = mix(ink, 0, .22)
-		}
-		if d == 0 {
-			m.box(x-half, y+13, 2*half, 5, 2, ink)
-		}
-	}
-	if d != 0 {
-		if m.parallel {
-			ink = redLine
-			if d > 0 {
-				ink = greenLine
-			}
-		}
-		m.chevron(x+half+14, y, d, ink)
-	}
-}
-
-func (m *network) chevron(x, y, d float64, ink uint32) {
-	m.poly(rgb(ink), x-8, y+6*d, x-8, y-d, x, y-9*d, x+8, y-d, x+8, y+6*d, x, y-2*d)
 }
 
 // A highlight outside the recent list has no win rate in the prepared card.
@@ -192,7 +160,7 @@ func (m *network) columns(x, w, y float64, l *line) {
 		if l == nil {
 			m.text(legend, rgb(muted), xx, y, middle, labels[k])
 		} else if l.values[k] != "" {
-			m.number(*l, k, xx, y, figure, navy)
+			m.text(figure, rgb(navy), xx, y, middle, l.values[k])
 		}
 	}
 }

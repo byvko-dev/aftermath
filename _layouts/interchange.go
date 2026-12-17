@@ -6,7 +6,11 @@ import (
 	c "github.com/cufee/aftermath/internal/stats/prepare/common/v1"
 )
 
-const trackPitch = 40.
+const (
+	trackPitch   = 40.
+	ticketHeight = 132.
+	ticketMargin = 22.
+)
 
 // Use the first metric that actually moved against this tank's baseline.
 func (l line) direction() int {
@@ -21,15 +25,18 @@ func (l line) direction() int {
 // Keep the numbers in one line per vehicle. The name and figures meet at
 // their station, so even a very wide label has an unambiguous reading order.
 func (m *network) interchange() {
-	upper, lower := []c.Tag{games, tier}, []c.Tag{wr, dmg}
+	x := max(382., m.nameWidth+109)
+	m.measure(x + max(513, m.valuesWidth+91))
 	if m.a.name == "Rating" {
-		upper[1] = c.TagDamageRatio
-	} else if m.a.values[c.TagAccuracy] != "" {
+		m.begin(m.header + ticketHeight + 2*ticketMargin)
+		m.ticket(m.a, m.header+ticketMargin)
+		return
+	}
+	upper, lower := []c.Tag{games, tier}, []c.Tag{wr, dmg}
+	if m.a.values[c.TagAccuracy] != "" {
 		upper = append(upper, c.TagAccuracy)
 		lower = append(lower, c.TagDamageRatio)
 	}
-	x := max(382., m.nameWidth+69)
-	m.measure(x + max(513, m.valuesWidth+91))
 	base := m.header + 244
 	y := base + 10
 	pitch := max(45., 82-5*float64(len(m.vehicles)))
@@ -45,40 +52,33 @@ func (m *network) interchange() {
 		stops = append(stops, y+h/2)
 		y += h
 	}
-	if len(stops) > 0 {
-		y += 42
-	}
 	footer := y + 24
 	bottom := footer
 	if m.b.name != "" {
-		bottom += 126
+		bottom += ticketHeight + ticketMargin
 	}
 	m.begin(bottom)
+	if m.random != nil {
+		m.districts(footer)
+	}
 	m.junction(x, base, footer)
-	m.score(m.a, x/2, m.header+91, x-84, 100, navy, navy)
+	if m.b.name != "" {
+		m.ticket(m.b, footer)
+	}
+	m.score(m.a, (x-20)/2, m.header+91, x-84, 100, navy, navy)
 	dx := (m.w - x - 68) / float64(len(lower))
-	figures := m.a
-	figures.delta = nil // The stations below these values carry their comparisons.
 	for j, k := range lower {
 		cx := x + 47 + dx*(float64(j)+.5)
 		m.value(m.a, upper[j], cx, base-180, dx-5, 35, navy)
-		m.value(figures, k, cx, base-84, dx-5, 35, navy)
-		ink := uint32(blueLine)
+		m.value(m.a, k, cx, base-84, dx-5, 35, navy)
+		ink := m.blue
 		switch m.a.delta[k] {
 		case 1:
-			ink = greenLine
+			ink = m.green
 		case -1:
-			ink = redLine
+			ink = m.red
 		}
 		m.stop(cx, base, ink)
-	}
-	if m.b.name != "" {
-		m.rule(rgb(navy), 0, footer, m.w, 126)
-		m.score(m.b, 114, footer+47, 190, 57, stock, 0xbee6e3)
-		dx := (m.w - 238) / 4
-		for i, k := range overview {
-			m.value(m.b, k, 218+(float64(i)+.5)*dx, footer+50, dx, 29, stock)
-		}
 	}
 	if len(stops) == 0 {
 		return
@@ -89,7 +89,7 @@ func (m *network) interchange() {
 		cy, ty := stops[i], stops[i]
 		if l.award != "" {
 			ty -= 13
-			m.text(legend, rgb(muted), x-35, ty+28, right, l.award)
+			m.text(legend, rgb(muted), x-77, ty+28, right, l.award)
 		}
 		d := l.direction()
 		sx := x + float64(d+1)*trackPitch/2
@@ -99,7 +99,11 @@ func (m *network) interchange() {
 		} else {
 			m.stop(sx, cy, l.bandColor())
 		}
-		m.text(station, rgb(navy), x-35, ty, right, l.name)
+		m.text(station, rgb(navy), x-77, ty, right, l.name)
+		if l.vehicleTier != "" {
+			m.box(x-64, cy-14, 34, 28, 6, navy)
+			m.txt(bold, 20, stock, x-47, cy, middle, l.vehicleTier)
+		}
 		m.columns(x+60, w, cy, &l)
 	}
 }
@@ -107,10 +111,10 @@ func (m *network) interchange() {
 func (m *network) junction(x, y, footer float64) {
 	const step = trackPitch / math.Sqrt2
 	gx := x - 6
-	bx, by := gx+step, y-step
-	m.rail(blueLine, bx-step-14, m.header, bx-step-14, by-step-14, bx+step, y, m.w, y)
+	blueX := gx - 14
+	m.rail(m.blue, blueX, m.header, blueX, y-2*step-14, gx+2*step, y, m.w, y)
+	m.stop(blueX, m.header+91, m.a.bandColor())
 	if len(m.vehicles) == 0 {
-		m.stop(bx, by, m.a.bandColor())
 		return
 	}
 
@@ -119,29 +123,25 @@ func (m *network) junction(x, y, footer float64) {
 	const inner = 32.
 	const outer = inner + trackPitch
 	const diagonal = outer / math.Sqrt2
-	for i, ink := range []uint32{redLine, greenLine} {
+	for i, ink := range []uint32{m.red, m.green} {
 		offset := float64(i) * trackPitch
 		r := inner + offset
-		m.SetColor(rgb(ink))
-		m.MoveTo(0, y-28+diagonal-r)
+		entry := y - 28 + diagonal - r
+		m.MoveTo(0, entry)
 		m.DrawArc(gx-28-diagonal, y-28+diagonal, r, -math.Pi/2, -math.Pi/4)
 		m.DrawArc(x-inner, y+x-inner-gx+2*diagonal, r, -math.Pi/4, 0)
 		m.LineTo(x+offset, footer)
-		m.Stroke()
+		m.strokeRoute(ink)
+		if m.signs {
+			m.dot(42, entry, 16, ink)
+			m.rule(rgb(stock), 32, entry-2, 20, 4)
+			if ink == m.green {
+				m.rule(rgb(stock), 40, entry-10, 4, 20)
+			}
+		}
 	}
 	m.Push()
 	m.RotateAbout(-math.Pi/4, gx, y)
-	m.box(gx-trackPitch-22, y-22, 2*trackPitch+44, 44, 22, navy)
-	m.box(gx-trackPitch-16, y-16, 2*trackPitch+32, 32, 16, stock)
+	m.transfer(gx-trackPitch, gx+trackPitch, y)
 	m.Pop()
-	m.stationRing(bx, by, m.a.bandColor())
-	for i, ink := range []uint32{redLine, greenLine} {
-		d := float64(i*2 - 1)
-		u := float64(1-i) * step
-		m.dot(gx-u, y+u, 13, ink)
-		m.chevron(gx-u, y+u, d, stock)
-		sx := x + float64(i)*trackPitch
-		m.dot(sx, footer-42, 16, ink)
-		m.chevron(sx, footer-42, d, stock)
-	}
 }
