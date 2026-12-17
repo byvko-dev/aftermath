@@ -13,6 +13,7 @@ require (
 	github.com/fogleman/gg v1.3.0
 	github.com/go-co-op/gocron/v2 v2.22.0
 	github.com/go-jet/jet/v2 v2.16.1
+	github.com/go-text/typesetting v0.3.5
 	github.com/goccy/go-json v0.11.2
 	github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0
 	github.com/google/go-github/v93 v93.0.0

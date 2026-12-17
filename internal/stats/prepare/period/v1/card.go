@@ -21,6 +21,7 @@ func NewCards(stats fetch.AccountStatsOverPeriod, glossary map[string]models.Veh
 	}
 
 	var cards Cards
+	cards.Fleet = common.Fleet{Glossary: glossary, Locale: options.Locale(), Awards: make(map[string]string)}
 	cards.Rating.Meta = stats.RatingBattles.Rating() != frame.InvalidValue
 	for _, column := range overviewBlocksRating {
 		var columnBlocks []common.StatsBlock[BlockData, string]
@@ -99,9 +100,11 @@ func NewCards(stats fetch.AccountStatsOverPeriod, glossary map[string]models.Veh
 		glossary := glossary[data.Vehicle.VehicleID]
 		glossary.ID = data.Vehicle.VehicleID
 
+		label := options.Printer()(data.Highlight.Label)
+		cards.Fleet.Awards[data.Vehicle.VehicleID] = label
 		cards.Highlights = append(cards.Highlights, VehicleCard{
 			Title:  fmt.Sprintf("%s %s", logic.IntToRoman(glossary.Tier), glossary.Name(options.Locale())),
-			Meta:   options.Printer()(data.Highlight.Label),
+			Meta:   label,
 			Type:   common.CardTypeVehicle,
 			Blocks: vehicleBlocks,
 		})

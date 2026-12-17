@@ -400,8 +400,10 @@ func (c *multiSourceClient) SessionStats(ctx context.Context, id string, session
 	// compute total from selected/all vehicles
 	if options.VehicleIDs != nil {
 		session.RegularBattles.StatsFrame = VehiclesToFrame(session.RegularBattles.Vehicles)
+		career.RegularBattles.StatsFrame = VehiclesToFrame(career.RegularBattles.Vehicles)
 	} else {
-		session.RegularBattles.StatsFrame.Subtract(accountSnapshot.Data.RegularBattles)
+		career.RegularBattles.StatsFrame = accountSnapshot.Data.RegularBattles
+		session.RegularBattles.StatsFrame.Subtract(career.RegularBattles.StatsFrame)
 	}
 
 	if options.WithWN8 {

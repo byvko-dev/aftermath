@@ -247,6 +247,7 @@ command_theme_option_select_description: "Escolha um tema para aplicar às suas 
 command_theme_select_option_theme_name: "tema"
 command_theme_select_option_theme_description: "Escolha um tema para aplicar às suas estatísticas"
 command_theme_select_option_theme_choice_default_name: "Frosty Classic"
+command_theme_select_option_theme_choice_metro_name: "Metrô"
 command_theme_select_option_theme_choice_spring2026_name: "Sakura Flutter"
 command_theme_option_clear_name: "limpar"
 command_theme_option_clear_description: "Remova seu tema atual e volte ao padrão"

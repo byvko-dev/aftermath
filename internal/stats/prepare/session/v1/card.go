@@ -36,6 +36,7 @@ func NewCards(session, career fetch.AccountStatsOverPeriod, glossary map[string]
 	builder := cardBuilder{session, career, glossary}
 
 	var cards Cards
+	cards.Fleet = common.Fleet{Glossary: glossary, Locale: options.Locale(), Awards: make(map[string]string)}
 
 	{ // Rating battles overview
 		var ratingColumns = ratingOverviewBlocks
@@ -149,6 +150,7 @@ func NewCards(session, career fetch.AccountStatsOverPeriod, glossary map[string]
 			return Cards{}, err
 		}
 		cards.Unrated.Highlights = append(cards.Unrated.Highlights, card)
+		cards.Fleet.Awards[data.Vehicle.VehicleID] = card.Meta
 	}
 
 	return cards, nil

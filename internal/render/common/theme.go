@@ -8,6 +8,9 @@ import (
 )
 
 type Theme struct {
+	// Layout selects a custom card composition. Empty uses the standard frame.
+	Layout string
+
 	// Frame appearance (outermost container wrapping background + cards + footer)
 	Frame style.StyleOptions
 	// Card appearance (BackgroundColor, BlurBackground, BorderRadius)

@@ -21,6 +21,7 @@ var overviewBlocksRating = []common.TagColumn[string]{
 var highlights = []common.Highlight{common.HighlightBattles, common.HighlightWN8, common.HighlightAvgDamage}
 
 type Cards struct {
+	Fleet      common.Fleet       `json:"-"`
 	Rating     RatingOverviewCard `json:"rating"`
 	Overview   OverviewCard       `json:"overview"`
 	Highlights []VehicleCard      `json:"highlights"`

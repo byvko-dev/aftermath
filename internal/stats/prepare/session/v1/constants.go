@@ -21,6 +21,7 @@ var vehicleBlocks = []common.Tag{common.TagBattles, common.TagWinrate, common.Ta
 var highlights = []common.Highlight{common.HighlightWN8, common.HighlightAvgDamage, common.HighlightBattles}
 
 type Cards struct {
+	Fleet   common.Fleet `json:"-"`
 	Unrated UnratedCards `json:"unrated"`
 	Rating  RatingCards  `json:"rating"`
 }

@@ -5,7 +5,16 @@ import (
 
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/stats/frame"
+	"golang.org/x/text/language"
 )
+
+// Fleet keeps localized vehicle identities and highlights together for layouts
+// that combine them in one row. Titles are not unique vehicle identifiers.
+type Fleet struct {
+	Glossary map[string]models.Vehicle
+	Locale   language.Tag
+	Awards   map[string]string
+}
 
 type CardType string
 

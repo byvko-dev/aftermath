@@ -8,12 +8,16 @@ import (
 	"github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	"github.com/cufee/aftermath/internal/stats/prepare/session/v1"
+	"github.com/cufee/aftermath/internal/stats/render/themes/metro"
 )
 
 func CardsToImage(session, career fetch.AccountStatsOverPeriod, cards session.Cards, subs []models.UserSubscription, opts ...common.Option) (image.Image, error) {
 	o := common.DefaultOptions()
 	for _, apply := range opts {
 		apply(&o)
+	}
+	if o.Theme.Layout == metro.ID {
+		return metro.Session(session, career, cards, o)
 	}
 
 	block, err := generateCards(session, career, cards, subs, o)

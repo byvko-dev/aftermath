@@ -39,7 +39,12 @@ func GetHighlightedVehicles(highlights []Highlight, vehicles map[string]frame.Ve
 				return nil, err
 			}
 
-			if !frame.InvalidValue.Equals(value) && (!leaderExists || value.Float() > currentLeader.Value.Float()) {
+			if frame.InvalidValue.Equals(value) {
+				continue
+			}
+			// Resolve ties independently of Go's randomized map order on refresh.
+			if !leaderExists || value.Float() > currentLeader.Value.Float() ||
+				(value.Float() == currentLeader.Value.Float() && vehicle.VehicleID < currentLeader.Vehicle.VehicleID) {
 				currentLeader.Highlight = highlight
 				currentLeader.Vehicle = vehicle
 				currentLeader.Value = value
