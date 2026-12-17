@@ -50,7 +50,7 @@ func transit(r report, design string) image.Image {
 		m.crossrail()
 	} else {
 		m.parallel = true
-		m.interchange(design == "split")
+		m.interchange()
 	}
 	return m.dst
 }

@@ -64,9 +64,7 @@ func main() {
 }
 
 func mapsFor(name string, r report) {
-	for _, design := range []string{"split", "paired"} {
-		save(design+"-"+name, transit(r, design))
-	}
+	save("junction-"+name, transit(r, "junction"))
 	if r.view == "Session" && len(r.rows) >= 4 && len(r.awards) == 0 {
 		save("crossrail-"+name, transit(r, "crossrail"))
 	}
