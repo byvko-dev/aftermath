@@ -17,7 +17,7 @@ type Client interface {
 var IncompleteVehicleStats = prometheus.NewCounterVec(prometheus.CounterOpts{
 	Name: "wargaming_incomplete_vehicle_stats_total",
 	Help: "Number of tank entries with battles but no last battle time filtered from Wargaming responses (not unique tanks).",
-}, []string{"realm", "account_id"})
+}, []string{"realm"})
 
 type validatedClient struct{ Client }
 
@@ -30,7 +30,7 @@ func (c *validatedClient) AccountVehicles(ctx context.Context, realm types.Realm
 	for _, vehicle := range data {
 		// WG placeholders have lifetime battles/wins but no usable detailed stats.
 		if vehicle.Stats.Battles > 0 && vehicle.LastBattleTime <= 0 {
-			IncompleteVehicleStats.WithLabelValues(realm.String(), id).Inc()
+			IncompleteVehicleStats.WithLabelValues(realm.String()).Inc()
 			continue
 		}
 		valid = append(valid, vehicle)
