@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/cufee/am-wg-proxy-next/v2/types"
+	"github.com/prometheus/client_golang/prometheus"
 	dto "github.com/prometheus/client_model/go"
 	"github.com/stretchr/testify/require"
 )
@@ -32,18 +33,23 @@ func TestValidatedClientFiltersMissingBattleTimes(t *testing.T) {
 		{TankID: 4},
 		{TankID: 5, LastBattleTime: 1790447568, Stats: types.StatsFrame{Battles: 5, DamageDealt: 10000}},
 	}}
-	counter := IncompleteVehicleStats.WithLabelValues(types.RealmEurope.String(), "618150601")
+	counter, err := IncompleteVehicleStats.GetMetricWith(prometheus.Labels{"realm": types.RealmEurope.String()})
+	require.NoError(t, err)
 	var before, after dto.Metric
 	require.NoError(t, counter.Write(&before))
-	got, err := (&validatedClient{base}).AccountVehicles(context.Background(), types.RealmEurope, "618150601", []string{"7953", "3"}, types.WithFields("all"))
+	client := &validatedClient{base}
+	got, err := client.AccountVehicles(context.Background(), types.RealmEurope, "618150601", []string{"7953", "3"}, types.WithFields("all"))
 	require.NoError(t, err)
 	require.Equal(t, base.data[2:], got)
 	require.Equal(t, 7953, base.data[0].TankID, "filter must not mutate upstream buffers")
 	require.Equal(t, "618150601", base.accountID)
 	require.Equal(t, []string{"7953", "3"}, base.vehicleIDs)
 	require.Equal(t, []string{"all"}, base.options.Fields)
+
+	_, err = client.AccountVehicles(context.Background(), types.RealmEurope, "618150602", nil)
+	require.NoError(t, err)
 	require.NoError(t, counter.Write(&after))
-	require.Equal(t, float64(2), after.GetCounter().GetValue()-before.GetCounter().GetValue())
+	require.Equal(t, float64(4), after.GetCounter().GetValue()-before.GetCounter().GetValue())
 }
 
 func TestValidatedClientPreservesRequestErrors(t *testing.T) {
