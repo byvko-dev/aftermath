@@ -1,0 +1,14 @@
+Blackboard Theme Asset Attribution
+==================================
+
+3D Classroom Scene:
+  "Anime Class Room" by AnixMoonLight (Sketchfab)
+  https://sketchfab.com/3d-models/anime-class-room-4faa1d57304d446995bc3a01af763239
+  License: CC Attribution 4.0 International (CC-BY-4.0)
+  Modified: camera framing, blackboard sizing/repositioning, shadow reconstruction,
+  time-of-day relighting, and clock hand removal for live time display.
+
+Fonts (SIL Open Font License 1.1):
+  - Caveat Brush (Pablo Impallari)
+  - Patrick Hand (Patrick Wagesreiter)
+  - Klee One (Fontworks Inc.) - used for the 日直 ("nichoku") glyph mask

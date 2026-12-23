@@ -10,10 +10,18 @@ import (
 	"github.com/cufee/aftermath/internal/stats/prepare/session/v1"
 )
 
+type customSessionRenderer interface {
+	RenderSession(session, career fetch.AccountStatsOverPeriod, cards session.Cards, subs []models.UserSubscription, opts common.Options) (image.Image, error)
+}
+
 func CardsToImage(session, career fetch.AccountStatsOverPeriod, cards session.Cards, subs []models.UserSubscription, opts ...common.Option) (image.Image, error) {
 	o := common.DefaultOptions()
 	for _, apply := range opts {
 		apply(&o)
+	}
+
+	if r, ok := o.Theme.CustomRenderer.(customSessionRenderer); ok {
+		return r.RenderSession(session, career, cards, subs, o)
 	}
 
 	block, err := generateCards(session, career, cards, subs, o)

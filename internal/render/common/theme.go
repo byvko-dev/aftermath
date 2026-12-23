@@ -35,6 +35,10 @@ type Theme struct {
 	// ForegroundOverlay is composited on the final rendered image, on top of everything.
 	// seed is derived from the account ID for deterministic patterns.
 	ForegroundOverlay func(rendered image.Image, frame image.Rectangle, seed int) image.Image
+
+	// CustomRenderer allows a theme to provide bespoke full-image renderers for session/period
+	// cards (discovered via package-local interfaces in session/v2 and period/v2).
+	CustomRenderer any
 }
 
 func DefaultTheme() Theme {
