@@ -17,13 +17,7 @@ jobs:
     uses: byvko-dev/.github/.github/workflows/build-image.yml@main
     with:
       image: aftermath
-      build-args: BRAND_FLAVOR=${{ github.ref_name == 'develop' && 'blue' || 'red' }}
-  collector:
-    uses: byvko-dev/.github/.github/workflows/build-image.yml@main
-    with: {image: aftermath-collector, dockerfile: Dockerfile.collector}
+      build-args: BRAND_FLAVOR=blue
   migrate:
     uses: byvko-dev/.github/.github/workflows/build-image.yml@main
     with: {image: aftermath-migrate, dockerfile: Dockerfile.migrate}
-  backup:
-    uses: byvko-dev/.github/.github/workflows/build-image.yml@main
-    with: {image: aftermath-backup, dockerfile: Dockerfile.backup}
