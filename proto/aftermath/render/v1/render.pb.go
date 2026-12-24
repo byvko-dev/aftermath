@@ -130,28 +130,28 @@ func (Format) EnumDescriptor() ([]byte, []int) {
 	return file_aftermath_render_v1_render_proto_rawDescGZIP(), []int{1}
 }
 
-type RenderSessionRequest struct {
+type SessionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Options       *RenderOptions         `protobuf:"bytes,1,opt,name=options,proto3" json:"options,omitempty"`
+	Options       *Options               `protobuf:"bytes,1,opt,name=options,proto3" json:"options,omitempty"`
 	Session       *v1.Session            `protobuf:"bytes,2,opt,name=session,proto3" json:"session,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RenderSessionRequest) Reset() {
-	*x = RenderSessionRequest{}
+func (x *SessionRequest) Reset() {
+	*x = SessionRequest{}
 	mi := &file_aftermath_render_v1_render_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RenderSessionRequest) String() string {
+func (x *SessionRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RenderSessionRequest) ProtoMessage() {}
+func (*SessionRequest) ProtoMessage() {}
 
-func (x *RenderSessionRequest) ProtoReflect() protoreflect.Message {
+func (x *SessionRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_aftermath_render_v1_render_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -163,46 +163,46 @@ func (x *RenderSessionRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RenderSessionRequest.ProtoReflect.Descriptor instead.
-func (*RenderSessionRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use SessionRequest.ProtoReflect.Descriptor instead.
+func (*SessionRequest) Descriptor() ([]byte, []int) {
 	return file_aftermath_render_v1_render_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *RenderSessionRequest) GetOptions() *RenderOptions {
+func (x *SessionRequest) GetOptions() *Options {
 	if x != nil {
 		return x.Options
 	}
 	return nil
 }
 
-func (x *RenderSessionRequest) GetSession() *v1.Session {
+func (x *SessionRequest) GetSession() *v1.Session {
 	if x != nil {
 		return x.Session
 	}
 	return nil
 }
 
-type RenderSessionResponse struct {
+type SessionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Image         *Image                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RenderSessionResponse) Reset() {
-	*x = RenderSessionResponse{}
+func (x *SessionResponse) Reset() {
+	*x = SessionResponse{}
 	mi := &file_aftermath_render_v1_render_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RenderSessionResponse) String() string {
+func (x *SessionResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RenderSessionResponse) ProtoMessage() {}
+func (*SessionResponse) ProtoMessage() {}
 
-func (x *RenderSessionResponse) ProtoReflect() protoreflect.Message {
+func (x *SessionResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_aftermath_render_v1_render_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -214,41 +214,41 @@ func (x *RenderSessionResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RenderSessionResponse.ProtoReflect.Descriptor instead.
-func (*RenderSessionResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use SessionResponse.ProtoReflect.Descriptor instead.
+func (*SessionResponse) Descriptor() ([]byte, []int) {
 	return file_aftermath_render_v1_render_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *RenderSessionResponse) GetImage() *Image {
+func (x *SessionResponse) GetImage() *Image {
 	if x != nil {
 		return x.Image
 	}
 	return nil
 }
 
-type RenderCareerRequest struct {
+type CareerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Options       *RenderOptions         `protobuf:"bytes,1,opt,name=options,proto3" json:"options,omitempty"`
+	Options       *Options               `protobuf:"bytes,1,opt,name=options,proto3" json:"options,omitempty"`
 	Career        *v1.Career             `protobuf:"bytes,2,opt,name=career,proto3" json:"career,omitempty"`
 	Highlights    []*Highlight           `protobuf:"bytes,3,rep,name=highlights,proto3" json:"highlights,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RenderCareerRequest) Reset() {
-	*x = RenderCareerRequest{}
+func (x *CareerRequest) Reset() {
+	*x = CareerRequest{}
 	mi := &file_aftermath_render_v1_render_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RenderCareerRequest) String() string {
+func (x *CareerRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RenderCareerRequest) ProtoMessage() {}
+func (*CareerRequest) ProtoMessage() {}
 
-func (x *RenderCareerRequest) ProtoReflect() protoreflect.Message {
+func (x *CareerRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_aftermath_render_v1_render_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -260,53 +260,53 @@ func (x *RenderCareerRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RenderCareerRequest.ProtoReflect.Descriptor instead.
-func (*RenderCareerRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use CareerRequest.ProtoReflect.Descriptor instead.
+func (*CareerRequest) Descriptor() ([]byte, []int) {
 	return file_aftermath_render_v1_render_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *RenderCareerRequest) GetOptions() *RenderOptions {
+func (x *CareerRequest) GetOptions() *Options {
 	if x != nil {
 		return x.Options
 	}
 	return nil
 }
 
-func (x *RenderCareerRequest) GetCareer() *v1.Career {
+func (x *CareerRequest) GetCareer() *v1.Career {
 	if x != nil {
 		return x.Career
 	}
 	return nil
 }
 
-func (x *RenderCareerRequest) GetHighlights() []*Highlight {
+func (x *CareerRequest) GetHighlights() []*Highlight {
 	if x != nil {
 		return x.Highlights
 	}
 	return nil
 }
 
-type RenderCareerResponse struct {
+type CareerResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Image         *Image                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RenderCareerResponse) Reset() {
-	*x = RenderCareerResponse{}
+func (x *CareerResponse) Reset() {
+	*x = CareerResponse{}
 	mi := &file_aftermath_render_v1_render_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RenderCareerResponse) String() string {
+func (x *CareerResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RenderCareerResponse) ProtoMessage() {}
+func (*CareerResponse) ProtoMessage() {}
 
-func (x *RenderCareerResponse) ProtoReflect() protoreflect.Message {
+func (x *CareerResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_aftermath_render_v1_render_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -318,12 +318,12 @@ func (x *RenderCareerResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RenderCareerResponse.ProtoReflect.Descriptor instead.
-func (*RenderCareerResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use CareerResponse.ProtoReflect.Descriptor instead.
+func (*CareerResponse) Descriptor() ([]byte, []int) {
 	return file_aftermath_render_v1_render_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *RenderCareerResponse) GetImage() *Image {
+func (x *CareerResponse) GetImage() *Image {
 	if x != nil {
 		return x.Image
 	}
@@ -382,33 +382,33 @@ func (x *Highlight) GetVehicle() *v1.Vehicle {
 	return nil
 }
 
-type RenderOptions struct {
+type Options struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Format Format                 `protobuf:"varint,1,opt,name=format,proto3,enum=aftermath.render.v1.Format" json:"format,omitempty"`
 	// BCP 47
 	Locale string `protobuf:"bytes,2,opt,name=locale,proto3" json:"locale,omitempty"`
 	// Types that are valid to be assigned to Theme:
 	//
-	//	*RenderOptions_Winter
-	Theme         isRenderOptions_Theme `protobuf_oneof:"theme"`
+	//	*Options_Winter
+	Theme         isOptions_Theme `protobuf_oneof:"theme"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RenderOptions) Reset() {
-	*x = RenderOptions{}
+func (x *Options) Reset() {
+	*x = Options{}
 	mi := &file_aftermath_render_v1_render_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RenderOptions) String() string {
+func (x *Options) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RenderOptions) ProtoMessage() {}
+func (*Options) ProtoMessage() {}
 
-func (x *RenderOptions) ProtoReflect() protoreflect.Message {
+func (x *Options) ProtoReflect() protoreflect.Message {
 	mi := &file_aftermath_render_v1_render_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -420,50 +420,50 @@ func (x *RenderOptions) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RenderOptions.ProtoReflect.Descriptor instead.
-func (*RenderOptions) Descriptor() ([]byte, []int) {
+// Deprecated: Use Options.ProtoReflect.Descriptor instead.
+func (*Options) Descriptor() ([]byte, []int) {
 	return file_aftermath_render_v1_render_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *RenderOptions) GetFormat() Format {
+func (x *Options) GetFormat() Format {
 	if x != nil {
 		return x.Format
 	}
 	return Format_FORMAT_UNSPECIFIED
 }
 
-func (x *RenderOptions) GetLocale() string {
+func (x *Options) GetLocale() string {
 	if x != nil {
 		return x.Locale
 	}
 	return ""
 }
 
-func (x *RenderOptions) GetTheme() isRenderOptions_Theme {
+func (x *Options) GetTheme() isOptions_Theme {
 	if x != nil {
 		return x.Theme
 	}
 	return nil
 }
 
-func (x *RenderOptions) GetWinter() *v11.Theme {
+func (x *Options) GetWinter() *v11.Theme {
 	if x != nil {
-		if x, ok := x.Theme.(*RenderOptions_Winter); ok {
+		if x, ok := x.Theme.(*Options_Winter); ok {
 			return x.Winter
 		}
 	}
 	return nil
 }
 
-type isRenderOptions_Theme interface {
-	isRenderOptions_Theme()
+type isOptions_Theme interface {
+	isOptions_Theme()
 }
 
-type RenderOptions_Winter struct {
+type Options_Winter struct {
 	Winter *v11.Theme `protobuf:"bytes,10,opt,name=winter,proto3,oneof"`
 }
 
-func (*RenderOptions_Winter) isRenderOptions_Theme() {}
+func (*Options_Winter) isOptions_Theme() {}
 
 type Image struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -521,24 +521,24 @@ var File_aftermath_render_v1_render_proto protoreflect.FileDescriptor
 
 const file_aftermath_render_v1_render_proto_rawDesc = "" +
 	"\n" +
-	" aftermath/render/v1/render.proto\x12\x13aftermath.render.v1\x1a'aftermath/render/winter/v1/winter.proto\x1a\x1eaftermath/stats/v1/stats.proto\"\x8b\x01\n" +
-	"\x14RenderSessionRequest\x12<\n" +
-	"\aoptions\x18\x01 \x01(\v2\".aftermath.render.v1.RenderOptionsR\aoptions\x125\n" +
-	"\asession\x18\x02 \x01(\v2\x1b.aftermath.stats.v1.SessionR\asession\"I\n" +
-	"\x15RenderSessionResponse\x120\n" +
-	"\x05image\x18\x01 \x01(\v2\x1a.aftermath.render.v1.ImageR\x05image\"\xc7\x01\n" +
-	"\x13RenderCareerRequest\x12<\n" +
-	"\aoptions\x18\x01 \x01(\v2\".aftermath.render.v1.RenderOptionsR\aoptions\x122\n" +
+	" aftermath/render/v1/render.proto\x12\x13aftermath.render.v1\x1a'aftermath/render/winter/v1/winter.proto\x1a\x1eaftermath/stats/v1/stats.proto\"\x7f\n" +
+	"\x0eSessionRequest\x126\n" +
+	"\aoptions\x18\x01 \x01(\v2\x1c.aftermath.render.v1.OptionsR\aoptions\x125\n" +
+	"\asession\x18\x02 \x01(\v2\x1b.aftermath.stats.v1.SessionR\asession\"C\n" +
+	"\x0fSessionResponse\x120\n" +
+	"\x05image\x18\x01 \x01(\v2\x1a.aftermath.render.v1.ImageR\x05image\"\xbb\x01\n" +
+	"\rCareerRequest\x126\n" +
+	"\aoptions\x18\x01 \x01(\v2\x1c.aftermath.render.v1.OptionsR\aoptions\x122\n" +
 	"\x06career\x18\x02 \x01(\v2\x1a.aftermath.stats.v1.CareerR\x06career\x12>\n" +
 	"\n" +
 	"highlights\x18\x03 \x03(\v2\x1e.aftermath.render.v1.HighlightR\n" +
-	"highlights\"H\n" +
-	"\x14RenderCareerResponse\x120\n" +
+	"highlights\"B\n" +
+	"\x0eCareerResponse\x120\n" +
 	"\x05image\x18\x01 \x01(\v2\x1a.aftermath.render.v1.ImageR\x05image\"z\n" +
 	"\tHighlight\x126\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\".aftermath.render.v1.HighlightKindR\x04kind\x125\n" +
-	"\avehicle\x18\x02 \x01(\v2\x1b.aftermath.stats.v1.VehicleR\avehicle\"\xa2\x01\n" +
-	"\rRenderOptions\x123\n" +
+	"\avehicle\x18\x02 \x01(\v2\x1b.aftermath.stats.v1.VehicleR\avehicle\"\x9c\x01\n" +
+	"\aOptions\x123\n" +
 	"\x06format\x18\x01 \x01(\x0e2\x1b.aftermath.render.v1.FormatR\x06format\x12\x16\n" +
 	"\x06locale\x18\x02 \x01(\tR\x06locale\x12;\n" +
 	"\x06winter\x18\n" +
@@ -559,10 +559,10 @@ const file_aftermath_render_v1_render_proto_rawDesc = "" +
 	"\vFORMAT_AVIF\x10\x01\x12\x0f\n" +
 	"\vFORMAT_WEBP\x10\x02\x12\x0e\n" +
 	"\n" +
-	"FORMAT_PNG\x10\x032\xdc\x01\n" +
-	"\rRenderService\x12f\n" +
-	"\rRenderSession\x12).aftermath.render.v1.RenderSessionRequest\x1a*.aftermath.render.v1.RenderSessionResponse\x12c\n" +
-	"\fRenderCareer\x12(.aftermath.render.v1.RenderCareerRequest\x1a).aftermath.render.v1.RenderCareerResponseB?Z=github.com/cufee/aftermath/proto/aftermath/render/v1;renderv1b\x06proto3"
+	"FORMAT_PNG\x10\x032\xb8\x01\n" +
+	"\rRenderService\x12T\n" +
+	"\aSession\x12#.aftermath.render.v1.SessionRequest\x1a$.aftermath.render.v1.SessionResponse\x12Q\n" +
+	"\x06Career\x12\".aftermath.render.v1.CareerRequest\x1a#.aftermath.render.v1.CareerResponseB?Z=github.com/cufee/aftermath/proto/aftermath/render/v1;renderv1b\x06proto3"
 
 var (
 	file_aftermath_render_v1_render_proto_rawDescOnce sync.Once
@@ -579,36 +579,36 @@ func file_aftermath_render_v1_render_proto_rawDescGZIP() []byte {
 var file_aftermath_render_v1_render_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_aftermath_render_v1_render_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_aftermath_render_v1_render_proto_goTypes = []any{
-	(HighlightKind)(0),            // 0: aftermath.render.v1.HighlightKind
-	(Format)(0),                   // 1: aftermath.render.v1.Format
-	(*RenderSessionRequest)(nil),  // 2: aftermath.render.v1.RenderSessionRequest
-	(*RenderSessionResponse)(nil), // 3: aftermath.render.v1.RenderSessionResponse
-	(*RenderCareerRequest)(nil),   // 4: aftermath.render.v1.RenderCareerRequest
-	(*RenderCareerResponse)(nil),  // 5: aftermath.render.v1.RenderCareerResponse
-	(*Highlight)(nil),             // 6: aftermath.render.v1.Highlight
-	(*RenderOptions)(nil),         // 7: aftermath.render.v1.RenderOptions
-	(*Image)(nil),                 // 8: aftermath.render.v1.Image
-	(*v1.Session)(nil),            // 9: aftermath.stats.v1.Session
-	(*v1.Career)(nil),             // 10: aftermath.stats.v1.Career
-	(*v1.Vehicle)(nil),            // 11: aftermath.stats.v1.Vehicle
-	(*v11.Theme)(nil),             // 12: aftermath.render.winter.v1.Theme
+	(HighlightKind)(0),      // 0: aftermath.render.v1.HighlightKind
+	(Format)(0),             // 1: aftermath.render.v1.Format
+	(*SessionRequest)(nil),  // 2: aftermath.render.v1.SessionRequest
+	(*SessionResponse)(nil), // 3: aftermath.render.v1.SessionResponse
+	(*CareerRequest)(nil),   // 4: aftermath.render.v1.CareerRequest
+	(*CareerResponse)(nil),  // 5: aftermath.render.v1.CareerResponse
+	(*Highlight)(nil),       // 6: aftermath.render.v1.Highlight
+	(*Options)(nil),         // 7: aftermath.render.v1.Options
+	(*Image)(nil),           // 8: aftermath.render.v1.Image
+	(*v1.Session)(nil),      // 9: aftermath.stats.v1.Session
+	(*v1.Career)(nil),       // 10: aftermath.stats.v1.Career
+	(*v1.Vehicle)(nil),      // 11: aftermath.stats.v1.Vehicle
+	(*v11.Theme)(nil),       // 12: aftermath.render.winter.v1.Theme
 }
 var file_aftermath_render_v1_render_proto_depIdxs = []int32{
-	7,  // 0: aftermath.render.v1.RenderSessionRequest.options:type_name -> aftermath.render.v1.RenderOptions
-	9,  // 1: aftermath.render.v1.RenderSessionRequest.session:type_name -> aftermath.stats.v1.Session
-	8,  // 2: aftermath.render.v1.RenderSessionResponse.image:type_name -> aftermath.render.v1.Image
-	7,  // 3: aftermath.render.v1.RenderCareerRequest.options:type_name -> aftermath.render.v1.RenderOptions
-	10, // 4: aftermath.render.v1.RenderCareerRequest.career:type_name -> aftermath.stats.v1.Career
-	6,  // 5: aftermath.render.v1.RenderCareerRequest.highlights:type_name -> aftermath.render.v1.Highlight
-	8,  // 6: aftermath.render.v1.RenderCareerResponse.image:type_name -> aftermath.render.v1.Image
+	7,  // 0: aftermath.render.v1.SessionRequest.options:type_name -> aftermath.render.v1.Options
+	9,  // 1: aftermath.render.v1.SessionRequest.session:type_name -> aftermath.stats.v1.Session
+	8,  // 2: aftermath.render.v1.SessionResponse.image:type_name -> aftermath.render.v1.Image
+	7,  // 3: aftermath.render.v1.CareerRequest.options:type_name -> aftermath.render.v1.Options
+	10, // 4: aftermath.render.v1.CareerRequest.career:type_name -> aftermath.stats.v1.Career
+	6,  // 5: aftermath.render.v1.CareerRequest.highlights:type_name -> aftermath.render.v1.Highlight
+	8,  // 6: aftermath.render.v1.CareerResponse.image:type_name -> aftermath.render.v1.Image
 	0,  // 7: aftermath.render.v1.Highlight.kind:type_name -> aftermath.render.v1.HighlightKind
 	11, // 8: aftermath.render.v1.Highlight.vehicle:type_name -> aftermath.stats.v1.Vehicle
-	1,  // 9: aftermath.render.v1.RenderOptions.format:type_name -> aftermath.render.v1.Format
-	12, // 10: aftermath.render.v1.RenderOptions.winter:type_name -> aftermath.render.winter.v1.Theme
-	2,  // 11: aftermath.render.v1.RenderService.RenderSession:input_type -> aftermath.render.v1.RenderSessionRequest
-	4,  // 12: aftermath.render.v1.RenderService.RenderCareer:input_type -> aftermath.render.v1.RenderCareerRequest
-	3,  // 13: aftermath.render.v1.RenderService.RenderSession:output_type -> aftermath.render.v1.RenderSessionResponse
-	5,  // 14: aftermath.render.v1.RenderService.RenderCareer:output_type -> aftermath.render.v1.RenderCareerResponse
+	1,  // 9: aftermath.render.v1.Options.format:type_name -> aftermath.render.v1.Format
+	12, // 10: aftermath.render.v1.Options.winter:type_name -> aftermath.render.winter.v1.Theme
+	2,  // 11: aftermath.render.v1.RenderService.Session:input_type -> aftermath.render.v1.SessionRequest
+	4,  // 12: aftermath.render.v1.RenderService.Career:input_type -> aftermath.render.v1.CareerRequest
+	3,  // 13: aftermath.render.v1.RenderService.Session:output_type -> aftermath.render.v1.SessionResponse
+	5,  // 14: aftermath.render.v1.RenderService.Career:output_type -> aftermath.render.v1.CareerResponse
 	13, // [13:15] is the sub-list for method output_type
 	11, // [11:13] is the sub-list for method input_type
 	11, // [11:11] is the sub-list for extension type_name
@@ -622,7 +622,7 @@ func file_aftermath_render_v1_render_proto_init() {
 		return
 	}
 	file_aftermath_render_v1_render_proto_msgTypes[5].OneofWrappers = []any{
-		(*RenderOptions_Winter)(nil),
+		(*Options_Winter)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

@@ -33,18 +33,16 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// RenderServiceRenderSessionProcedure is the fully-qualified name of the RenderService's
-	// RenderSession RPC.
-	RenderServiceRenderSessionProcedure = "/aftermath.render.v1.RenderService/RenderSession"
-	// RenderServiceRenderCareerProcedure is the fully-qualified name of the RenderService's
-	// RenderCareer RPC.
-	RenderServiceRenderCareerProcedure = "/aftermath.render.v1.RenderService/RenderCareer"
+	// RenderServiceSessionProcedure is the fully-qualified name of the RenderService's Session RPC.
+	RenderServiceSessionProcedure = "/aftermath.render.v1.RenderService/Session"
+	// RenderServiceCareerProcedure is the fully-qualified name of the RenderService's Career RPC.
+	RenderServiceCareerProcedure = "/aftermath.render.v1.RenderService/Career"
 )
 
 // RenderServiceClient is a client for the aftermath.render.v1.RenderService service.
 type RenderServiceClient interface {
-	RenderSession(context.Context, *v1.RenderSessionRequest) (*v1.RenderSessionResponse, error)
-	RenderCareer(context.Context, *v1.RenderCareerRequest) (*v1.RenderCareerResponse, error)
+	Session(context.Context, *v1.SessionRequest) (*v1.SessionResponse, error)
+	Career(context.Context, *v1.CareerRequest) (*v1.CareerResponse, error)
 }
 
 // NewRenderServiceClient constructs a client for the aftermath.render.v1.RenderService service. By
@@ -58,16 +56,16 @@ func NewRenderServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 	baseURL = strings.TrimRight(baseURL, "/")
 	renderServiceMethods := v1.File_aftermath_render_v1_render_proto.Services().ByName("RenderService").Methods()
 	return &renderServiceClient{
-		renderSession: connect.NewClient[v1.RenderSessionRequest, v1.RenderSessionResponse](
+		session: connect.NewClient[v1.SessionRequest, v1.SessionResponse](
 			httpClient,
-			baseURL+RenderServiceRenderSessionProcedure,
-			connect.WithSchema(renderServiceMethods.ByName("RenderSession")),
+			baseURL+RenderServiceSessionProcedure,
+			connect.WithSchema(renderServiceMethods.ByName("Session")),
 			connect.WithClientOptions(opts...),
 		),
-		renderCareer: connect.NewClient[v1.RenderCareerRequest, v1.RenderCareerResponse](
+		career: connect.NewClient[v1.CareerRequest, v1.CareerResponse](
 			httpClient,
-			baseURL+RenderServiceRenderCareerProcedure,
-			connect.WithSchema(renderServiceMethods.ByName("RenderCareer")),
+			baseURL+RenderServiceCareerProcedure,
+			connect.WithSchema(renderServiceMethods.ByName("Career")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -75,22 +73,22 @@ func NewRenderServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 
 // renderServiceClient implements RenderServiceClient.
 type renderServiceClient struct {
-	renderSession *connect.Client[v1.RenderSessionRequest, v1.RenderSessionResponse]
-	renderCareer  *connect.Client[v1.RenderCareerRequest, v1.RenderCareerResponse]
+	session *connect.Client[v1.SessionRequest, v1.SessionResponse]
+	career  *connect.Client[v1.CareerRequest, v1.CareerResponse]
 }
 
-// RenderSession calls aftermath.render.v1.RenderService.RenderSession.
-func (c *renderServiceClient) RenderSession(ctx context.Context, req *v1.RenderSessionRequest) (*v1.RenderSessionResponse, error) {
-	response, err := c.renderSession.CallUnary(ctx, connect.NewRequest(req))
+// Session calls aftermath.render.v1.RenderService.Session.
+func (c *renderServiceClient) Session(ctx context.Context, req *v1.SessionRequest) (*v1.SessionResponse, error) {
+	response, err := c.session.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
 	return nil, err
 }
 
-// RenderCareer calls aftermath.render.v1.RenderService.RenderCareer.
-func (c *renderServiceClient) RenderCareer(ctx context.Context, req *v1.RenderCareerRequest) (*v1.RenderCareerResponse, error) {
-	response, err := c.renderCareer.CallUnary(ctx, connect.NewRequest(req))
+// Career calls aftermath.render.v1.RenderService.Career.
+func (c *renderServiceClient) Career(ctx context.Context, req *v1.CareerRequest) (*v1.CareerResponse, error) {
+	response, err := c.career.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -99,8 +97,8 @@ func (c *renderServiceClient) RenderCareer(ctx context.Context, req *v1.RenderCa
 
 // RenderServiceHandler is an implementation of the aftermath.render.v1.RenderService service.
 type RenderServiceHandler interface {
-	RenderSession(context.Context, *v1.RenderSessionRequest) (*v1.RenderSessionResponse, error)
-	RenderCareer(context.Context, *v1.RenderCareerRequest) (*v1.RenderCareerResponse, error)
+	Session(context.Context, *v1.SessionRequest) (*v1.SessionResponse, error)
+	Career(context.Context, *v1.CareerRequest) (*v1.CareerResponse, error)
 }
 
 // NewRenderServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -110,24 +108,24 @@ type RenderServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewRenderServiceHandler(svc RenderServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	renderServiceMethods := v1.File_aftermath_render_v1_render_proto.Services().ByName("RenderService").Methods()
-	renderServiceRenderSessionHandler := connect.NewUnaryHandlerSimple(
-		RenderServiceRenderSessionProcedure,
-		svc.RenderSession,
-		connect.WithSchema(renderServiceMethods.ByName("RenderSession")),
+	renderServiceSessionHandler := connect.NewUnaryHandlerSimple(
+		RenderServiceSessionProcedure,
+		svc.Session,
+		connect.WithSchema(renderServiceMethods.ByName("Session")),
 		connect.WithHandlerOptions(opts...),
 	)
-	renderServiceRenderCareerHandler := connect.NewUnaryHandlerSimple(
-		RenderServiceRenderCareerProcedure,
-		svc.RenderCareer,
-		connect.WithSchema(renderServiceMethods.ByName("RenderCareer")),
+	renderServiceCareerHandler := connect.NewUnaryHandlerSimple(
+		RenderServiceCareerProcedure,
+		svc.Career,
+		connect.WithSchema(renderServiceMethods.ByName("Career")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/aftermath.render.v1.RenderService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case RenderServiceRenderSessionProcedure:
-			renderServiceRenderSessionHandler.ServeHTTP(w, r)
-		case RenderServiceRenderCareerProcedure:
-			renderServiceRenderCareerHandler.ServeHTTP(w, r)
+		case RenderServiceSessionProcedure:
+			renderServiceSessionHandler.ServeHTTP(w, r)
+		case RenderServiceCareerProcedure:
+			renderServiceCareerHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -137,10 +135,10 @@ func NewRenderServiceHandler(svc RenderServiceHandler, opts ...connect.HandlerOp
 // UnimplementedRenderServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedRenderServiceHandler struct{}
 
-func (UnimplementedRenderServiceHandler) RenderSession(context.Context, *v1.RenderSessionRequest) (*v1.RenderSessionResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.render.v1.RenderService.RenderSession is not implemented"))
+func (UnimplementedRenderServiceHandler) Session(context.Context, *v1.SessionRequest) (*v1.SessionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.render.v1.RenderService.Session is not implemented"))
 }
 
-func (UnimplementedRenderServiceHandler) RenderCareer(context.Context, *v1.RenderCareerRequest) (*v1.RenderCareerResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.render.v1.RenderService.RenderCareer is not implemented"))
+func (UnimplementedRenderServiceHandler) Career(context.Context, *v1.CareerRequest) (*v1.CareerResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.render.v1.RenderService.Career is not implemented"))
 }

@@ -9,26 +9,26 @@ option go_package = "github.com/cufee/aftermath/proto/aftermath/render/v1;render
 
 // INVALID_ARGUMENT comes with google.rpc.BadRequest, UNAVAILABLE with google.rpc.RetryInfo.
 service RenderService {
-  rpc RenderSession(RenderSessionRequest) returns (RenderSessionResponse);
-  rpc RenderCareer(RenderCareerRequest) returns (RenderCareerResponse);
+  rpc Session(SessionRequest) returns (SessionResponse);
+  rpc Career(CareerRequest) returns (CareerResponse);
 }
 
-message RenderSessionRequest {
-  RenderOptions options = 1;
+message SessionRequest {
+  Options options = 1;
   aftermath.stats.v1.Session session = 2;
 }
 
-message RenderSessionResponse {
+message SessionResponse {
   Image image = 1;
 }
 
-message RenderCareerRequest {
-  RenderOptions options = 1;
+message CareerRequest {
+  Options options = 1;
   aftermath.stats.v1.Career career = 2;
   repeated Highlight highlights = 3;
 }
 
-message RenderCareerResponse {
+message CareerResponse {
   Image image = 1;
 }
 
@@ -45,7 +45,7 @@ enum HighlightKind {
   HIGHLIGHT_KIND_LATEST_BATTLE = 4;
 }
 
-message RenderOptions {
+message Options {
   Format format = 1;
   // BCP 47
   string locale = 2;
