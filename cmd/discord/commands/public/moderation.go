@@ -90,44 +90,28 @@ func init() {
 
 				// update the request / issue actions
 				var directMessageContent string
+				var publish *models.UserContent
+				var restriction *models.UserRestriction
 				switch action {
 				default:
 					return ctx.Reply().Hint("no action was performed").Send("Invalid action")
 				case "approve":
 					request.ActionStatus = models.ModerationStatusApproved
 
-					// update user content
-					requestor, err := ctx.Core().Database().GetUserByID(ctx.Ctx(), content.UserID, database.WithContent(), database.WithConnections())
-					if err != nil {
-						return ctx.Reply().Hint("no action was performed").Send("Failed to get requestor user")
-					}
-
-					currentContent, ok := requestor.Content(models.UserContentTypePersonalBackground)
-					if ok {
-						// delete the existing image
-						err := ctx.Core().Database().DeleteUserContent(ctx.Ctx(), currentContent.ID)
-						if err != nil {
-							return ctx.Reply().Hint("no action was performed").Send("Failed to delete existing user content")
-						}
-					}
-
-					// update the content
+					// replace the current image
 					content.Meta["moderation_request"] = request.ID
 					content.Type = models.UserContentTypePersonalBackground
 					content.Meta["moderation_request_approved_time"] = time.Now()
 					content.Meta["moderation_request_approved"] = true
 					content.Meta["value_type"] = "gob_image"
-					_, err = ctx.Core().Database().UpdateUserContent(ctx.Ctx(), content)
-					if err != nil {
-						return ctx.Reply().Hint("no action was performed").Send("Failed to update user content")
-					}
+					publish = &content
 
 					directMessageContent = "fancy_moderation_request_approved"
 
 				case "feature-ban":
 					banExpiresAt := time.Now().Add(constants.DefaultFeatureBanDuration)
 					// issue a feature ban
-					restriction := models.UserRestriction{
+					restriction = &models.UserRestriction{
 						UserID:           request.RequestorID,
 						Type:             models.RestrictionTypePartial,
 						Restriction:      permissions.CreatePersonalContent.Add(permissions.UpdatePersonalContent),
@@ -136,23 +120,25 @@ func init() {
 						ExpiresAt:        banExpiresAt,
 					}
 					restriction.AddEvent(ctx.User().ID, "restriction created", "restriction issued from a /fancy image review message")
-					restriction, err = ctx.Core().Database().CreateUserRestriction(ctx.Ctx(), restriction)
-					if err != nil {
-						return ctx.Reply().Send("Failed to create a user restriction", err.Error())
-					}
 					directMessageContent = fmt.Sprintf(ctx.Localize("fancy_moderation_request_declined_and_banned_fmt"), banExpiresAt.Unix())
 					request.ModeratorComment = "moderator chose to issue a feature ban"
 					fallthrough
 				case "decline":
-					// delete user content
 					request.ActionStatus = models.ModerationStatusDeclined
-					err := ctx.Core().Database().DeleteUserContent(ctx.Ctx(), contentID)
-					if err != nil {
-						return ctx.Reply().Send("Failed to delete user content")
-					}
 					if directMessageContent == "" {
 						directMessageContent = ctx.Localize("fancy_moderation_request_declined")
 					}
+				}
+
+				// update moderation request
+				id := ctx.User().ID
+				request.ModeratorID = &id
+				err = ctx.Core().Database().ResolveModerationRequest(ctx.Ctx(), request, contentID, publish, restriction)
+				if database.IsNotFound(err) {
+					return ctx.Reply().Hint("no action was performed").Send("This moderation request was already reviewed or the image was replaced")
+				}
+				if err != nil {
+					return ctx.Reply().Hint("no action was performed").Send("Failed to update request", err.Error())
 				}
 
 				// send a DM
@@ -167,14 +153,6 @@ func init() {
 						log.Err(err).Msg("failed to send a DM")
 						replyHint = "failed to dm the user, this does not cancel the action."
 					}
-				}
-
-				// update moderation request
-				id := ctx.User().ID
-				request.ModeratorID = &id
-				request, err = ctx.Core().Database().UpdateModerationRequest(ctx.Ctx(), request)
-				if err != nil {
-					return ctx.Reply().Hint("no action was performed").Send("Failed to update request", err.Error())
 				}
 
 				reply := ctx.
