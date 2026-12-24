@@ -89,7 +89,7 @@ enum Format {
 
 message Player {
   string name = 1;
-  // Small, next to the name: clan, period.
+  // The line below the name: clan, period.
   string note = 2;
 }
 
