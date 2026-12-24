@@ -1,6 +1,7 @@
 package public
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/bwmarrin/discordgo"
@@ -8,6 +9,7 @@ import (
 	"github.com/cufee/aftermath/cmd/discord/commands/builder"
 	"github.com/cufee/aftermath/cmd/discord/common"
 	"github.com/cufee/aftermath/cmd/discord/middleware"
+	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/permissions"
 	"github.com/cufee/aftermath/internal/stats/render/themes"
 )
@@ -71,10 +73,19 @@ func init() {
 					}
 
 					hint, err := theme.Set(ctx.Ctx(), db, userID)
+					if errors.Is(err, themes.ErrLocked) {
+						return ctx.Reply().IsError(common.UserError).Send("command_theme_locked")
+					}
 					if err != nil {
 						return ctx.Err(err, common.ApplicationError)
 					}
-					return ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, theme.ID)).Hint(hint).Send()
+					reply := ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, theme.ID)).Hint(hint)
+					if theme.ProductID != "" {
+						if _, verified := ctx.User().Connection(models.ConnectionTypeWargaming, new(true), nil); !verified {
+							reply = reply.Text("command_theme_verify_account")
+						}
+					}
+					return reply.Send()
 				default:
 					return ctx.Reply().IsError(common.UserError).Send("command_theme_not_found")
 				}

@@ -255,6 +255,8 @@ command_theme_current_fmt: |-
   **Tema Atualizado!**
   %s
 command_theme_not_found: "Este tema não existe. Selecione um tema entre as opções disponíveis."
+command_theme_locked: "Você ainda não tem este tema."
+command_theme_verify_account: "Outras pessoas só verão este tema em contas que você verificou. Use `/links verify` para verificar sua conta do Blitz."
 command_theme_background_missing: "Você ainda não tem uma imagem de fundo. Envie uma com `/fancy upload` e ela aparecerá assim que for aprovada."
 theme_highlighted_hint: "Uau! Esta imagem usa um tema sazonal! Use `/theme` para saber mais."
 automod_unverified_user_message_deleted_fmt: |-
