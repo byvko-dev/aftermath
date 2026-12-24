@@ -1,9 +1,24 @@
 package common
 
 import (
+	"image/color"
+
 	"github.com/cufee/facepaint"
 	"github.com/cufee/facepaint/style"
 )
+
+type CardStyle struct {
+	FramePadding, CardBlur              float64
+	CardColor, ClanTagColor             color.Color
+	TextPrimary, TextSecondary, TextAlt color.Color
+}
+
+func (t CardStyle) Card(layout style.Style) style.Style {
+	layout.BackgroundColor = t.CardColor
+	layout.Backdrop = []style.Effect{&facepaint.Blur{Sigma: t.CardBlur}}
+	style.SetBorderRadius(BorderRadiusLG)(&layout)
+	return layout
+}
 
 var (
 	CardPaddingX = 35.0
@@ -22,9 +37,9 @@ type HighlightCardStyle struct {
 	BlockLabel   func() *style.Style
 }
 
-func NewHighlightCardStyle(theme Theme) HighlightCardStyle {
+func NewHighlightCardStyle(theme CardStyle) HighlightCardStyle {
 	return HighlightCardStyle{
-		Card: ApplyTheme(style.Style{
+		Card: theme.Card(style.Style{
 			Direction:  style.DirectionHorizontal,
 			AlignItems: style.AlignItemsCenter,
 
@@ -35,18 +50,16 @@ func NewHighlightCardStyle(theme Theme) HighlightCardStyle {
 			PaddingRight:  CardPaddingX / 1.5,
 			PaddingTop:    CardPaddingY / 1.5,
 			PaddingBottom: CardPaddingY / 1.5,
-		}, theme.Card),
+		}),
 		TitleWrapper: style.Style{
 			GrowHorizontal: true,
 			Direction:      style.DirectionVertical,
 		},
 		TitleLabel: func() *style.Style {
-			s := ApplyTheme(style.Style{Font: FontSmall()}, theme.TextSecondary())
-			return &s
+			return &style.Style{Font: FontSmall(), Color: theme.TextSecondary}
 		},
 		TitleVehicle: func() *style.Style {
-			s := ApplyTheme(style.Style{Font: FontMedium()}, theme.TextPrimary())
-			return &s
+			return &style.Style{Font: FontMedium(), Color: theme.TextPrimary}
 		},
 		Stats: style.Style{
 			Direction:      style.DirectionVertical,
@@ -59,19 +72,17 @@ func NewHighlightCardStyle(theme Theme) HighlightCardStyle {
 			Gap:        10,
 		},
 		BlockValue: func() *style.Style {
-			s := ApplyTheme(style.Style{Font: FontMedium()}, theme.TextPrimary())
-			return &s
+			return &style.Style{Font: FontMedium(), Color: theme.TextPrimary}
 		},
 		BlockLabel: func() *style.Style {
-			s := ApplyTheme(style.Style{Font: FontSmall()}, theme.TextAlt())
-			return &s
+			return &style.Style{Font: FontSmall(), Color: theme.TextAlt}
 		},
 	}
 }
 
 // PlayerNameWrapperStyle returns the style for the player name header card, themed.
-func PlayerNameWrapperStyle(theme Theme) style.Style {
-	return ApplyTheme(style.Style{
+func PlayerNameWrapperStyle(theme CardStyle) style.Style {
+	return theme.Card(style.Style{
 		Direction:  style.DirectionHorizontal,
 		AlignItems: style.AlignItemsCenter,
 
@@ -84,53 +95,61 @@ func PlayerNameWrapperStyle(theme Theme) style.Style {
 
 		GrowHorizontal: true,
 		Gap:            20,
-	}, theme.Card)
+	})
 }
 
 // ClanTagCardStyle returns the style for the clan tag pill, themed.
-func ClanTagCardStyle(theme Theme) style.Style {
-	return ApplyTheme(style.Style{
+func ClanTagCardStyle(theme CardStyle) style.Style {
+	s := style.Style{
 		Direction:      style.DirectionHorizontal,
 		AlignItems:     style.AlignItemsCenter,
 		JustifyContent: style.JustifyContentSpaceAround,
 
 		GrowVertical: true,
 
-		PaddingLeft:   12,
-		PaddingRight:  12,
-		PaddingTop:    10,
-		PaddingBottom: 10,
-	}, theme.ClanTag)
+		PaddingLeft:     12,
+		PaddingRight:    12,
+		PaddingTop:      10,
+		PaddingBottom:   10,
+		BackgroundColor: theme.ClanTagColor,
+	}
+	style.SetBorderRadius(BorderRadiusMD)(&s)
+	return s
 }
 
 // FooterPillStyle returns the style for a footer text pill, themed.
-func FooterPillStyle(theme Theme) style.Style {
-	return ApplyTheme(style.Style{
-		PaddingLeft:   10,
-		PaddingRight:  10,
-		PaddingTop:    5,
-		PaddingBottom: 5,
-	}, theme.Footer)
+func FooterPillStyle(theme CardStyle) style.Style {
+	s := style.Style{
+		PaddingLeft:     10,
+		PaddingRight:    10,
+		PaddingTop:      5,
+		PaddingBottom:   5,
+		BackgroundColor: theme.CardColor,
+		Color:           theme.TextAlt,
+		Font:            FontSmall(),
+	}
+	style.SetBorderRadius(BorderRadiusSM)(&s)
+	return s
 }
 
 // PlayerNameTextStyle returns the text style for the player name.
-func PlayerNameTextStyle(theme Theme) style.Style {
-	return ApplyTheme(style.Style{Font: FontMedium()}, theme.TextPrimary())
+func PlayerNameTextStyle(theme CardStyle) style.Style {
+	return style.Style{Font: FontMedium(), Color: theme.TextPrimary}
 }
 
 // ClanTagTextStyle returns the text style for the clan tag.
-func ClanTagTextStyle(theme Theme) style.Style {
-	return ApplyTheme(style.Style{Font: FontSmall()}, theme.TextSecondary())
+func ClanTagTextStyle(theme CardStyle) style.Style {
+	return style.Style{Font: FontSmall(), Color: theme.TextSecondary}
 }
 
-// FinalFrameStyle returns the style for the outermost frame, themed.
-// A theme can add padding, background color, or border radius around the entire image.
-func FinalFrameStyle(theme Theme) style.Style {
-	return ApplyTheme(style.Style{
+func FinalFrameStyle(theme CardStyle) style.Style {
+	s := style.Style{
 		Direction:  style.DirectionVertical,
 		AlignItems: style.AlignItemsCenter,
 		Gap:        5,
-	}, theme.Frame)
+	}
+	style.SetPadding(theme.FramePadding)(&s)
+	return s
 }
 
 // Pure layout styles that have no theme dependency.
@@ -143,29 +162,9 @@ var (
 		GrowHorizontal: true,
 	}
 
-	CardsBackgroundStyle = style.NewStyle(
-		style.SetBorderRadius(BorderRadius2XL),
-		style.SetFilter(&facepaint.Blur{Sigma: DefaultBackgroundBlur}),
-		style.SetPosition(style.PositionAbsolute),
-		style.SetZIndex(-99),
-	)
-
 	FooterWrapperLayout = style.Style{
 		Direction:  style.DirectionHorizontal,
 		AlignItems: style.AlignItemsCenter,
 		Gap:        5,
 	}
 )
-
-func CardsBackgroundStyleForTheme(theme Theme) style.StyleOptions {
-	blur := DefaultBackgroundBlur
-	if theme.BackgroundBlur != nil {
-		blur = *theme.BackgroundBlur
-	}
-	return style.NewStyle(
-		style.SetBorderRadius(BorderRadius2XL),
-		style.SetFilter(&facepaint.Blur{Sigma: blur}),
-		style.SetPosition(style.PositionAbsolute),
-		style.SetZIndex(-99),
-	)
-}

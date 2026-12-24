@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"sync"
 
-	"github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/retry"
 	"github.com/pkg/errors"
 )
@@ -34,14 +33,9 @@ func (s *Segments) AddFooter(blocks ...Block) {
 	s.footer = append(s.footer, blocks...)
 }
 
-func (s *Segments) ContentBounds(opts ...common.Option) (image.Rectangle, error) {
+func (s *Segments) ContentBounds() (image.Rectangle, error) {
 	if s.rendered.content == nil {
-		options := common.DefaultOptions()
-		for _, apply := range opts {
-			apply(&options)
-		}
-
-		content, err := s.renderContent(options)
+		content, err := s.renderContent()
 		if err != nil {
 			return image.Rect(0, 0, 0, 0), err
 		}
@@ -51,14 +45,9 @@ func (s *Segments) ContentBounds(opts ...common.Option) (image.Rectangle, error)
 	return s.rendered.content.Bounds(), nil
 }
 
-func (s *Segments) ContentMask(opts ...common.Option) (*image.Alpha, error) {
+func (s *Segments) ContentMask() (*image.Alpha, error) {
 	if s.rendered.content == nil {
-		options := common.DefaultOptions()
-		for _, apply := range opts {
-			apply(&options)
-		}
-
-		content, err := s.renderContent(options)
+		content, err := s.renderContent()
 		if err != nil {
 			return nil, err
 		}
@@ -96,7 +85,7 @@ func (s *Segments) ContentMask(opts ...common.Option) (*image.Alpha, error) {
 	return mask, nil
 }
 
-func (s *Segments) renderHeader(_ common.Options) (image.Image, error) {
+func (s *Segments) renderHeader() (image.Image, error) {
 	header := NewBlocksContent(
 		Style{
 			Direction:  DirectionVertical,
@@ -106,7 +95,7 @@ func (s *Segments) renderHeader(_ common.Options) (image.Image, error) {
 	return header.Render()
 }
 
-func (s *Segments) renderFooter(_ common.Options) (image.Image, error) {
+func (s *Segments) renderFooter() (image.Image, error) {
 	footer := NewBlocksContent(
 		Style{
 			Direction:  DirectionVertical,
@@ -116,7 +105,7 @@ func (s *Segments) renderFooter(_ common.Options) (image.Image, error) {
 	return footer.Render()
 }
 
-func (s *Segments) renderContent(_ common.Options) (image.Image, error) {
+func (s *Segments) renderContent() (image.Image, error) {
 	mainSegment := NewBlocksContent(
 		Style{
 			Direction:  DirectionVertical,
@@ -128,14 +117,9 @@ func (s *Segments) renderContent(_ common.Options) (image.Image, error) {
 	return mainSegment.Render()
 }
 
-func (s *Segments) Render(opts ...common.Option) (image.Image, error) {
+func (s *Segments) Render(background image.Image) (image.Image, error) {
 	if len(s.content) < 1 {
 		return nil, errors.New("segments.content cannot be empty")
-	}
-
-	options := common.DefaultOptions()
-	for _, apply := range opts {
-		apply(&options)
 	}
 
 	var wg sync.WaitGroup
@@ -148,7 +132,7 @@ func (s *Segments) Render(opts ...common.Option) (image.Image, error) {
 		defer wg.Done()
 
 		if s.rendered.content == nil {
-			content, err := s.renderContent(options)
+			content, err := s.renderContent()
 			if err != nil {
 				*block = retry.DataWithErr[Block]{Err: err}
 				return
@@ -156,20 +140,20 @@ func (s *Segments) Render(opts ...common.Option) (image.Image, error) {
 			s.rendered.content = content
 		}
 
-		bgMask, err := s.ContentMask(opts...)
+		bgMask, err := s.ContentMask()
 		if err != nil {
 			block.Err = err
 			return
 		}
 
-		block.Data = NewImageContent(Style{}, AddGlassMaskedBackground(s.rendered.content, options.Background, bgMask, Style{BorderRadius: 42.5}))
+		block.Data = NewImageContent(Style{}, AddGlassMaskedBackground(s.rendered.content, background, bgMask, Style{BorderRadius: 42.5}))
 	}(&contentBlock)
 
 	go func(block *retry.DataWithErr[*Block]) {
 		defer wg.Done()
 		if len(s.header) > 0 {
 			if s.rendered.header == nil {
-				header, err := s.renderHeader(options)
+				header, err := s.renderHeader()
 				if err != nil {
 					block.Err = err
 					return
@@ -185,7 +169,7 @@ func (s *Segments) Render(opts ...common.Option) (image.Image, error) {
 		defer wg.Done()
 		if len(s.footer) > 0 {
 			if s.rendered.footer == nil {
-				footer, err := s.renderFooter(options)
+				footer, err := s.renderFooter()
 				if err != nil {
 					block.Err = err
 					return

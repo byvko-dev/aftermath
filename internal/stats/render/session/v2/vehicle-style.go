@@ -39,23 +39,23 @@ func newVehicleLegendPill(width float64) style.StyleOptions {
 	}))
 }
 
-func newVehicleLegendPillText(theme common.Theme) *style.Style {
-	pillCard := theme.Card.Chain(style.SetBorderRadius(common.BorderRadiusSM))
-	s := common.ApplyTheme(style.Style{
+func newVehicleLegendPillText(theme common.CardStyle) *style.Style {
+	s := theme.Card(style.Style{
 		Font: common.FontSmall(),
 
 		PaddingLeft:   15,
 		PaddingRight:  15,
 		PaddingTop:    5,
 		PaddingBottom: 5,
-	}, pillCard)
-	themed := common.ApplyTheme(s, theme.TextAlt())
-	return &themed
+	})
+	style.SetBorderRadius(common.BorderRadiusSM)(&s)
+	s.Color = theme.TextAlt
+	return &s
 }
 
-func newVehicleCardStyle(theme common.Theme) vehicleCardStyle {
+func newVehicleCardStyle(theme common.CardStyle) vehicleCardStyle {
 	return vehicleCardStyle{
-		card: style.NewStyle(style.Parent(common.ApplyTheme(style.Style{
+		card: style.NewStyle(style.Parent(theme.Card(style.Style{
 			Debug: debugVehicleCards,
 
 			Direction: style.DirectionVertical,
@@ -67,7 +67,7 @@ func newVehicleCardStyle(theme common.Theme) vehicleCardStyle {
 			PaddingRight:  common.CardPaddingX / 1.5,
 			PaddingTop:    common.CardPaddingY / 2,
 			PaddingBottom: common.CardPaddingY / 2,
-		}, theme.Card))),
+		}))),
 
 		titleIconWrapper: style.NewStyle(style.Parent(style.Style{})),
 		titleWrapper: style.NewStyle(style.Parent(style.Style{
@@ -78,10 +78,11 @@ func newVehicleCardStyle(theme common.Theme) vehicleCardStyle {
 			Gap:            10,
 		})),
 		titleText: func() style.StyleOptions {
-			return style.NewStyle(style.Parent(common.ApplyTheme(style.Style{
+			return style.NewStyle(style.Parent(style.Style{
 				Font:           common.FontMedium(),
 				GrowHorizontal: true,
-			}, theme.TextSecondary())))
+				Color:          theme.TextSecondary,
+			}))
 		},
 
 		stats: style.NewStyle(style.Parent(style.Style{
@@ -93,11 +94,11 @@ func newVehicleCardStyle(theme common.Theme) vehicleCardStyle {
 			Gap:            10,
 		})),
 		value: func() *style.Style {
-			s := common.ApplyTheme(style.Style{
+			return &style.Style{
 				Font:           common.FontLarge(),
 				JustifyContent: style.JustifyContentCenter,
-			}, theme.TextPrimary())
-			return &s
+				Color:          theme.TextPrimary,
+			}
 		},
 		valueWrapper: func(width float64) *style.Style {
 			return &style.Style{

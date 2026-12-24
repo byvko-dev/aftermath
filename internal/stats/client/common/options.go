@@ -1,9 +1,11 @@
 package common
 
 import (
-	"image"
+	"fmt"
 
 	"github.com/cufee/aftermath/internal/database/models"
+	"github.com/cufee/aftermath/internal/glossary"
+	"github.com/cufee/aftermath/internal/logic"
 	common "github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	prepare "github.com/cufee/aftermath/internal/stats/prepare/common/v1"
@@ -11,21 +13,13 @@ import (
 )
 
 type requestOptions struct {
-	snapshotType       models.SnapshotType
-	backgroundImage    image.Image
-	backgroundURL      string
-	backgroundIsCustom bool
-	referenceID        string
-	footerText         []string
-	promoText          []string
-	withWN8            bool
-	withoutClan        bool
-	VehicleIDs         []string
-	theme              *common.Theme
-
-	vehicleTags    []prepare.Tag
-	ratingColumns  []prepare.TagColumn[string]
-	unratedColumns []prepare.TagColumn[string]
+	snapshotType models.SnapshotType
+	referenceID  string
+	footerText   []string
+	withWN8      bool
+	withoutClan  bool
+	VehicleIDs   []string
+	RequesterID  string
 }
 
 func (o requestOptions) ReferenceID() string {
@@ -36,7 +30,7 @@ type RequestOption func(o *requestOptions)
 type RequestOptions []RequestOption
 
 func (o RequestOptions) Options() requestOptions {
-	var opts = requestOptions{}
+	var opts requestOptions
 	for _, apply := range o {
 		apply(&opts)
 	}
@@ -55,50 +49,23 @@ func WithVehicleIDs(vid ...string) RequestOption {
 func WithReferenceID(refID string) RequestOption {
 	return func(o *requestOptions) { o.referenceID = refID }
 }
-func WithPromoText(text ...string) RequestOption {
-	return func(o *requestOptions) { o.promoText = append(o.promoText, text...) }
-}
 func WithFooterText(text ...string) RequestOption {
 	return func(o *requestOptions) { o.footerText = append(o.footerText, text...) }
 }
 func WithType(t models.SnapshotType) RequestOption {
 	return func(o *requestOptions) { o.snapshotType = t }
 }
-func WithBackgroundURL(url string, isCustom bool) RequestOption {
-	return func(o *requestOptions) { o.backgroundURL = url; o.backgroundIsCustom = isCustom }
-}
-func WithBackground(image image.Image, isCustom bool) RequestOption {
-	return func(o *requestOptions) { o.backgroundImage = image; o.backgroundIsCustom = isCustom }
-}
-func WithTheme(theme common.Theme) RequestOption {
-	return func(o *requestOptions) { o.theme = &theme }
+func WithRequester(userID string) RequestOption {
+	return func(o *requestOptions) { o.RequesterID = userID }
 }
 
-func (o requestOptions) RenderOpts(printer func(string) string) []common.Option {
-	var copts []common.Option
-	if o.promoText != nil {
-		copts = append(copts, common.WithPromoText(o.promoText...))
+func (o requestOptions) RenderOpts(printer func(string) string, locale language.Tag) common.Options {
+	if len(o.VehicleIDs) == 1 {
+		if vehicle, ok := glossary.GetVehicleFromCache(locale, o.VehicleIDs[0]); ok {
+			o.footerText = append(o.footerText, fmt.Sprintf("%s %s", logic.IntToRoman(vehicle.Tier), vehicle.Name(locale)))
+		}
 	}
-	if o.footerText != nil {
-		copts = append(copts, common.WithFooterText(o.footerText...))
-	}
-	if o.VehicleIDs != nil {
-		copts = append(copts, common.WithVehicleIDs(o.VehicleIDs...))
-	}
-	if printer != nil {
-		copts = append(copts, common.WithPrinter(printer))
-	}
-	if o.backgroundImage != nil {
-		copts = append(copts, common.WithBackground(o.backgroundImage, o.backgroundIsCustom))
-	} else if o.backgroundURL != "" {
-		copts = append(copts, common.WithBackgroundURL(o.backgroundURL, o.backgroundIsCustom))
-	} else if o.theme == nil || o.theme.Background == nil {
-		copts = append(copts, common.WithBackgroundURL("static://bg-default", false))
-	}
-	if o.theme != nil {
-		copts = append(copts, common.WithTheme(*o.theme))
-	}
-	return copts
+	return common.Options{VehicleIDs: o.VehicleIDs, FooterText: o.footerText, Printer: printer}
 }
 
 func (o requestOptions) PrepareOpts(printer func(string) string, locale language.Tag) []prepare.Option {
@@ -106,15 +73,6 @@ func (o requestOptions) PrepareOpts(printer func(string) string, locale language
 	popts = append(popts, prepare.WithPrinter(printer, locale))
 	if o.VehicleIDs != nil {
 		popts = append(popts, prepare.WithVehicleIDs(o.VehicleIDs...))
-	}
-	if o.vehicleTags != nil {
-		popts = append(popts, prepare.WithVehicleTags(o.vehicleTags...))
-	}
-	if o.ratingColumns != nil {
-		popts = append(popts, prepare.WithRatingColumns(o.ratingColumns...))
-	}
-	if o.unratedColumns != nil {
-		popts = append(popts, prepare.WithUnratedColumns(o.unratedColumns...))
 	}
 	return popts
 }

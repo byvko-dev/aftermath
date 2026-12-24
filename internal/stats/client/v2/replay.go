@@ -6,11 +6,11 @@ import (
 
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/localization"
-	"github.com/cufee/aftermath/internal/logic"
 	"github.com/cufee/aftermath/internal/stats/client/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	prepare "github.com/cufee/aftermath/internal/stats/prepare/replay/v1"
-	render "github.com/cufee/aftermath/internal/stats/render/replay/v1"
+	"github.com/cufee/aftermath/internal/stats/render"
+	"github.com/cufee/aftermath/internal/stats/render/themes"
 	"golang.org/x/text/language"
 )
 
@@ -48,7 +48,7 @@ func (r *client) ReplayCards(ctx context.Context, replayURL string, o ...common.
 
 	gameModeNames, err := r.database.GetGameModeNames(ctx, replay.GameMode.String())
 	if err != nil && !database.IsNotFound(err) {
-		return prepare.Cards{}, meta, nil
+		return prepare.Cards{}, meta, err
 	}
 
 	stop = meta.Timer("prepare#NewCards")
@@ -58,28 +58,21 @@ func (r *client) ReplayCards(ctx context.Context, replayURL string, o ...common.
 	return cards, meta, err
 }
 
-func (r *client) ReplayImage(ctx context.Context, replayURL string, o ...common.RequestOption) (common.Image, common.Metadata, error) {
+func (r *client) ReplayImage(ctx context.Context, replayURL string, o ...common.RequestOption) (render.Image, common.Metadata, error) {
 	cards, meta, err := r.ReplayCards(ctx, replayURL, o...)
 	if err != nil {
-		return nil, meta, err
+		return render.Image{}, meta, err
 	}
 
 	printer, err := localization.NewPrinterWithFallback("stats", r.locale, language.English)
 	if err != nil {
-		return nil, meta, err
+		return render.Image{}, meta, err
 	}
 
-	if img, _, err := logic.GetAccountBackgroundImage(ctx, r.database, meta.Replay.Protagonist.ID); err == nil {
-		o = append(o, common.WithBackground(img, true))
-	}
-	opts := common.RequestOptions(o).Options()
-
-	stop := meta.Timer("render#CardsToImage")
-	image, err := render.CardsToImage(meta.Replay, cards, opts.RenderOpts(printer)...)
+	// Replays use the protagonist's theme and have their own layout.
+	theme, _ := themes.Select(ctx, r.database, meta.Replay.Protagonist.ID, "")
+	stop := meta.Timer("render#Replay")
+	image, err := theme.Replay(meta.Replay, cards, printer)
 	stop()
-	if err != nil {
-		return nil, meta, err
-	}
-
-	return &imageImp{image}, meta, err
+	return image, meta, err
 }

@@ -56,7 +56,7 @@ func newContext(ctx context.Context, interaction discordgo.Interaction, command 
 		return nil, errors.New("failed to get a valid discord user id")
 	}
 
-	user, err := client.Database().GetOrCreateUserByID(ctx, c.member.ID, database.WithConnections(), database.WithContent())
+	user, err := client.Database().GetOrCreateUserByID(ctx, c.member.ID, database.WithConnections())
 	if err != nil {
 		return nil, err
 	}

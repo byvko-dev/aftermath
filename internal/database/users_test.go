@@ -109,6 +109,12 @@ func TestUsers(t *testing.T) {
 			is.True(!updated.Verified)
 		}
 		{
+			// a blank reference does not match every connection
+			found, err := client.FindUserConnections(context.Background(), ConnectionType(models.ConnectionTypeWargaming), ConnectionReferenceID(""))
+			is.NoErr(err)
+			is.Equal(len(found), 0)
+		}
+		{
 			// the last owner stays verified when a user who is not linked tries to claim the account
 			err := client.SetReferenceConnectionVerified(context.Background(), models.ConnectionTypeWargaming, selected.ReferenceID, user.ID)
 			is.NoErr(err)

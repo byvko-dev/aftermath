@@ -112,7 +112,7 @@ func (c *staticTestingDatabase) UpdateUserAutomodVerified(ctx context.Context, i
 	return errors.New("UpdateUserAutomodVerified not implemented")
 }
 func (c *staticTestingDatabase) FindUserConnections(ctx context.Context, opts ...database.ConnectionQueryOption) ([]models.UserConnection, error) {
-	return nil, errors.New("FindUserConnections not implemented")
+	return nil, nil
 }
 func (c *staticTestingDatabase) GetUserConnection(ctx context.Context, id string) (models.UserConnection, error) {
 	return models.UserConnection{}, errors.New("GetConnection not implemented")

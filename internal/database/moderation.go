@@ -119,13 +119,22 @@ func (c *client) ResolveModerationRequest(ctx context.Context, request models.Mo
 		}
 
 		var submission m.UserContent
-		err := tx.query(ctx, t.UserContent.DELETE().WHERE(t.UserContent.ID.EQ(s.String(submissionID))).RETURNING(t.UserContent.ID), &submission)
+		err := tx.query(ctx, t.UserContent.DELETE().WHERE(s.AND(
+			t.UserContent.ID.EQ(s.String(submissionID)),
+			t.UserContent.UserID.EQ(s.String(request.RequestorID)),
+			t.UserContent.Type.EQ(s.String(string(models.UserContentTypeInModeration))),
+		)).RETURNING(t.UserContent.ID), &submission)
 		if err != nil && (publish != nil || !IsNotFound(err)) {
 			return err
 		}
 		if publish != nil {
 			if _, err := tx.exec(ctx, replaceUserContent(*publish)); err != nil {
 				return err
+			}
+			if publish.Type == models.UserContentTypePersonalBackground {
+				if _, err := tx.exec(ctx, setUserTheme(publish.UserID, models.BackgroundThemeID)); err != nil {
+					return err
+				}
 			}
 		}
 		if restriction != nil {
