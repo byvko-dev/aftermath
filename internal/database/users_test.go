@@ -94,24 +94,33 @@ func TestUsers(t *testing.T) {
 			is.True(!found.Selected && !found.Verified)
 		}
 		{
-			err := client.SetReferenceConnectionsUnverified(context.Background(), verified.ReferenceID)
+			other, err := client.GetOrCreateUserByID(context.Background(), "user-TestUsers-other")
+			is.NoErr(err)
+			client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserConnection.TableName(), other.ID))
+			defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserConnection.TableName(), other.ID))
+			claimed, err := client.CreateUserConnection(context.Background(), models.UserConnection{Type: models.ConnectionTypeWargaming, UserID: other.ID, ReferenceID: verified.ReferenceID})
 			is.NoErr(err)
 
-			updated, err := client.GetUserConnection(context.Background(), verified.ID)
+			err = client.SetReferenceConnectionVerified(context.Background(), models.ConnectionTypeWargaming, verified.ReferenceID, other.ID)
 			is.NoErr(err)
-			is.True(updated.Verified == false)
-		}
-		{
-			err := client.SetReferenceConnectionsUnverified(context.Background(), regular.ReferenceID)
+			claimed, err = client.GetUserConnection(context.Background(), claimed.ID)
 			is.NoErr(err)
+			is.True(claimed.Verified)
 
-			updated, err := client.GetUserConnection(context.Background(), regular.ID)
+			// an update based on an old read does not restore the verification
+			updated, err := client.UpdateUserConnection(context.Background(), verified.ID, verifiedInserted)
 			is.NoErr(err)
-			is.True(updated.Verified == false)
+			is.True(!updated.Verified)
 		}
 		{
-			err := client.SetReferenceConnectionsUnverified(context.Background(), "invalid-ref")
+			// the last owner stays verified when a user who is not linked tries to claim the account
+			err := client.SetReferenceConnectionVerified(context.Background(), models.ConnectionTypeWargaming, selected.ReferenceID, user.ID)
 			is.NoErr(err)
+			err = client.SetReferenceConnectionVerified(context.Background(), models.ConnectionTypeWargaming, selected.ReferenceID, "not-linked")
+			is.True(IsNotFound(err))
+			owner, err := client.GetUserConnection(context.Background(), selected.ID)
+			is.NoErr(err)
+			is.True(owner.Verified)
 		}
 	})
 

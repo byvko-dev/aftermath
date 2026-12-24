@@ -117,6 +117,11 @@ table "user_connection" {
     unique  = true
     columns = [column.reference_id, column.user_id, column.type]
   }
+  index "user_connection_verified_reference_id_type_idx" {
+    unique  = true
+    columns = [column.reference_id, column.type]
+    where   = "verified"
+  }
 }
 
 table "user_subscription" {

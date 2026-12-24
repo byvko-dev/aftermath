@@ -120,7 +120,7 @@ func (c *staticTestingDatabase) GetUserConnection(ctx context.Context, id string
 func (c *staticTestingDatabase) UpdateUserConnection(ctx context.Context, id string, connection models.UserConnection) (models.UserConnection, error) {
 	return connection, nil
 }
-func (c *staticTestingDatabase) SetReferenceConnectionsUnverified(ctx context.Context, referenceID string) error {
+func (c *staticTestingDatabase) SetReferenceConnectionVerified(ctx context.Context, kind models.ConnectionType, referenceID, userID string) error {
 	return nil
 }
 func (c *staticTestingDatabase) UpsertUserConnection(ctx context.Context, connection models.UserConnection) (models.UserConnection, error) {
@@ -293,6 +293,9 @@ func (c *staticTestingDatabase) GetModerationRequest(ctx context.Context, id str
 }
 func (c *staticTestingDatabase) UpdateModerationRequest(ctx context.Context, request models.ModerationRequest) (models.ModerationRequest, error) {
 	return models.ModerationRequest{}, errors.New("UpdateModerationRequest not implemented")
+}
+func (c *staticTestingDatabase) ResolveModerationRequest(ctx context.Context, request models.ModerationRequest, submissionID string, publish *models.UserContent, restriction *models.UserRestriction) error {
+	return errors.New("ResolveModerationRequest not implemented")
 }
 
 func (c *staticTestingDatabase) GetUserEntitlements(ctx context.Context, userID string) (models.UserEntitlements, error) {

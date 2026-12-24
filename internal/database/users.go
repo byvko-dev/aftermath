@@ -227,17 +227,25 @@ func (c *client) GetUserConnection(ctx context.Context, id string) (models.UserC
 	return models.ToUserConnection(&record), nil
 }
 
-func (c *client) SetReferenceConnectionsUnverified(ctx context.Context, referenceID string) error {
-	stmt := t.UserConnection.
-		UPDATE(t.UserConnection.Verified).
-		WHERE(t.UserConnection.ReferenceID.EQ(s.String(referenceID))).
-		SET(t.UserConnection.Verified.SET(s.Bool(false)))
+// SetReferenceConnectionVerified makes the user the only verified owner of a reference, it returns ErrNotFound if they are not linked to it
+func (c *client) SetReferenceConnectionVerified(ctx context.Context, kind models.ConnectionType, referenceID, userID string) error {
+	reference := s.AND(t.UserConnection.Type.EQ(s.String(string(kind))), t.UserConnection.ReferenceID.EQ(s.String(referenceID)))
+	return c.withTx(ctx, func(tx *transaction) error {
+		_, err := tx.exec(ctx, t.UserConnection.
+			UPDATE(t.UserConnection.Verified).
+			WHERE(reference).
+			SET(t.UserConnection.Verified.SET(s.Bool(false))))
+		if err != nil {
+			return err
+		}
 
-	_, err := c.exec(ctx, stmt)
-	if err != nil {
-		return err
-	}
-	return nil
+		var updated m.UserConnection
+		return tx.query(ctx, t.UserConnection.
+			UPDATE(t.UserConnection.Verified).
+			WHERE(s.AND(reference, t.UserConnection.UserID.EQ(s.String(userID)))).
+			SET(t.UserConnection.Verified.SET(s.Bool(true))).
+			RETURNING(t.UserConnection.ID), &updated)
+	})
 }
 
 func (c *client) FindUserConnections(ctx context.Context, opts ...ConnectionQueryOption) ([]models.UserConnection, error) {
@@ -293,13 +301,13 @@ func (c *client) CreateUserConnection(ctx context.Context, connection models.Use
 	return models.ToUserConnection(&model), err
 }
 
+// UpdateUserConnection does not change verification, use SetReferenceConnectionVerified for that
 func (c *client) UpdateUserConnection(ctx context.Context, id string, connection models.UserConnection) (models.UserConnection, error) {
 	model := connection.Model()
 	stmt := t.UserConnection.
 		UPDATE(
 			t.UserConnection.UpdatedAt,
 			t.UserConnection.Type,
-			t.UserConnection.Verified,
 			t.UserConnection.Selected,
 			t.UserConnection.ReferenceID,
 			t.UserConnection.Permissions,
@@ -428,11 +436,20 @@ func (c *client) UpsertUserContent(ctx context.Context, content models.UserConte
 
 // ReplaceUserContent saves content under a new id, replacing any content of the same type the user has
 func (c *client) ReplaceUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
+	var record m.UserContent
+	err := c.query(ctx, replaceUserContent(content), &record)
+	if err != nil {
+		return models.UserContent{}, err
+	}
+
+	return models.ToUserContent(&record), nil
+}
+
+func replaceUserContent(content models.UserContent) s.InsertStatement {
 	content.ID = ""
-	model := content.Model()
-	stmt := t.UserContent.
+	return t.UserContent.
 		INSERT(t.UserContent.AllColumns).
-		MODEL(model).
+		MODEL(content.Model()).
 		ON_CONFLICT(t.UserContent.Type, t.UserContent.UserID).
 		DO_UPDATE(s.SET(
 			t.UserContent.ID.SET(t.UserContent.EXCLUDED.ID),
@@ -443,14 +460,6 @@ func (c *client) ReplaceUserContent(ctx context.Context, content models.UserCont
 			t.UserContent.Metadata.SET(t.UserContent.EXCLUDED.Metadata),
 		)).
 		RETURNING(t.UserContent.AllColumns)
-
-	var record m.UserContent
-	err := c.query(ctx, stmt, &record)
-	if err != nil {
-		return models.UserContent{}, err
-	}
-
-	return models.ToUserContent(&record), nil
 }
 
 func (c *client) DeleteUserContent(ctx context.Context, id string) error {

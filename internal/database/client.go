@@ -64,7 +64,7 @@ type UsersClient interface {
 	UpdateUserConnection(ctx context.Context, id string, connection models.UserConnection) (models.UserConnection, error)
 	UpsertUserConnection(ctx context.Context, connection models.UserConnection) (models.UserConnection, error)
 	DeleteUserConnection(ctx context.Context, userID, connectionID string) error
-	SetReferenceConnectionsUnverified(ctx context.Context, referenceID string) error
+	SetReferenceConnectionVerified(ctx context.Context, kind models.ConnectionType, referenceID, userID string) error
 
 	GetWidgetSettings(ctx context.Context, settingsID string) (models.WidgetOptions, error)
 	GetUserWidgetSettings(ctx context.Context, userID string, referenceID []string) ([]models.WidgetOptions, error)
@@ -137,6 +137,7 @@ type ModerationClient interface {
 	FindUserModerationRequests(ctx context.Context, userID string, referenceIDs []string, status []models.ModerationStatus, since time.Time) ([]models.ModerationRequest, error)
 	CreateModerationRequest(ctx context.Context, request models.ModerationRequest) (models.ModerationRequest, error)
 	UpdateModerationRequest(ctx context.Context, request models.ModerationRequest) (models.ModerationRequest, error)
+	ResolveModerationRequest(ctx context.Context, request models.ModerationRequest, submissionID string, publish *models.UserContent, restriction *models.UserRestriction) error
 
 	GetUserRestriction(ctx context.Context, id string) (models.UserRestriction, error)
 	GetUserRestrictions(ctx context.Context, userID string) ([]models.UserRestriction, error)
