@@ -694,8 +694,8 @@ type Stat struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Label string                 `protobuf:"bytes,1,opt,name=label,proto3" json:"label,omitempty"`
 	Value string                 `protobuf:"bytes,2,opt,name=value,proto3" json:"value,omitempty"`
-	// How far it is from what is usual for the player, as a part of that: 0.1 is 10% more. Shown as a line below the first two stats of a card without a
-	// gauge.
+	// How far it is from what is usual for the player, as a part of that: 0.1 is 10% more. Shown as a line below the first
+	// stat of a card without a gauge.
 	Change        *float32 `protobuf:"fixed32,3,opt,name=change,proto3,oneof" json:"change,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

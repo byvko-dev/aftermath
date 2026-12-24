@@ -102,8 +102,8 @@ message Wn8 {
 message Stat {
   string label = 1;
   string value = 2;
-  // How far it is from what is usual for the player, as a part of that: 0.1 is 10% more. Shown as a line below the first two stats of a card without a
-  // gauge.
+  // How far it is from what is usual for the player, as a part of that: 0.1 is 10% more. Shown as a line below the first
+  // stat of a card without a gauge.
   optional float change = 3;
 }
 
