@@ -89,7 +89,7 @@ enum Format {
 
 message Player {
   string name = 1;
-  // The line below the name: clan, period.
+  // Small, in the upper right: clan, period.
   string note = 2;
 }
 
@@ -114,7 +114,7 @@ message Rating {
   string value = 3;
   // Up to 2.
   repeated Stat stats = 4;
-  // The rating as a number. With it, a line shows how far that is from 3000, the middle, and marks where leagues begin.
+  // The rating as a number. With it, a line shows how far that is from 3000, the middle of the leagues.
   optional uint32 points = 5;
 }
 

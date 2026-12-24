@@ -587,7 +587,7 @@ func (x *Output) GetPlayOnce() bool {
 type Player struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The line below the name: clan, period.
+	// Small, in the upper right: clan, period.
 	Note          string `protobuf:"bytes,2,opt,name=note,proto3" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -760,7 +760,7 @@ type Rating struct {
 	Value string `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
 	// Up to 2.
 	Stats []*Stat `protobuf:"bytes,4,rep,name=stats,proto3" json:"stats,omitempty"`
-	// The rating as a number. With it, a line shows how far that is from 3000, the middle, and marks where leagues begin.
+	// The rating as a number. With it, a line shows how far that is from 3000, the middle of the leagues.
 	Points        *uint32 `protobuf:"varint,5,opt,name=points,proto3,oneof" json:"points,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
