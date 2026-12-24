@@ -28,12 +28,14 @@ message RenderCardRequest {
   Look look = 1;
   Output output = 2;
   Player player = 3;
-  // The number the gun points at. Without it the ring closes and the sight turns neutral.
+  // The number the gun points at. Without it the sight turns neutral.
   optional Wn8 wn8 = 4;
-  // Up to 6, most important first. Cards with four or more vehicles show the first 4.
+  // Up to 4, most important first. They stand next to the dial, or in the sky if there is none.
   repeated Stat stats = 5;
   optional Rating rating = 6;
   optional Vehicles vehicles = 7;
+  // Above the vehicles, for cards about a whole career.
+  optional Dial dial = 8;
 }
 
 message RenderCardResponse {
@@ -133,12 +135,23 @@ enum League {
   LEAGUE_DIAMOND = 6;
 }
 
+message Dial {
+  // Such as the winrate.
+  Stat stat = 1;
+  // How much of the dial that is, 0 to 1.
+  float share = 2;
+  // A line below, such as the number of battles.
+  optional Stat below = 3;
+}
+
 message Vehicles {
-  // Column headers, left to right; up to 5. The WN8 column always comes last and is colored.
+  // Column headers, left to right; up to 4. WN8 has a column of its own, below the player's: bars show how far each vehicle is from that.
   repeated string columns = 1;
   string wn8_label = 2;
-  // Up to 10, or 4 if any has a note.
+  // Up to 10, or 4 if any has a note. Below a dial there is room for 6.
   repeated Vehicle rows = 3;
+  // All others in one line: the name says how many ("7 more"), the numbers are their average.
+  optional Vehicle more = 4;
 }
 
 message Vehicle {

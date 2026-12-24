@@ -200,12 +200,14 @@ type RenderCardRequest struct {
 	Look   *Look                  `protobuf:"bytes,1,opt,name=look,proto3" json:"look,omitempty"`
 	Output *Output                `protobuf:"bytes,2,opt,name=output,proto3" json:"output,omitempty"`
 	Player *Player                `protobuf:"bytes,3,opt,name=player,proto3" json:"player,omitempty"`
-	// The number the gun points at. Without it the ring closes and the sight turns neutral.
+	// The number the gun points at. Without it the sight turns neutral.
 	Wn8 *Wn8 `protobuf:"bytes,4,opt,name=wn8,proto3,oneof" json:"wn8,omitempty"`
-	// Up to 6, most important first. Cards with four or more vehicles show the first 4.
-	Stats         []*Stat   `protobuf:"bytes,5,rep,name=stats,proto3" json:"stats,omitempty"`
-	Rating        *Rating   `protobuf:"bytes,6,opt,name=rating,proto3,oneof" json:"rating,omitempty"`
-	Vehicles      *Vehicles `protobuf:"bytes,7,opt,name=vehicles,proto3,oneof" json:"vehicles,omitempty"`
+	// Up to 4, most important first. They stand next to the dial, or in the sky if there is none.
+	Stats    []*Stat   `protobuf:"bytes,5,rep,name=stats,proto3" json:"stats,omitempty"`
+	Rating   *Rating   `protobuf:"bytes,6,opt,name=rating,proto3,oneof" json:"rating,omitempty"`
+	Vehicles *Vehicles `protobuf:"bytes,7,opt,name=vehicles,proto3,oneof" json:"vehicles,omitempty"`
+	// Above the vehicles, for cards about a whole career.
+	Dial          *Dial `protobuf:"bytes,8,opt,name=dial,proto3,oneof" json:"dial,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -285,6 +287,13 @@ func (x *RenderCardRequest) GetRating() *Rating {
 func (x *RenderCardRequest) GetVehicles() *Vehicles {
 	if x != nil {
 		return x.Vehicles
+	}
+	return nil
+}
+
+func (x *RenderCardRequest) GetDial() *Dial {
+	if x != nil {
+		return x.Dial
 	}
 	return nil
 }
@@ -912,20 +921,85 @@ func (x *Rating) GetStats() []*Stat {
 	return nil
 }
 
+type Dial struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Such as the winrate.
+	Stat *Stat `protobuf:"bytes,1,opt,name=stat,proto3" json:"stat,omitempty"`
+	// How much of the dial that is, 0 to 1.
+	Share float32 `protobuf:"fixed32,2,opt,name=share,proto3" json:"share,omitempty"`
+	// A line below, such as the number of battles.
+	Below         *Stat `protobuf:"bytes,3,opt,name=below,proto3,oneof" json:"below,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Dial) Reset() {
+	*x = Dial{}
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Dial) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Dial) ProtoMessage() {}
+
+func (x *Dial) ProtoReflect() protoreflect.Message {
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Dial.ProtoReflect.Descriptor instead.
+func (*Dial) Descriptor() ([]byte, []int) {
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *Dial) GetStat() *Stat {
+	if x != nil {
+		return x.Stat
+	}
+	return nil
+}
+
+func (x *Dial) GetShare() float32 {
+	if x != nil {
+		return x.Share
+	}
+	return 0
+}
+
+func (x *Dial) GetBelow() *Stat {
+	if x != nil {
+		return x.Below
+	}
+	return nil
+}
+
 type Vehicles struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Column headers, left to right; up to 5. The WN8 column always comes last and is colored.
+	// Column headers, left to right; up to 4. WN8 has a column of its own, below the player's: bars show how far each vehicle is from that.
 	Columns  []string `protobuf:"bytes,1,rep,name=columns,proto3" json:"columns,omitempty"`
 	Wn8Label string   `protobuf:"bytes,2,opt,name=wn8_label,json=wn8Label,proto3" json:"wn8_label,omitempty"`
-	// Up to 10, or 4 if any has a note.
-	Rows          []*Vehicle `protobuf:"bytes,3,rep,name=rows,proto3" json:"rows,omitempty"`
+	// Up to 10, or 4 if any has a note. Below a dial there is room for 6.
+	Rows []*Vehicle `protobuf:"bytes,3,rep,name=rows,proto3" json:"rows,omitempty"`
+	// All others in one line: the name says how many ("7 more"), the numbers are their average.
+	More          *Vehicle `protobuf:"bytes,4,opt,name=more,proto3,oneof" json:"more,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Vehicles) Reset() {
 	*x = Vehicles{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[11]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -937,7 +1011,7 @@ func (x *Vehicles) String() string {
 func (*Vehicles) ProtoMessage() {}
 
 func (x *Vehicles) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[11]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -950,7 +1024,7 @@ func (x *Vehicles) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Vehicles.ProtoReflect.Descriptor instead.
 func (*Vehicles) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{11}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Vehicles) GetColumns() []string {
@@ -974,6 +1048,13 @@ func (x *Vehicles) GetRows() []*Vehicle {
 	return nil
 }
 
+func (x *Vehicles) GetMore() *Vehicle {
+	if x != nil {
+		return x.More
+	}
+	return nil
+}
+
 type Vehicle struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -988,7 +1069,7 @@ type Vehicle struct {
 
 func (x *Vehicle) Reset() {
 	*x = Vehicle{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[12]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1000,7 +1081,7 @@ func (x *Vehicle) String() string {
 func (*Vehicle) ProtoMessage() {}
 
 func (x *Vehicle) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[12]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1013,7 +1094,7 @@ func (x *Vehicle) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Vehicle.ProtoReflect.Descriptor instead.
 func (*Vehicle) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{12}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Vehicle) GetName() string {
@@ -1053,7 +1134,7 @@ type PrepareLookRequest struct {
 
 func (x *PrepareLookRequest) Reset() {
 	*x = PrepareLookRequest{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[13]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1065,7 +1146,7 @@ func (x *PrepareLookRequest) String() string {
 func (*PrepareLookRequest) ProtoMessage() {}
 
 func (x *PrepareLookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[13]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1078,7 +1159,7 @@ func (x *PrepareLookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrepareLookRequest.ProtoReflect.Descriptor instead.
 func (*PrepareLookRequest) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{13}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PrepareLookRequest) GetLook() *Look {
@@ -1096,7 +1177,7 @@ type PrepareLookResponse struct {
 
 func (x *PrepareLookResponse) Reset() {
 	*x = PrepareLookResponse{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[14]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1108,7 +1189,7 @@ func (x *PrepareLookResponse) String() string {
 func (*PrepareLookResponse) ProtoMessage() {}
 
 func (x *PrepareLookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[14]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1121,7 +1202,7 @@ func (x *PrepareLookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrepareLookResponse.ProtoReflect.Descriptor instead.
 func (*PrepareLookResponse) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{14}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{15}
 }
 
 type GetCatalogRequest struct {
@@ -1132,7 +1213,7 @@ type GetCatalogRequest struct {
 
 func (x *GetCatalogRequest) Reset() {
 	*x = GetCatalogRequest{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[15]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1144,7 +1225,7 @@ func (x *GetCatalogRequest) String() string {
 func (*GetCatalogRequest) ProtoMessage() {}
 
 func (x *GetCatalogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[15]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1157,7 +1238,7 @@ func (x *GetCatalogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCatalogRequest.ProtoReflect.Descriptor instead.
 func (*GetCatalogRequest) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{15}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{16}
 }
 
 type GetCatalogResponse struct {
@@ -1169,7 +1250,7 @@ type GetCatalogResponse struct {
 
 func (x *GetCatalogResponse) Reset() {
 	*x = GetCatalogResponse{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[16]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1181,7 +1262,7 @@ func (x *GetCatalogResponse) String() string {
 func (*GetCatalogResponse) ProtoMessage() {}
 
 func (x *GetCatalogResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[16]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1194,7 +1275,7 @@ func (x *GetCatalogResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCatalogResponse.ProtoReflect.Descriptor instead.
 func (*GetCatalogResponse) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{16}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetCatalogResponse) GetWinter() *WinterCatalog {
@@ -1214,7 +1295,7 @@ type WinterCatalog struct {
 
 func (x *WinterCatalog) Reset() {
 	*x = WinterCatalog{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[17]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1226,7 +1307,7 @@ func (x *WinterCatalog) String() string {
 func (*WinterCatalog) ProtoMessage() {}
 
 func (x *WinterCatalog) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[17]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1239,7 +1320,7 @@ func (x *WinterCatalog) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WinterCatalog.ProtoReflect.Descriptor instead.
 func (*WinterCatalog) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{17}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *WinterCatalog) GetTanks() []*Tank {
@@ -1270,7 +1351,7 @@ type Tank struct {
 
 func (x *Tank) Reset() {
 	*x = Tank{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[18]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1282,7 +1363,7 @@ func (x *Tank) String() string {
 func (*Tank) ProtoMessage() {}
 
 func (x *Tank) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[18]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1295,7 +1376,7 @@ func (x *Tank) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Tank.ProtoReflect.Descriptor instead.
 func (*Tank) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{18}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Tank) GetId() string {
@@ -1343,7 +1424,7 @@ type Camo struct {
 
 func (x *Camo) Reset() {
 	*x = Camo{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[19]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1355,7 +1436,7 @@ func (x *Camo) String() string {
 func (*Camo) ProtoMessage() {}
 
 func (x *Camo) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[19]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1368,7 +1449,7 @@ func (x *Camo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Camo.ProtoReflect.Descriptor instead.
 func (*Camo) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{19}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Camo) GetId() string {
@@ -1397,7 +1478,7 @@ type PutCamoRequest struct {
 
 func (x *PutCamoRequest) Reset() {
 	*x = PutCamoRequest{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[20]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1409,7 +1490,7 @@ func (x *PutCamoRequest) String() string {
 func (*PutCamoRequest) ProtoMessage() {}
 
 func (x *PutCamoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[20]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1422,7 +1503,7 @@ func (x *PutCamoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutCamoRequest.ProtoReflect.Descriptor instead.
 func (*PutCamoRequest) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{20}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *PutCamoRequest) GetId() string {
@@ -1447,7 +1528,7 @@ type PutCamoResponse struct {
 
 func (x *PutCamoResponse) Reset() {
 	*x = PutCamoResponse{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[21]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1459,7 +1540,7 @@ func (x *PutCamoResponse) String() string {
 func (*PutCamoResponse) ProtoMessage() {}
 
 func (x *PutCamoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[21]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1472,7 +1553,7 @@ func (x *PutCamoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutCamoResponse.ProtoReflect.Descriptor instead.
 func (*PutCamoResponse) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{21}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{22}
 }
 
 type HasCamoRequest struct {
@@ -1484,7 +1565,7 @@ type HasCamoRequest struct {
 
 func (x *HasCamoRequest) Reset() {
 	*x = HasCamoRequest{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[22]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1496,7 +1577,7 @@ func (x *HasCamoRequest) String() string {
 func (*HasCamoRequest) ProtoMessage() {}
 
 func (x *HasCamoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[22]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1509,7 +1590,7 @@ func (x *HasCamoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HasCamoRequest.ProtoReflect.Descriptor instead.
 func (*HasCamoRequest) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{22}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *HasCamoRequest) GetId() string {
@@ -1528,7 +1609,7 @@ type HasCamoResponse struct {
 
 func (x *HasCamoResponse) Reset() {
 	*x = HasCamoResponse{}
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[23]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1540,7 +1621,7 @@ func (x *HasCamoResponse) String() string {
 func (*HasCamoResponse) ProtoMessage() {}
 
 func (x *HasCamoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[23]
+	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1553,7 +1634,7 @@ func (x *HasCamoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HasCamoResponse.ProtoReflect.Descriptor instead.
 func (*HasCamoResponse) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{23}
+	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *HasCamoResponse) GetFound() bool {
@@ -1567,7 +1648,7 @@ var File_aftermath_animated_v1_animated_proto protoreflect.FileDescriptor
 
 const file_aftermath_animated_v1_animated_proto_rawDesc = "" +
 	"\n" +
-	"$aftermath/animated/v1/animated.proto\x12\x15aftermath.animated.v1\"\xb6\x03\n" +
+	"$aftermath/animated/v1/animated.proto\x12\x15aftermath.animated.v1\"\xf5\x03\n" +
 	"\x11RenderCardRequest\x12/\n" +
 	"\x04look\x18\x01 \x01(\v2\x1b.aftermath.animated.v1.LookR\x04look\x125\n" +
 	"\x06output\x18\x02 \x01(\v2\x1d.aftermath.animated.v1.OutputR\x06output\x125\n" +
@@ -1575,10 +1656,12 @@ const file_aftermath_animated_v1_animated_proto_rawDesc = "" +
 	"\x03wn8\x18\x04 \x01(\v2\x1a.aftermath.animated.v1.Wn8H\x00R\x03wn8\x88\x01\x01\x121\n" +
 	"\x05stats\x18\x05 \x03(\v2\x1b.aftermath.animated.v1.StatR\x05stats\x12:\n" +
 	"\x06rating\x18\x06 \x01(\v2\x1d.aftermath.animated.v1.RatingH\x01R\x06rating\x88\x01\x01\x12@\n" +
-	"\bvehicles\x18\a \x01(\v2\x1f.aftermath.animated.v1.VehiclesH\x02R\bvehicles\x88\x01\x01B\x06\n" +
+	"\bvehicles\x18\a \x01(\v2\x1f.aftermath.animated.v1.VehiclesH\x02R\bvehicles\x88\x01\x01\x124\n" +
+	"\x04dial\x18\b \x01(\v2\x1b.aftermath.animated.v1.DialH\x03R\x04dial\x88\x01\x01B\x06\n" +
 	"\x04_wn8B\t\n" +
 	"\a_ratingB\v\n" +
-	"\t_vehicles\"l\n" +
+	"\t_vehiclesB\a\n" +
+	"\x05_dial\"l\n" +
 	"\x12RenderCardResponse\x126\n" +
 	"\x04info\x18\x01 \x01(\v2 .aftermath.animated.v1.ImageInfoH\x00R\x04info\x12\x16\n" +
 	"\x05chunk\x18\x02 \x01(\fH\x00R\x05chunkB\x06\n" +
@@ -1617,11 +1700,18 @@ const file_aftermath_animated_v1_animated_proto_rawDesc = "" +
 	"\x06league\x18\x01 \x01(\x0e2\x1d.aftermath.animated.v1.LeagueR\x06league\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x14\n" +
 	"\x05value\x18\x03 \x01(\tR\x05value\x121\n" +
-	"\x05stats\x18\x04 \x03(\v2\x1b.aftermath.animated.v1.StatR\x05stats\"u\n" +
+	"\x05stats\x18\x04 \x03(\v2\x1b.aftermath.animated.v1.StatR\x05stats\"\x8f\x01\n" +
+	"\x04Dial\x12/\n" +
+	"\x04stat\x18\x01 \x01(\v2\x1b.aftermath.animated.v1.StatR\x04stat\x12\x14\n" +
+	"\x05share\x18\x02 \x01(\x02R\x05share\x126\n" +
+	"\x05below\x18\x03 \x01(\v2\x1b.aftermath.animated.v1.StatH\x00R\x05below\x88\x01\x01B\b\n" +
+	"\x06_below\"\xb7\x01\n" +
 	"\bVehicles\x12\x18\n" +
 	"\acolumns\x18\x01 \x03(\tR\acolumns\x12\x1b\n" +
 	"\twn8_label\x18\x02 \x01(\tR\bwn8Label\x122\n" +
-	"\x04rows\x18\x03 \x03(\v2\x1e.aftermath.animated.v1.VehicleR\x04rows\"h\n" +
+	"\x04rows\x18\x03 \x03(\v2\x1e.aftermath.animated.v1.VehicleR\x04rows\x127\n" +
+	"\x04more\x18\x04 \x01(\v2\x1e.aftermath.animated.v1.VehicleH\x00R\x04more\x88\x01\x01B\a\n" +
+	"\x05_more\"h\n" +
 	"\aVehicle\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04note\x18\x02 \x01(\tR\x04note\x12\x16\n" +
@@ -1696,7 +1786,7 @@ func file_aftermath_animated_v1_animated_proto_rawDescGZIP() []byte {
 }
 
 var file_aftermath_animated_v1_animated_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_aftermath_animated_v1_animated_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_aftermath_animated_v1_animated_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_aftermath_animated_v1_animated_proto_goTypes = []any{
 	(Format)(0),                 // 0: aftermath.animated.v1.Format
 	(Trend)(0),                  // 1: aftermath.animated.v1.Trend
@@ -1712,19 +1802,20 @@ var file_aftermath_animated_v1_animated_proto_goTypes = []any{
 	(*Stat)(nil),                // 11: aftermath.animated.v1.Stat
 	(*Delta)(nil),               // 12: aftermath.animated.v1.Delta
 	(*Rating)(nil),              // 13: aftermath.animated.v1.Rating
-	(*Vehicles)(nil),            // 14: aftermath.animated.v1.Vehicles
-	(*Vehicle)(nil),             // 15: aftermath.animated.v1.Vehicle
-	(*PrepareLookRequest)(nil),  // 16: aftermath.animated.v1.PrepareLookRequest
-	(*PrepareLookResponse)(nil), // 17: aftermath.animated.v1.PrepareLookResponse
-	(*GetCatalogRequest)(nil),   // 18: aftermath.animated.v1.GetCatalogRequest
-	(*GetCatalogResponse)(nil),  // 19: aftermath.animated.v1.GetCatalogResponse
-	(*WinterCatalog)(nil),       // 20: aftermath.animated.v1.WinterCatalog
-	(*Tank)(nil),                // 21: aftermath.animated.v1.Tank
-	(*Camo)(nil),                // 22: aftermath.animated.v1.Camo
-	(*PutCamoRequest)(nil),      // 23: aftermath.animated.v1.PutCamoRequest
-	(*PutCamoResponse)(nil),     // 24: aftermath.animated.v1.PutCamoResponse
-	(*HasCamoRequest)(nil),      // 25: aftermath.animated.v1.HasCamoRequest
-	(*HasCamoResponse)(nil),     // 26: aftermath.animated.v1.HasCamoResponse
+	(*Dial)(nil),                // 14: aftermath.animated.v1.Dial
+	(*Vehicles)(nil),            // 15: aftermath.animated.v1.Vehicles
+	(*Vehicle)(nil),             // 16: aftermath.animated.v1.Vehicle
+	(*PrepareLookRequest)(nil),  // 17: aftermath.animated.v1.PrepareLookRequest
+	(*PrepareLookResponse)(nil), // 18: aftermath.animated.v1.PrepareLookResponse
+	(*GetCatalogRequest)(nil),   // 19: aftermath.animated.v1.GetCatalogRequest
+	(*GetCatalogResponse)(nil),  // 20: aftermath.animated.v1.GetCatalogResponse
+	(*WinterCatalog)(nil),       // 21: aftermath.animated.v1.WinterCatalog
+	(*Tank)(nil),                // 22: aftermath.animated.v1.Tank
+	(*Camo)(nil),                // 23: aftermath.animated.v1.Camo
+	(*PutCamoRequest)(nil),      // 24: aftermath.animated.v1.PutCamoRequest
+	(*PutCamoResponse)(nil),     // 25: aftermath.animated.v1.PutCamoResponse
+	(*HasCamoRequest)(nil),      // 26: aftermath.animated.v1.HasCamoRequest
+	(*HasCamoResponse)(nil),     // 27: aftermath.animated.v1.HasCamoResponse
 }
 var file_aftermath_animated_v1_animated_proto_depIdxs = []int32{
 	6,  // 0: aftermath.animated.v1.RenderCardRequest.look:type_name -> aftermath.animated.v1.Look
@@ -1733,34 +1824,38 @@ var file_aftermath_animated_v1_animated_proto_depIdxs = []int32{
 	10, // 3: aftermath.animated.v1.RenderCardRequest.wn8:type_name -> aftermath.animated.v1.Wn8
 	11, // 4: aftermath.animated.v1.RenderCardRequest.stats:type_name -> aftermath.animated.v1.Stat
 	13, // 5: aftermath.animated.v1.RenderCardRequest.rating:type_name -> aftermath.animated.v1.Rating
-	14, // 6: aftermath.animated.v1.RenderCardRequest.vehicles:type_name -> aftermath.animated.v1.Vehicles
-	5,  // 7: aftermath.animated.v1.RenderCardResponse.info:type_name -> aftermath.animated.v1.ImageInfo
-	7,  // 8: aftermath.animated.v1.Look.winter:type_name -> aftermath.animated.v1.WinterLook
-	0,  // 9: aftermath.animated.v1.Output.format:type_name -> aftermath.animated.v1.Format
-	12, // 10: aftermath.animated.v1.Stat.delta:type_name -> aftermath.animated.v1.Delta
-	1,  // 11: aftermath.animated.v1.Delta.trend:type_name -> aftermath.animated.v1.Trend
-	2,  // 12: aftermath.animated.v1.Rating.league:type_name -> aftermath.animated.v1.League
-	11, // 13: aftermath.animated.v1.Rating.stats:type_name -> aftermath.animated.v1.Stat
-	15, // 14: aftermath.animated.v1.Vehicles.rows:type_name -> aftermath.animated.v1.Vehicle
-	6,  // 15: aftermath.animated.v1.PrepareLookRequest.look:type_name -> aftermath.animated.v1.Look
-	20, // 16: aftermath.animated.v1.GetCatalogResponse.winter:type_name -> aftermath.animated.v1.WinterCatalog
-	21, // 17: aftermath.animated.v1.WinterCatalog.tanks:type_name -> aftermath.animated.v1.Tank
-	22, // 18: aftermath.animated.v1.WinterCatalog.camos:type_name -> aftermath.animated.v1.Camo
-	3,  // 19: aftermath.animated.v1.AnimatedService.RenderCard:input_type -> aftermath.animated.v1.RenderCardRequest
-	16, // 20: aftermath.animated.v1.AnimatedService.PrepareLook:input_type -> aftermath.animated.v1.PrepareLookRequest
-	18, // 21: aftermath.animated.v1.AnimatedService.GetCatalog:input_type -> aftermath.animated.v1.GetCatalogRequest
-	23, // 22: aftermath.animated.v1.AnimatedService.PutCamo:input_type -> aftermath.animated.v1.PutCamoRequest
-	25, // 23: aftermath.animated.v1.AnimatedService.HasCamo:input_type -> aftermath.animated.v1.HasCamoRequest
-	4,  // 24: aftermath.animated.v1.AnimatedService.RenderCard:output_type -> aftermath.animated.v1.RenderCardResponse
-	17, // 25: aftermath.animated.v1.AnimatedService.PrepareLook:output_type -> aftermath.animated.v1.PrepareLookResponse
-	19, // 26: aftermath.animated.v1.AnimatedService.GetCatalog:output_type -> aftermath.animated.v1.GetCatalogResponse
-	24, // 27: aftermath.animated.v1.AnimatedService.PutCamo:output_type -> aftermath.animated.v1.PutCamoResponse
-	26, // 28: aftermath.animated.v1.AnimatedService.HasCamo:output_type -> aftermath.animated.v1.HasCamoResponse
-	24, // [24:29] is the sub-list for method output_type
-	19, // [19:24] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	15, // 6: aftermath.animated.v1.RenderCardRequest.vehicles:type_name -> aftermath.animated.v1.Vehicles
+	14, // 7: aftermath.animated.v1.RenderCardRequest.dial:type_name -> aftermath.animated.v1.Dial
+	5,  // 8: aftermath.animated.v1.RenderCardResponse.info:type_name -> aftermath.animated.v1.ImageInfo
+	7,  // 9: aftermath.animated.v1.Look.winter:type_name -> aftermath.animated.v1.WinterLook
+	0,  // 10: aftermath.animated.v1.Output.format:type_name -> aftermath.animated.v1.Format
+	12, // 11: aftermath.animated.v1.Stat.delta:type_name -> aftermath.animated.v1.Delta
+	1,  // 12: aftermath.animated.v1.Delta.trend:type_name -> aftermath.animated.v1.Trend
+	2,  // 13: aftermath.animated.v1.Rating.league:type_name -> aftermath.animated.v1.League
+	11, // 14: aftermath.animated.v1.Rating.stats:type_name -> aftermath.animated.v1.Stat
+	11, // 15: aftermath.animated.v1.Dial.stat:type_name -> aftermath.animated.v1.Stat
+	11, // 16: aftermath.animated.v1.Dial.below:type_name -> aftermath.animated.v1.Stat
+	16, // 17: aftermath.animated.v1.Vehicles.rows:type_name -> aftermath.animated.v1.Vehicle
+	16, // 18: aftermath.animated.v1.Vehicles.more:type_name -> aftermath.animated.v1.Vehicle
+	6,  // 19: aftermath.animated.v1.PrepareLookRequest.look:type_name -> aftermath.animated.v1.Look
+	21, // 20: aftermath.animated.v1.GetCatalogResponse.winter:type_name -> aftermath.animated.v1.WinterCatalog
+	22, // 21: aftermath.animated.v1.WinterCatalog.tanks:type_name -> aftermath.animated.v1.Tank
+	23, // 22: aftermath.animated.v1.WinterCatalog.camos:type_name -> aftermath.animated.v1.Camo
+	3,  // 23: aftermath.animated.v1.AnimatedService.RenderCard:input_type -> aftermath.animated.v1.RenderCardRequest
+	17, // 24: aftermath.animated.v1.AnimatedService.PrepareLook:input_type -> aftermath.animated.v1.PrepareLookRequest
+	19, // 25: aftermath.animated.v1.AnimatedService.GetCatalog:input_type -> aftermath.animated.v1.GetCatalogRequest
+	24, // 26: aftermath.animated.v1.AnimatedService.PutCamo:input_type -> aftermath.animated.v1.PutCamoRequest
+	26, // 27: aftermath.animated.v1.AnimatedService.HasCamo:input_type -> aftermath.animated.v1.HasCamoRequest
+	4,  // 28: aftermath.animated.v1.AnimatedService.RenderCard:output_type -> aftermath.animated.v1.RenderCardResponse
+	18, // 29: aftermath.animated.v1.AnimatedService.PrepareLook:output_type -> aftermath.animated.v1.PrepareLookResponse
+	20, // 30: aftermath.animated.v1.AnimatedService.GetCatalog:output_type -> aftermath.animated.v1.GetCatalogResponse
+	25, // 31: aftermath.animated.v1.AnimatedService.PutCamo:output_type -> aftermath.animated.v1.PutCamoResponse
+	27, // 32: aftermath.animated.v1.AnimatedService.HasCamo:output_type -> aftermath.animated.v1.HasCamoResponse
+	28, // [28:33] is the sub-list for method output_type
+	23, // [23:28] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_aftermath_animated_v1_animated_proto_init() }
@@ -1777,14 +1872,16 @@ func file_aftermath_animated_v1_animated_proto_init() {
 		(*Look_Winter)(nil),
 	}
 	file_aftermath_animated_v1_animated_proto_msgTypes[8].OneofWrappers = []any{}
+	file_aftermath_animated_v1_animated_proto_msgTypes[11].OneofWrappers = []any{}
 	file_aftermath_animated_v1_animated_proto_msgTypes[12].OneofWrappers = []any{}
+	file_aftermath_animated_v1_animated_proto_msgTypes[13].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_aftermath_animated_v1_animated_proto_rawDesc), len(file_aftermath_animated_v1_animated_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   24,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
