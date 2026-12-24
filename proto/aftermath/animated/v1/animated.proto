@@ -1,0 +1,197 @@
+syntax = "proto3";
+
+// Animated stats cards, drawn by a service of their own. Values arrive formatted and translated; numbers are only asked for where a color depends on them.
+//
+// Errors carry a google.rpc.ErrorInfo with one of these reasons:
+//   INVALID_REQUEST  INVALID_ARGUMENT  the card can't be drawn as it is, the message says why
+//   UNKNOWN_TANK     NOT_FOUND         not in the catalog
+//   UNKNOWN_CAMO     NOT_FOUND         neither in the catalog nor uploaded, or no longer kept: PutCamo and try again
+//   BUSY             UNAVAILABLE       the wait would be too long; google.rpc.RetryInfo says when to try again
+package aftermath.animated.v1;
+
+option go_package = "github.com/cufee/aftermath/proto/aftermath/animated/v1;animatedv1";
+
+service AnimatedService {
+  // Draws a card. The first message describes the image, the ones after it carry it in order. A deadline is respected: a card that couldn't be done
+  // in time is refused at once.
+  rpc RenderCard(RenderCardRequest) returns (stream RenderCardResponse);
+  // Gets a look ready before anyone waits for it, for example when a player picks it in the settings.
+  rpc PrepareLook(PrepareLookRequest) returns (PrepareLookResponse);
+  // What a player can choose from.
+  rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
+  // Keeps a picture as a camo, replacing an older one with the same id. Pictures not used for long may be dropped again.
+  rpc PutCamo(PutCamoRequest) returns (PutCamoResponse);
+  rpc HasCamo(HasCamoRequest) returns (HasCamoResponse);
+}
+
+message RenderCardRequest {
+  Look look = 1;
+  Output output = 2;
+  Player player = 3;
+  // The number the gun points at. Without it the ring closes and the sight turns neutral.
+  optional Wn8 wn8 = 4;
+  // Up to 6, most important first. Cards with four or more vehicles show the first 4.
+  repeated Stat stats = 5;
+  optional Rating rating = 6;
+  optional Vehicles vehicles = 7;
+}
+
+message RenderCardResponse {
+  oneof part {
+    ImageInfo info = 1;
+    bytes chunk = 2;
+  }
+}
+
+message ImageInfo {
+  string content_type = 1;
+  uint32 width = 2;
+  uint32 height = 3;
+  // Bytes in all chunks together.
+  uint32 size = 4;
+  // How long the drawing took, without the wait before it.
+  uint32 draw_ms = 5;
+}
+
+// A theme and the choices it offers. Every theme brings its own.
+message Look {
+  oneof theme {
+    WinterLook winter = 1;
+  }
+}
+
+// A tank duel on a winter battlefield. Empty fields mean the default.
+message WinterLook {
+  // A tank id from the catalog.
+  string tank = 1;
+  // A camo id: from the catalog, or put there with PutCamo.
+  string camo = 2;
+}
+
+message Output {
+  Format format = 1;
+  // Stop after the first round instead of looping.
+  bool play_once = 2;
+}
+
+enum Format {
+  // WebP.
+  FORMAT_UNSPECIFIED = 0;
+  // Animated.
+  FORMAT_WEBP = 1;
+  // A still, for places that don't play animations.
+  FORMAT_PNG = 2;
+}
+
+message Player {
+  string name = 1;
+  // The line below the name: clan, period.
+  string note = 2;
+}
+
+message Wn8 {
+  uint32 value = 1;
+  // "Great"
+  string label = 2;
+}
+
+message Stat {
+  string label = 1;
+  string value = 2;
+  optional Delta delta = 3;
+}
+
+message Delta {
+  string text = 1;
+  Trend trend = 2;
+}
+
+enum Trend {
+  TREND_UNSPECIFIED = 0;
+  TREND_UP = 1;
+  TREND_DOWN = 2;
+}
+
+message Rating {
+  League league = 1;
+  // "Diamond"
+  string label = 2;
+  string value = 3;
+  // Up to 2.
+  repeated Stat stats = 4;
+}
+
+enum League {
+  LEAGUE_UNSPECIFIED = 0;
+  LEAGUE_CALIBRATION = 1;
+  LEAGUE_BRONZE = 2;
+  LEAGUE_SILVER = 3;
+  LEAGUE_GOLD = 4;
+  LEAGUE_PLATINUM = 5;
+  LEAGUE_DIAMOND = 6;
+}
+
+message Vehicles {
+  // Column headers, left to right; up to 5. The WN8 column always comes last and is colored.
+  repeated string columns = 1;
+  string wn8_label = 2;
+  // Up to 10, or 4 if any has a note.
+  repeated Vehicle rows = 3;
+}
+
+message Vehicle {
+  string name = 1;
+  // A second line, such as why a career card singles this vehicle out.
+  string note = 2;
+  // One per column.
+  repeated string values = 3;
+  optional uint32 wn8 = 4;
+}
+
+message PrepareLookRequest {
+  Look look = 1;
+}
+
+message PrepareLookResponse {}
+
+message GetCatalogRequest {}
+
+message GetCatalogResponse {
+  WinterCatalog winter = 1;
+}
+
+message WinterCatalog {
+  repeated Tank tanks = 1;
+  repeated Camo camos = 2;
+}
+
+message Tank {
+  string id = 1;
+  string name = 2;
+  string nation = 3;
+  uint32 tier = 4;
+  // Ids of this vehicle in the game, so that a player's own tank can be picked.
+  repeated uint32 vehicle_ids = 5;
+}
+
+message Camo {
+  string id = 1;
+  string name = 2;
+}
+
+message PutCamoRequest {
+  // 1 to 64 of a-z, 0-9, _ and -. Ids of the catalog are taken.
+  string id = 1;
+  // PNG, JPEG or WebP, up to 8 MB.
+  bytes picture = 2;
+}
+
+message PutCamoResponse {}
+
+message HasCamoRequest {
+  string id = 1;
+}
+
+message HasCamoResponse {
+  bool found = 1;
+}
