@@ -12,8 +12,6 @@ import (
 	"github.com/fogleman/gg"
 )
 
-var iconsCache = make(map[string]*facepaint.Block, 6)
-
 func GetRatingIconName(rating float32) string {
 	switch {
 	case rating > 5000:
@@ -72,10 +70,6 @@ func GetRatingIcon(rating frame.Value, size float64) (*facepaint.Block, bool) {
 	}
 	name := "rating-" + GetRatingIconName(rating.Float())
 
-	if b, ok := iconsCache[name]; ok {
-		return b, true
-	}
-
 	img, ok := assets.GetLoadedImage(name)
 	if !ok {
 		return nil, false
@@ -86,8 +80,7 @@ func GetRatingIcon(rating frame.Value, size float64) (*facepaint.Block, bool) {
 		return nil, false
 	}
 
-	iconsCache[name] = block
-	return iconsCache[name], true
+	return block, true
 }
 
 type ratingIcon struct {
