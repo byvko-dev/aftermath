@@ -126,19 +126,8 @@ func init() {
 						return ctx.Err(err, common.ApplicationError)
 					}
 
-					currentContent, err := ctx.Core().Database().GetUserContentFromRef(ctx.Ctx(), ctx.User().ID, models.UserContentTypeInModeration)
-					if err != nil && !database.IsNotFound(err) {
-						return ctx.Err(err, common.ApplicationError)
-					}
-					if err == nil {
-						// use a new id for each upload, a moderator should only approve the image they were shown
-						err = ctx.Core().Database().DeleteUserContent(ctx.Ctx(), currentContent.ID)
-						if err != nil {
-							return ctx.Err(err, common.ApplicationError)
-						}
-					}
-
-					content, err := ctx.Core().Database().CreateUserContent(ctx.Ctx(), models.UserContent{
+					// each upload gets a new id, a moderator should only approve the image they were shown
+					content, err := ctx.Core().Database().ReplaceUserContent(ctx.Ctx(), models.UserContent{
 						Type:        models.UserContentTypeInModeration,
 						UserID:      ctx.User().ID,
 						ReferenceID: ctx.User().ID,

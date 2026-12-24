@@ -82,11 +82,11 @@ func init() {
 				}
 
 				// get user content
+				// - the user may have replaced the image, the request can still be declined
 				content, err := ctx.Core().Database().GetUserContent(ctx.Ctx(), contentID)
-				if err != nil {
-					return ctx.Reply().Hint("no action was performed").Send("Failed to get content id from request")
+				if err != nil && (action == "approve" || !database.IsNotFound(err)) {
+					return ctx.Reply().Hint("no action was performed").Send("Failed to get the submitted content")
 				}
-				content.Meta["moderation_request"] = request.ID
 
 				// update the request / issue actions
 				var directMessageContent string
@@ -112,6 +112,7 @@ func init() {
 					}
 
 					// update the content
+					content.Meta["moderation_request"] = request.ID
 					content.Type = models.UserContentTypePersonalBackground
 					content.Meta["moderation_request_approved_time"] = time.Now()
 					content.Meta["moderation_request_approved"] = true
@@ -145,7 +146,7 @@ func init() {
 				case "decline":
 					// delete user content
 					request.ActionStatus = models.ModerationStatusDeclined
-					err := ctx.Core().Database().DeleteUserContent(ctx.Ctx(), content.ID)
+					err := ctx.Core().Database().DeleteUserContent(ctx.Ctx(), contentID)
 					if err != nil {
 						return ctx.Reply().Send("Failed to delete user content")
 					}
