@@ -75,13 +75,13 @@ message Output {
 }
 
 enum Format {
-  // AVIF.
+  // AVIF if the service has a graphics card to make it, WebP otherwise. ImageInfo says which.
   FORMAT_UNSPECIFIED = 0;
-  // Animated. Ten times the size of AVIF and slower to make, for places that don't know AVIF.
+  // Animated. Ten times the size of AVIF and more work, for places that don't know AVIF.
   FORMAT_WEBP = 1;
   // A still, for places that don't play animations.
   FORMAT_PNG = 2;
-  // Animated.
+  // Animated. Refused where there is no graphics card.
   FORMAT_AVIF = 3;
 }
 

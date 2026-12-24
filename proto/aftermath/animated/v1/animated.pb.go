@@ -32,13 +32,13 @@ const (
 type Format int32
 
 const (
-	// AVIF.
+	// AVIF if the service has a graphics card to make it, WebP otherwise. ImageInfo says which.
 	Format_FORMAT_UNSPECIFIED Format = 0
-	// Animated. Ten times the size of AVIF and slower to make, for places that don't know AVIF.
+	// Animated. Ten times the size of AVIF and more work, for places that don't know AVIF.
 	Format_FORMAT_WEBP Format = 1
 	// A still, for places that don't play animations.
 	Format_FORMAT_PNG Format = 2
-	// Animated.
+	// Animated. Refused where there is no graphics card.
 	Format_FORMAT_AVIF Format = 3
 )
 
