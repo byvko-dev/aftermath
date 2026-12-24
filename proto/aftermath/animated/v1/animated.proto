@@ -30,12 +30,12 @@ message RenderCardRequest {
   Player player = 3;
   // The number the gun points at. Without it the sight turns neutral.
   optional Wn8 wn8 = 4;
-  // Up to 4, most important first. They stand next to the dial, or in the sky if there is none.
+  // Up to 4, most important first. They stand next to the gauge, or in the sky if there is none.
   repeated Stat stats = 5;
   optional Rating rating = 6;
   optional Vehicles vehicles = 7;
   // Above the vehicles, for cards about a whole career.
-  optional Dial dial = 8;
+  optional Gauge gauge = 8;
 }
 
 message RenderCardResponse {
@@ -135,10 +135,11 @@ enum League {
   LEAGUE_DIAMOND = 6;
 }
 
-message Dial {
+// A number on a line that is lit from its middle to where the number is, such as a winrate around 50%.
+message Gauge {
   // Such as the winrate.
   Stat stat = 1;
-  // How much of the dial that is, 0 to 1.
+  // Which share that is, 0 to 1. The line shows a quarter to each side of the middle, or all if it has to. It has the color of such a winrate: steps are at 45, 50, 60 and 70 percent.
   float share = 2;
   // A line below, such as the number of battles.
   optional Stat below = 3;
@@ -148,7 +149,7 @@ message Vehicles {
   // Column headers, left to right; up to 4. WN8 has a column of its own, below the player's: bars show how far each vehicle is from that.
   repeated string columns = 1;
   string wn8_label = 2;
-  // Up to 10, or 4 if any has a note. Below a dial there is room for 6.
+  // Up to 10, or 4 if any has a note. Below a gauge there is room for 6.
   repeated Vehicle rows = 3;
   // All others in one line: the name says how many ("7 more"), the numbers are their average.
   optional Vehicle more = 4;

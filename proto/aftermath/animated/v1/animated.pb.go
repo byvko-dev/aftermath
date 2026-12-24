@@ -202,12 +202,12 @@ type RenderCardRequest struct {
 	Player *Player                `protobuf:"bytes,3,opt,name=player,proto3" json:"player,omitempty"`
 	// The number the gun points at. Without it the sight turns neutral.
 	Wn8 *Wn8 `protobuf:"bytes,4,opt,name=wn8,proto3,oneof" json:"wn8,omitempty"`
-	// Up to 4, most important first. They stand next to the dial, or in the sky if there is none.
+	// Up to 4, most important first. They stand next to the gauge, or in the sky if there is none.
 	Stats    []*Stat   `protobuf:"bytes,5,rep,name=stats,proto3" json:"stats,omitempty"`
 	Rating   *Rating   `protobuf:"bytes,6,opt,name=rating,proto3,oneof" json:"rating,omitempty"`
 	Vehicles *Vehicles `protobuf:"bytes,7,opt,name=vehicles,proto3,oneof" json:"vehicles,omitempty"`
 	// Above the vehicles, for cards about a whole career.
-	Dial          *Dial `protobuf:"bytes,8,opt,name=dial,proto3,oneof" json:"dial,omitempty"`
+	Gauge         *Gauge `protobuf:"bytes,8,opt,name=gauge,proto3,oneof" json:"gauge,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -291,9 +291,9 @@ func (x *RenderCardRequest) GetVehicles() *Vehicles {
 	return nil
 }
 
-func (x *RenderCardRequest) GetDial() *Dial {
+func (x *RenderCardRequest) GetGauge() *Gauge {
 	if x != nil {
-		return x.Dial
+		return x.Gauge
 	}
 	return nil
 }
@@ -921,11 +921,12 @@ func (x *Rating) GetStats() []*Stat {
 	return nil
 }
 
-type Dial struct {
+// A number on a line that is lit from its middle to where the number is, such as a winrate around 50%.
+type Gauge struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Such as the winrate.
 	Stat *Stat `protobuf:"bytes,1,opt,name=stat,proto3" json:"stat,omitempty"`
-	// How much of the dial that is, 0 to 1.
+	// Which share that is, 0 to 1. The line shows a quarter to each side of the middle, or all if it has to. It has the color of such a winrate: steps are at 45, 50, 60 and 70 percent.
 	Share float32 `protobuf:"fixed32,2,opt,name=share,proto3" json:"share,omitempty"`
 	// A line below, such as the number of battles.
 	Below         *Stat `protobuf:"bytes,3,opt,name=below,proto3,oneof" json:"below,omitempty"`
@@ -933,20 +934,20 @@ type Dial struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *Dial) Reset() {
-	*x = Dial{}
+func (x *Gauge) Reset() {
+	*x = Gauge{}
 	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *Dial) String() string {
+func (x *Gauge) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Dial) ProtoMessage() {}
+func (*Gauge) ProtoMessage() {}
 
-func (x *Dial) ProtoReflect() protoreflect.Message {
+func (x *Gauge) ProtoReflect() protoreflect.Message {
 	mi := &file_aftermath_animated_v1_animated_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -958,26 +959,26 @@ func (x *Dial) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use Dial.ProtoReflect.Descriptor instead.
-func (*Dial) Descriptor() ([]byte, []int) {
+// Deprecated: Use Gauge.ProtoReflect.Descriptor instead.
+func (*Gauge) Descriptor() ([]byte, []int) {
 	return file_aftermath_animated_v1_animated_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *Dial) GetStat() *Stat {
+func (x *Gauge) GetStat() *Stat {
 	if x != nil {
 		return x.Stat
 	}
 	return nil
 }
 
-func (x *Dial) GetShare() float32 {
+func (x *Gauge) GetShare() float32 {
 	if x != nil {
 		return x.Share
 	}
 	return 0
 }
 
-func (x *Dial) GetBelow() *Stat {
+func (x *Gauge) GetBelow() *Stat {
 	if x != nil {
 		return x.Below
 	}
@@ -989,7 +990,7 @@ type Vehicles struct {
 	// Column headers, left to right; up to 4. WN8 has a column of its own, below the player's: bars show how far each vehicle is from that.
 	Columns  []string `protobuf:"bytes,1,rep,name=columns,proto3" json:"columns,omitempty"`
 	Wn8Label string   `protobuf:"bytes,2,opt,name=wn8_label,json=wn8Label,proto3" json:"wn8_label,omitempty"`
-	// Up to 10, or 4 if any has a note. Below a dial there is room for 6.
+	// Up to 10, or 4 if any has a note. Below a gauge there is room for 6.
 	Rows []*Vehicle `protobuf:"bytes,3,rep,name=rows,proto3" json:"rows,omitempty"`
 	// All others in one line: the name says how many ("7 more"), the numbers are their average.
 	More          *Vehicle `protobuf:"bytes,4,opt,name=more,proto3,oneof" json:"more,omitempty"`
@@ -1648,7 +1649,7 @@ var File_aftermath_animated_v1_animated_proto protoreflect.FileDescriptor
 
 const file_aftermath_animated_v1_animated_proto_rawDesc = "" +
 	"\n" +
-	"$aftermath/animated/v1/animated.proto\x12\x15aftermath.animated.v1\"\xf5\x03\n" +
+	"$aftermath/animated/v1/animated.proto\x12\x15aftermath.animated.v1\"\xf9\x03\n" +
 	"\x11RenderCardRequest\x12/\n" +
 	"\x04look\x18\x01 \x01(\v2\x1b.aftermath.animated.v1.LookR\x04look\x125\n" +
 	"\x06output\x18\x02 \x01(\v2\x1d.aftermath.animated.v1.OutputR\x06output\x125\n" +
@@ -1656,12 +1657,12 @@ const file_aftermath_animated_v1_animated_proto_rawDesc = "" +
 	"\x03wn8\x18\x04 \x01(\v2\x1a.aftermath.animated.v1.Wn8H\x00R\x03wn8\x88\x01\x01\x121\n" +
 	"\x05stats\x18\x05 \x03(\v2\x1b.aftermath.animated.v1.StatR\x05stats\x12:\n" +
 	"\x06rating\x18\x06 \x01(\v2\x1d.aftermath.animated.v1.RatingH\x01R\x06rating\x88\x01\x01\x12@\n" +
-	"\bvehicles\x18\a \x01(\v2\x1f.aftermath.animated.v1.VehiclesH\x02R\bvehicles\x88\x01\x01\x124\n" +
-	"\x04dial\x18\b \x01(\v2\x1b.aftermath.animated.v1.DialH\x03R\x04dial\x88\x01\x01B\x06\n" +
+	"\bvehicles\x18\a \x01(\v2\x1f.aftermath.animated.v1.VehiclesH\x02R\bvehicles\x88\x01\x01\x127\n" +
+	"\x05gauge\x18\b \x01(\v2\x1c.aftermath.animated.v1.GaugeH\x03R\x05gauge\x88\x01\x01B\x06\n" +
 	"\x04_wn8B\t\n" +
 	"\a_ratingB\v\n" +
-	"\t_vehiclesB\a\n" +
-	"\x05_dial\"l\n" +
+	"\t_vehiclesB\b\n" +
+	"\x06_gauge\"l\n" +
 	"\x12RenderCardResponse\x126\n" +
 	"\x04info\x18\x01 \x01(\v2 .aftermath.animated.v1.ImageInfoH\x00R\x04info\x12\x16\n" +
 	"\x05chunk\x18\x02 \x01(\fH\x00R\x05chunkB\x06\n" +
@@ -1700,8 +1701,8 @@ const file_aftermath_animated_v1_animated_proto_rawDesc = "" +
 	"\x06league\x18\x01 \x01(\x0e2\x1d.aftermath.animated.v1.LeagueR\x06league\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x14\n" +
 	"\x05value\x18\x03 \x01(\tR\x05value\x121\n" +
-	"\x05stats\x18\x04 \x03(\v2\x1b.aftermath.animated.v1.StatR\x05stats\"\x8f\x01\n" +
-	"\x04Dial\x12/\n" +
+	"\x05stats\x18\x04 \x03(\v2\x1b.aftermath.animated.v1.StatR\x05stats\"\x90\x01\n" +
+	"\x05Gauge\x12/\n" +
 	"\x04stat\x18\x01 \x01(\v2\x1b.aftermath.animated.v1.StatR\x04stat\x12\x14\n" +
 	"\x05share\x18\x02 \x01(\x02R\x05share\x126\n" +
 	"\x05below\x18\x03 \x01(\v2\x1b.aftermath.animated.v1.StatH\x00R\x05below\x88\x01\x01B\b\n" +
@@ -1802,7 +1803,7 @@ var file_aftermath_animated_v1_animated_proto_goTypes = []any{
 	(*Stat)(nil),                // 11: aftermath.animated.v1.Stat
 	(*Delta)(nil),               // 12: aftermath.animated.v1.Delta
 	(*Rating)(nil),              // 13: aftermath.animated.v1.Rating
-	(*Dial)(nil),                // 14: aftermath.animated.v1.Dial
+	(*Gauge)(nil),               // 14: aftermath.animated.v1.Gauge
 	(*Vehicles)(nil),            // 15: aftermath.animated.v1.Vehicles
 	(*Vehicle)(nil),             // 16: aftermath.animated.v1.Vehicle
 	(*PrepareLookRequest)(nil),  // 17: aftermath.animated.v1.PrepareLookRequest
@@ -1825,7 +1826,7 @@ var file_aftermath_animated_v1_animated_proto_depIdxs = []int32{
 	11, // 4: aftermath.animated.v1.RenderCardRequest.stats:type_name -> aftermath.animated.v1.Stat
 	13, // 5: aftermath.animated.v1.RenderCardRequest.rating:type_name -> aftermath.animated.v1.Rating
 	15, // 6: aftermath.animated.v1.RenderCardRequest.vehicles:type_name -> aftermath.animated.v1.Vehicles
-	14, // 7: aftermath.animated.v1.RenderCardRequest.dial:type_name -> aftermath.animated.v1.Dial
+	14, // 7: aftermath.animated.v1.RenderCardRequest.gauge:type_name -> aftermath.animated.v1.Gauge
 	5,  // 8: aftermath.animated.v1.RenderCardResponse.info:type_name -> aftermath.animated.v1.ImageInfo
 	7,  // 9: aftermath.animated.v1.Look.winter:type_name -> aftermath.animated.v1.WinterLook
 	0,  // 10: aftermath.animated.v1.Output.format:type_name -> aftermath.animated.v1.Format
@@ -1833,8 +1834,8 @@ var file_aftermath_animated_v1_animated_proto_depIdxs = []int32{
 	1,  // 12: aftermath.animated.v1.Delta.trend:type_name -> aftermath.animated.v1.Trend
 	2,  // 13: aftermath.animated.v1.Rating.league:type_name -> aftermath.animated.v1.League
 	11, // 14: aftermath.animated.v1.Rating.stats:type_name -> aftermath.animated.v1.Stat
-	11, // 15: aftermath.animated.v1.Dial.stat:type_name -> aftermath.animated.v1.Stat
-	11, // 16: aftermath.animated.v1.Dial.below:type_name -> aftermath.animated.v1.Stat
+	11, // 15: aftermath.animated.v1.Gauge.stat:type_name -> aftermath.animated.v1.Stat
+	11, // 16: aftermath.animated.v1.Gauge.below:type_name -> aftermath.animated.v1.Stat
 	16, // 17: aftermath.animated.v1.Vehicles.rows:type_name -> aftermath.animated.v1.Vehicle
 	16, // 18: aftermath.animated.v1.Vehicles.more:type_name -> aftermath.animated.v1.Vehicle
 	6,  // 19: aftermath.animated.v1.PrepareLookRequest.look:type_name -> aftermath.animated.v1.Look
