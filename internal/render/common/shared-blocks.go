@@ -44,17 +44,19 @@ func NewFooterBlock(periodStart, periodEnd time.Time, opts Options) *facepaint.B
 		footer = append(footer, facepaint.MustNewTextContent(stl.Options(), text))
 	}
 
-	sessionTo := periodEnd.Format("Jan 2, 2006")
-	sessionFromFormat := "Jan 2, 2006"
-	if periodStart.Year() == periodEnd.Year() {
-		sessionFromFormat = "Jan 2"
-	}
-	sessionFrom := periodStart.Format(sessionFromFormat)
-	if periodStart.IsZero() || sessionFrom == sessionTo {
-		footer = append(footer, facepaint.MustNewTextContent(stl.Options(), sessionTo))
-	} else {
-		footer = append(footer, facepaint.MustNewTextContent(stl.Options(), sessionFrom+" - "+sessionTo))
-	}
+	footer = append(footer, facepaint.MustNewTextContent(stl.Options(), FormatPeriod(periodStart, periodEnd)))
 
 	return facepaint.NewBlocksContent(FooterWrapperLayout.Options(), footer...)
+}
+
+func FormatPeriod(start, end time.Time) string {
+	const layout = "Jan 2, 2006"
+	to := end.Format(layout)
+	if start.IsZero() || start.Format(layout) == to {
+		return to
+	}
+	if start.Year() == end.Year() {
+		return start.Format("Jan 2") + " - " + to
+	}
+	return start.Format(layout) + " - " + to
 }

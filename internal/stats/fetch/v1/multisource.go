@@ -346,6 +346,9 @@ func (c *multiSourceClient) SessionStats(ctx context.Context, id string, session
 		}
 		return AccountStatsOverPeriod{}, AccountStatsOverPeriod{}, accountSnapshot.Err
 	}
+	if vehiclesSnapshots.Err != nil {
+		return AccountStatsOverPeriod{}, AccountStatsOverPeriod{}, vehiclesSnapshots.Err
+	}
 
 	if options.VehicleIDs != nil {
 		// if vehicle ids are set, there is not enough data to show rating stats
@@ -403,8 +406,10 @@ func (c *multiSourceClient) SessionStats(ctx context.Context, id string, session
 	// compute total from selected/all vehicles
 	if options.VehicleIDs != nil {
 		session.RegularBattles.StatsFrame = VehiclesToFrame(session.RegularBattles.Vehicles)
+		career.RegularBattles.StatsFrame = VehiclesToFrame(career.RegularBattles.Vehicles)
 	} else {
 		session.RegularBattles.StatsFrame.Subtract(accountSnapshot.Data.RegularBattles)
+		career.RegularBattles.StatsFrame = accountSnapshot.Data.RegularBattles
 	}
 
 	if options.WithWN8 {

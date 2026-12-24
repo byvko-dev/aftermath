@@ -1,11 +1,13 @@
 package common
 
 import (
+	"cmp"
 	"image"
 	"image/color"
 	"math"
 	"math/rand"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -33,7 +35,9 @@ func AddWN8BackgroundBranding(background image.Image, vehicles map[string]frame.
 			values = append(values, vehicleWN8{vehicle.VehicleID, wn8, int(vehicle.LastBattleTime.Unix())})
 		}
 	}
-	slices.SortFunc(values, func(a, b vehicleWN8) int { return b.sortKey - a.sortKey })
+	slices.SortFunc(values, func(a, b vehicleWN8) int {
+		return cmp.Or(b.sortKey-a.sortKey, strings.Compare(a.id, b.id))
+	})
 	if len(values) >= 10 {
 		values = values[:9]
 	}
@@ -57,6 +61,7 @@ func AddDefaultBrandedOverlay(background image.Image, colors []color.Color, seed
 	if len(colors) < 1 {
 		colors = DefaultLogoColorOptions
 	}
+	colors = slices.Clone(colors)
 
 	source := rand.NewSource(int64(seed))
 	r := rand.New(source)
@@ -87,30 +92,29 @@ func NewBrandedBackground(width, height, logoSize, padding int, colors []color.C
 			return img
 		}
 
+		globalLogoCacheMx.Lock()
 		logo, ok := globalLogoCache[color]
 		if !ok {
 			logo = AftermathLogo(color, SmallLogoOptions())
-			globalLogoCacheMx.Lock()
 			globalLogoCache[color] = logo
-			globalLogoCacheMx.Unlock()
 		}
+		globalLogoCacheMx.Unlock()
 		logo = imaging.Fill(logo, logoSize, logoSize, imaging.Center, imaging.Lanczos)
 		localLogoCache[color] = logo // mx is already locked inside the caller
 		return logo
 	}
 
-	ctx := gg.NewContext(width, height)
-	var makeFn []func()
+	type cell struct {
+		logo image.Image
+		x, y int
+	}
+	cells := make([]cell, cols*rows)
 	var mx sync.Mutex
 	var wg sync.WaitGroup
 
 	for c := range cols {
 		for r := range rows {
-			wg.Add(1)
-
-			makeFn = append(makeFn, func() {
-				defer wg.Done()
-
+			wg.Go(func() {
 				posX := float64(padding + c*(logoSize+xGap))
 				posY := float64(padding + r*(logoSize+yGap))
 				rnd := rand.New(rand.NewSource(cellHash(hashSeed, c, r)))
@@ -136,17 +140,19 @@ func NewBrandedBackground(width, height, logoSize, padding int, colors []color.C
 				posX += xJ
 				posY += yJ
 
-				mx.Lock()
-				ctx.DrawImage(logoAdjusted, int(posX), int(posY))
-				mx.Unlock()
+				cells[c*rows+r] = cell{logoAdjusted, int(posX), int(posY)}
 			})
 		}
 	}
-	for _, fn := range makeFn {
-		go fn() // wg.Done is called inside already, wg.Add was called already
-	}
 	wg.Wait()
 
+	// logos can overlap, a fixed order keeps the pattern the same for the same seed
+	ctx := gg.NewContext(width, height)
+	for _, cell := range cells {
+		if cell.logo != nil {
+			ctx.DrawImage(cell.logo, cell.x, cell.y)
+		}
+	}
 	return ctx.Image()
 }
 

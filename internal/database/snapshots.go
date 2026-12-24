@@ -40,7 +40,7 @@ func (c *client) GetVehicleSnapshots(ctx context.Context, accountID string, vehi
 		snapshots = append(snapshots, models.ToVehicleSnapshot(&record))
 	}
 
-	return snapshots, nil
+	return snapshots, rs.Err()
 }
 
 // The account's last battle time tells retries to skip this account. Commit it
@@ -110,7 +110,7 @@ func (c *client) GetVehiclesLastBattleTimes(ctx context.Context, accountID strin
 	for _, r := range snapshots {
 		lastBattles[r.VehicleID] = models.StringToTime(r.LastBattleTime)
 	}
-	return lastBattles, nil
+	return lastBattles, rs.Err()
 }
 
 // --- account snapshots ---
@@ -145,7 +145,7 @@ func (c *client) GetAccountSnapshots(ctx context.Context, accountIDs []string, k
 		}
 		snapshots = append(snapshots, models.ToAccountSnapshot(&snapshot))
 	}
-	return snapshots, nil
+	return snapshots, rs.Err()
 }
 
 /*
@@ -183,5 +183,5 @@ func (c *client) GetAccountLastBattleTimes(ctx context.Context, accountIDs []str
 	for _, r := range snapshots {
 		lastBattles[r.AccountID] = models.StringToTime(r.LastBattleTime)
 	}
-	return lastBattles, nil
+	return lastBattles, rs.Err()
 }

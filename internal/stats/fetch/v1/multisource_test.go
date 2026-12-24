@@ -17,8 +17,10 @@ import (
 
 func TestSessionTotalsWithCleanBaselineAndNewTank(t *testing.T) {
 	c := multiSourceClient{database: totalsDB{}, wargaming: totalsWG{}, retriesPerRequest: 1}
-	session, _, err := c.SessionStats(context.Background(), "123", time.Now())
+	session, career, err := c.SessionStats(context.Background(), "123", time.Now())
 	require.NoError(t, err)
+	require.Equal(t, frame.ValueInt(10), career.RegularBattles.Battles)
+	require.Equal(t, frame.ValueInt(5), career.RegularBattles.BattlesWon)
 	require.Equal(t, frame.ValueInt(4), session.RegularBattles.Battles)
 	require.Equal(t, frame.ValueInt(8000), session.RegularBattles.DamageDealt)
 	require.Equal(t, frame.ValueInt(2), session.RegularBattles.BattlesWon)
@@ -28,6 +30,23 @@ func TestSessionTotalsWithCleanBaselineAndNewTank(t *testing.T) {
 	require.Equal(t, frame.ValueInt(2), session.RatingBattles.Battles)
 	require.Equal(t, frame.ValueInt(1), session.RatingBattles.BattlesWon)
 	require.Equal(t, frame.ValueInt(4000), session.RatingBattles.DamageDealt)
+}
+
+func TestSessionFailsWithoutVehicleSnapshots(t *testing.T) {
+	c := multiSourceClient{database: failedVehiclesDB{}, wargaming: totalsWG{}, retriesPerRequest: 1}
+	_, _, err := c.SessionStats(t.Context(), "123", time.Now())
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+}
+
+type failedVehiclesDB struct{ totalsDB }
+
+func (failedVehiclesDB) GetVehicleSnapshots(context.Context, string, []string, models.SnapshotType, ...database.Query) ([]models.VehicleSnapshot, error) {
+	return nil, context.DeadlineExceeded
+}
+
+func TestAccountWithoutBattlesPeriod(t *testing.T) {
+	stats := WargamingToStats(types.RealmEurope, types.ExtendedAccount{CreatedAt: 1700000000}, types.ClanMember{}, nil)
+	require.Equal(t, stats.PeriodStart, stats.PeriodEnd)
 }
 
 type totalsDB struct{ database.Client }
