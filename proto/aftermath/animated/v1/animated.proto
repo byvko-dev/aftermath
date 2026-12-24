@@ -75,12 +75,14 @@ message Output {
 }
 
 enum Format {
-  // WebP.
+  // AVIF.
   FORMAT_UNSPECIFIED = 0;
-  // Animated.
+  // Animated. Ten times the size of AVIF and slower to make, for places that don't know AVIF.
   FORMAT_WEBP = 1;
   // A still, for places that don't play animations.
   FORMAT_PNG = 2;
+  // Animated.
+  FORMAT_AVIF = 3;
 }
 
 message Player {

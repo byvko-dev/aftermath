@@ -32,12 +32,14 @@ const (
 type Format int32
 
 const (
-	// WebP.
+	// AVIF.
 	Format_FORMAT_UNSPECIFIED Format = 0
-	// Animated.
+	// Animated. Ten times the size of AVIF and slower to make, for places that don't know AVIF.
 	Format_FORMAT_WEBP Format = 1
 	// A still, for places that don't play animations.
 	Format_FORMAT_PNG Format = 2
+	// Animated.
+	Format_FORMAT_AVIF Format = 3
 )
 
 // Enum value maps for Format.
@@ -46,11 +48,13 @@ var (
 		0: "FORMAT_UNSPECIFIED",
 		1: "FORMAT_WEBP",
 		2: "FORMAT_PNG",
+		3: "FORMAT_AVIF",
 	}
 	Format_value = map[string]int32{
 		"FORMAT_UNSPECIFIED": 0,
 		"FORMAT_WEBP":        1,
 		"FORMAT_PNG":         2,
+		"FORMAT_AVIF":        3,
 	}
 )
 
@@ -1650,12 +1654,13 @@ const file_aftermath_animated_v1_animated_proto_rawDesc = "" +
 	"\x0eHasCamoRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"'\n" +
 	"\x0fHasCamoResponse\x12\x14\n" +
-	"\x05found\x18\x01 \x01(\bR\x05found*A\n" +
+	"\x05found\x18\x01 \x01(\bR\x05found*R\n" +
 	"\x06Format\x12\x16\n" +
 	"\x12FORMAT_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vFORMAT_WEBP\x10\x01\x12\x0e\n" +
 	"\n" +
-	"FORMAT_PNG\x10\x02*<\n" +
+	"FORMAT_PNG\x10\x02\x12\x0f\n" +
+	"\vFORMAT_AVIF\x10\x03*<\n" +
 	"\x05Trend\x12\x15\n" +
 	"\x11TREND_UNSPECIFIED\x10\x00\x12\f\n" +
 	"\bTREND_UP\x10\x01\x12\x0e\n" +
