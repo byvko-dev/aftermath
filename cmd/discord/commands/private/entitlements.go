@@ -53,7 +53,7 @@ func init() {
 					// handled below
 
 				case "grant":
-					if !ctx.User().HasPermission(permissions.CreateUserSubscription) {
+					if !ctx.User().HasPermission(permissions.CreateUserSubscription, permissions.ExtendUserSubscription) {
 						return ctx.Reply().IsError(common.UserError).Send("missing permission to grant entitlements")
 					}
 					grant := models.NewGrant(user.ID, productID)
