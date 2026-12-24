@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12-devel
 // 	protoc        (unknown)
-// source: aftermath/animated/winter/v1/winter.proto
+// source: aftermath/render/winter/v1/winter.proto
 
 package winterv1
 
@@ -35,7 +35,7 @@ type Theme struct {
 
 func (x *Theme) Reset() {
 	*x = Theme{}
-	mi := &file_aftermath_animated_winter_v1_winter_proto_msgTypes[0]
+	mi := &file_aftermath_render_winter_v1_winter_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -47,7 +47,7 @@ func (x *Theme) String() string {
 func (*Theme) ProtoMessage() {}
 
 func (x *Theme) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_winter_v1_winter_proto_msgTypes[0]
+	mi := &file_aftermath_render_winter_v1_winter_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -60,7 +60,7 @@ func (x *Theme) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Theme.ProtoReflect.Descriptor instead.
 func (*Theme) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_winter_v1_winter_proto_rawDescGZIP(), []int{0}
+	return file_aftermath_render_winter_v1_winter_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Theme) GetTankId() string {
@@ -120,7 +120,7 @@ type GetCatalogRequest struct {
 
 func (x *GetCatalogRequest) Reset() {
 	*x = GetCatalogRequest{}
-	mi := &file_aftermath_animated_winter_v1_winter_proto_msgTypes[1]
+	mi := &file_aftermath_render_winter_v1_winter_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -132,7 +132,7 @@ func (x *GetCatalogRequest) String() string {
 func (*GetCatalogRequest) ProtoMessage() {}
 
 func (x *GetCatalogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_winter_v1_winter_proto_msgTypes[1]
+	mi := &file_aftermath_render_winter_v1_winter_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -145,7 +145,7 @@ func (x *GetCatalogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCatalogRequest.ProtoReflect.Descriptor instead.
 func (*GetCatalogRequest) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_winter_v1_winter_proto_rawDescGZIP(), []int{1}
+	return file_aftermath_render_winter_v1_winter_proto_rawDescGZIP(), []int{1}
 }
 
 type GetCatalogResponse struct {
@@ -158,7 +158,7 @@ type GetCatalogResponse struct {
 
 func (x *GetCatalogResponse) Reset() {
 	*x = GetCatalogResponse{}
-	mi := &file_aftermath_animated_winter_v1_winter_proto_msgTypes[2]
+	mi := &file_aftermath_render_winter_v1_winter_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -170,7 +170,7 @@ func (x *GetCatalogResponse) String() string {
 func (*GetCatalogResponse) ProtoMessage() {}
 
 func (x *GetCatalogResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_winter_v1_winter_proto_msgTypes[2]
+	mi := &file_aftermath_render_winter_v1_winter_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -183,7 +183,7 @@ func (x *GetCatalogResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCatalogResponse.ProtoReflect.Descriptor instead.
 func (*GetCatalogResponse) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_winter_v1_winter_proto_rawDescGZIP(), []int{2}
+	return file_aftermath_render_winter_v1_winter_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetCatalogResponse) GetTanks() []*Tank {
@@ -214,7 +214,7 @@ type Tank struct {
 
 func (x *Tank) Reset() {
 	*x = Tank{}
-	mi := &file_aftermath_animated_winter_v1_winter_proto_msgTypes[3]
+	mi := &file_aftermath_render_winter_v1_winter_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -226,7 +226,7 @@ func (x *Tank) String() string {
 func (*Tank) ProtoMessage() {}
 
 func (x *Tank) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_winter_v1_winter_proto_msgTypes[3]
+	mi := &file_aftermath_render_winter_v1_winter_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -239,7 +239,7 @@ func (x *Tank) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Tank.ProtoReflect.Descriptor instead.
 func (*Tank) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_winter_v1_winter_proto_rawDescGZIP(), []int{3}
+	return file_aftermath_render_winter_v1_winter_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Tank) GetId() string {
@@ -287,7 +287,7 @@ type Camo struct {
 
 func (x *Camo) Reset() {
 	*x = Camo{}
-	mi := &file_aftermath_animated_winter_v1_winter_proto_msgTypes[4]
+	mi := &file_aftermath_render_winter_v1_winter_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -299,7 +299,7 @@ func (x *Camo) String() string {
 func (*Camo) ProtoMessage() {}
 
 func (x *Camo) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_winter_v1_winter_proto_msgTypes[4]
+	mi := &file_aftermath_render_winter_v1_winter_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -312,7 +312,7 @@ func (x *Camo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Camo.ProtoReflect.Descriptor instead.
 func (*Camo) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_winter_v1_winter_proto_rawDescGZIP(), []int{4}
+	return file_aftermath_render_winter_v1_winter_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Camo) GetId() string {
@@ -329,11 +329,11 @@ func (x *Camo) GetName() string {
 	return ""
 }
 
-var File_aftermath_animated_winter_v1_winter_proto protoreflect.FileDescriptor
+var File_aftermath_render_winter_v1_winter_proto protoreflect.FileDescriptor
 
-const file_aftermath_animated_winter_v1_winter_proto_rawDesc = "" +
+const file_aftermath_render_winter_v1_winter_proto_rawDesc = "" +
 	"\n" +
-	")aftermath/animated/winter/v1/winter.proto\x12\x1caftermath.animated.winter.v1\"u\n" +
+	"'aftermath/render/winter/v1/winter.proto\x12\x1aaftermath.render.winter.v1\"u\n" +
 	"\x05Theme\x12\x1c\n" +
 	"\atank_id\x18\x01 \x01(\tH\x01R\x06tankId\x88\x01\x01\x12\x19\n" +
 	"\acamo_id\x18\x02 \x01(\tH\x00R\x06camoId\x12\x1f\n" +
@@ -342,10 +342,10 @@ const file_aftermath_animated_winter_v1_winter_proto_rawDesc = "" +
 	"\x04camoB\n" +
 	"\n" +
 	"\b_tank_id\"\x13\n" +
-	"\x11GetCatalogRequest\"\x88\x01\n" +
-	"\x12GetCatalogResponse\x128\n" +
-	"\x05tanks\x18\x01 \x03(\v2\".aftermath.animated.winter.v1.TankR\x05tanks\x128\n" +
-	"\x05camos\x18\x02 \x03(\v2\".aftermath.animated.winter.v1.CamoR\x05camos\"w\n" +
+	"\x11GetCatalogRequest\"\x84\x01\n" +
+	"\x12GetCatalogResponse\x126\n" +
+	"\x05tanks\x18\x01 \x03(\v2 .aftermath.render.winter.v1.TankR\x05tanks\x126\n" +
+	"\x05camos\x18\x02 \x03(\v2 .aftermath.render.winter.v1.CamoR\x05camos\"w\n" +
 	"\x04Tank\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
@@ -355,36 +355,36 @@ const file_aftermath_animated_winter_v1_winter_proto_rawDesc = "" +
 	"vehicleIds\"*\n" +
 	"\x04Camo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name2\x80\x01\n" +
-	"\rWinterService\x12o\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name2|\n" +
+	"\rWinterService\x12k\n" +
 	"\n" +
-	"GetCatalog\x12/.aftermath.animated.winter.v1.GetCatalogRequest\x1a0.aftermath.animated.winter.v1.GetCatalogResponseBHZFgithub.com/cufee/aftermath/proto/aftermath/animated/winter/v1;winterv1b\x06proto3"
+	"GetCatalog\x12-.aftermath.render.winter.v1.GetCatalogRequest\x1a..aftermath.render.winter.v1.GetCatalogResponseBFZDgithub.com/cufee/aftermath/proto/aftermath/render/winter/v1;winterv1b\x06proto3"
 
 var (
-	file_aftermath_animated_winter_v1_winter_proto_rawDescOnce sync.Once
-	file_aftermath_animated_winter_v1_winter_proto_rawDescData []byte
+	file_aftermath_render_winter_v1_winter_proto_rawDescOnce sync.Once
+	file_aftermath_render_winter_v1_winter_proto_rawDescData []byte
 )
 
-func file_aftermath_animated_winter_v1_winter_proto_rawDescGZIP() []byte {
-	file_aftermath_animated_winter_v1_winter_proto_rawDescOnce.Do(func() {
-		file_aftermath_animated_winter_v1_winter_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_aftermath_animated_winter_v1_winter_proto_rawDesc), len(file_aftermath_animated_winter_v1_winter_proto_rawDesc)))
+func file_aftermath_render_winter_v1_winter_proto_rawDescGZIP() []byte {
+	file_aftermath_render_winter_v1_winter_proto_rawDescOnce.Do(func() {
+		file_aftermath_render_winter_v1_winter_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_aftermath_render_winter_v1_winter_proto_rawDesc), len(file_aftermath_render_winter_v1_winter_proto_rawDesc)))
 	})
-	return file_aftermath_animated_winter_v1_winter_proto_rawDescData
+	return file_aftermath_render_winter_v1_winter_proto_rawDescData
 }
 
-var file_aftermath_animated_winter_v1_winter_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
-var file_aftermath_animated_winter_v1_winter_proto_goTypes = []any{
-	(*Theme)(nil),              // 0: aftermath.animated.winter.v1.Theme
-	(*GetCatalogRequest)(nil),  // 1: aftermath.animated.winter.v1.GetCatalogRequest
-	(*GetCatalogResponse)(nil), // 2: aftermath.animated.winter.v1.GetCatalogResponse
-	(*Tank)(nil),               // 3: aftermath.animated.winter.v1.Tank
-	(*Camo)(nil),               // 4: aftermath.animated.winter.v1.Camo
+var file_aftermath_render_winter_v1_winter_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_aftermath_render_winter_v1_winter_proto_goTypes = []any{
+	(*Theme)(nil),              // 0: aftermath.render.winter.v1.Theme
+	(*GetCatalogRequest)(nil),  // 1: aftermath.render.winter.v1.GetCatalogRequest
+	(*GetCatalogResponse)(nil), // 2: aftermath.render.winter.v1.GetCatalogResponse
+	(*Tank)(nil),               // 3: aftermath.render.winter.v1.Tank
+	(*Camo)(nil),               // 4: aftermath.render.winter.v1.Camo
 }
-var file_aftermath_animated_winter_v1_winter_proto_depIdxs = []int32{
-	3, // 0: aftermath.animated.winter.v1.GetCatalogResponse.tanks:type_name -> aftermath.animated.winter.v1.Tank
-	4, // 1: aftermath.animated.winter.v1.GetCatalogResponse.camos:type_name -> aftermath.animated.winter.v1.Camo
-	1, // 2: aftermath.animated.winter.v1.WinterService.GetCatalog:input_type -> aftermath.animated.winter.v1.GetCatalogRequest
-	2, // 3: aftermath.animated.winter.v1.WinterService.GetCatalog:output_type -> aftermath.animated.winter.v1.GetCatalogResponse
+var file_aftermath_render_winter_v1_winter_proto_depIdxs = []int32{
+	3, // 0: aftermath.render.winter.v1.GetCatalogResponse.tanks:type_name -> aftermath.render.winter.v1.Tank
+	4, // 1: aftermath.render.winter.v1.GetCatalogResponse.camos:type_name -> aftermath.render.winter.v1.Camo
+	1, // 2: aftermath.render.winter.v1.WinterService.GetCatalog:input_type -> aftermath.render.winter.v1.GetCatalogRequest
+	2, // 3: aftermath.render.winter.v1.WinterService.GetCatalog:output_type -> aftermath.render.winter.v1.GetCatalogResponse
 	3, // [3:4] is the sub-list for method output_type
 	2, // [2:3] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
@@ -392,12 +392,12 @@ var file_aftermath_animated_winter_v1_winter_proto_depIdxs = []int32{
 	0, // [0:2] is the sub-list for field type_name
 }
 
-func init() { file_aftermath_animated_winter_v1_winter_proto_init() }
-func file_aftermath_animated_winter_v1_winter_proto_init() {
-	if File_aftermath_animated_winter_v1_winter_proto != nil {
+func init() { file_aftermath_render_winter_v1_winter_proto_init() }
+func file_aftermath_render_winter_v1_winter_proto_init() {
+	if File_aftermath_render_winter_v1_winter_proto != nil {
 		return
 	}
-	file_aftermath_animated_winter_v1_winter_proto_msgTypes[0].OneofWrappers = []any{
+	file_aftermath_render_winter_v1_winter_proto_msgTypes[0].OneofWrappers = []any{
 		(*Theme_CamoId)(nil),
 		(*Theme_CamoImage)(nil),
 	}
@@ -405,17 +405,17 @@ func file_aftermath_animated_winter_v1_winter_proto_init() {
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_aftermath_animated_winter_v1_winter_proto_rawDesc), len(file_aftermath_animated_winter_v1_winter_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_aftermath_render_winter_v1_winter_proto_rawDesc), len(file_aftermath_render_winter_v1_winter_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_aftermath_animated_winter_v1_winter_proto_goTypes,
-		DependencyIndexes: file_aftermath_animated_winter_v1_winter_proto_depIdxs,
-		MessageInfos:      file_aftermath_animated_winter_v1_winter_proto_msgTypes,
+		GoTypes:           file_aftermath_render_winter_v1_winter_proto_goTypes,
+		DependencyIndexes: file_aftermath_render_winter_v1_winter_proto_depIdxs,
+		MessageInfos:      file_aftermath_render_winter_v1_winter_proto_msgTypes,
 	}.Build()
-	File_aftermath_animated_winter_v1_winter_proto = out.File
-	file_aftermath_animated_winter_v1_winter_proto_goTypes = nil
-	file_aftermath_animated_winter_v1_winter_proto_depIdxs = nil
+	File_aftermath_render_winter_v1_winter_proto = out.File
+	file_aftermath_render_winter_v1_winter_proto_goTypes = nil
+	file_aftermath_render_winter_v1_winter_proto_depIdxs = nil
 }

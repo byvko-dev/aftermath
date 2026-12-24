@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package aftermath.animated.v1;
+package aftermath.stats.v1;
 
 import "google/protobuf/timestamp.proto";
 
-option go_package = "github.com/cufee/aftermath/proto/aftermath/animated/v1;animatedv1";
+option go_package = "github.com/cufee/aftermath/proto/aftermath/stats/v1;statsv1";
 
 message Session {
   Player player = 1;
@@ -22,7 +22,6 @@ message Career {
   Stats regular = 3;
   RatingStats rating = 4;
   optional double average_tier = 5;
-  repeated Highlight highlights = 6;
 }
 
 message Player {
@@ -56,17 +55,4 @@ message Vehicle {
   string name = 1;
   uint32 tier = 2;
   Stats stats = 3;
-}
-
-message Highlight {
-  HighlightKind kind = 1;
-  Vehicle vehicle = 2;
-}
-
-enum HighlightKind {
-  HIGHLIGHT_KIND_UNSPECIFIED = 0;
-  HIGHLIGHT_KIND_MOST_BATTLES = 1;
-  HIGHLIGHT_KIND_HIGHEST_WN8 = 2;
-  HIGHLIGHT_KIND_HIGHEST_DAMAGE = 3;
-  HIGHLIGHT_KIND_LATEST_BATTLE = 4;
 }

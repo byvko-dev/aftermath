@@ -2,9 +2,9 @@
 // versions:
 // 	protoc-gen-go v1.36.12-devel
 // 	protoc        (unknown)
-// source: aftermath/animated/v1/stats.proto
+// source: aftermath/stats/v1/stats.proto
 
-package animatedv1
+package statsv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -22,61 +22,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type HighlightKind int32
-
-const (
-	HighlightKind_HIGHLIGHT_KIND_UNSPECIFIED    HighlightKind = 0
-	HighlightKind_HIGHLIGHT_KIND_MOST_BATTLES   HighlightKind = 1
-	HighlightKind_HIGHLIGHT_KIND_HIGHEST_WN8    HighlightKind = 2
-	HighlightKind_HIGHLIGHT_KIND_HIGHEST_DAMAGE HighlightKind = 3
-	HighlightKind_HIGHLIGHT_KIND_LATEST_BATTLE  HighlightKind = 4
-)
-
-// Enum value maps for HighlightKind.
-var (
-	HighlightKind_name = map[int32]string{
-		0: "HIGHLIGHT_KIND_UNSPECIFIED",
-		1: "HIGHLIGHT_KIND_MOST_BATTLES",
-		2: "HIGHLIGHT_KIND_HIGHEST_WN8",
-		3: "HIGHLIGHT_KIND_HIGHEST_DAMAGE",
-		4: "HIGHLIGHT_KIND_LATEST_BATTLE",
-	}
-	HighlightKind_value = map[string]int32{
-		"HIGHLIGHT_KIND_UNSPECIFIED":    0,
-		"HIGHLIGHT_KIND_MOST_BATTLES":   1,
-		"HIGHLIGHT_KIND_HIGHEST_WN8":    2,
-		"HIGHLIGHT_KIND_HIGHEST_DAMAGE": 3,
-		"HIGHLIGHT_KIND_LATEST_BATTLE":  4,
-	}
-)
-
-func (x HighlightKind) Enum() *HighlightKind {
-	p := new(HighlightKind)
-	*p = x
-	return p
-}
-
-func (x HighlightKind) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (HighlightKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_aftermath_animated_v1_stats_proto_enumTypes[0].Descriptor()
-}
-
-func (HighlightKind) Type() protoreflect.EnumType {
-	return &file_aftermath_animated_v1_stats_proto_enumTypes[0]
-}
-
-func (x HighlightKind) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use HighlightKind.Descriptor instead.
-func (HighlightKind) EnumDescriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_stats_proto_rawDescGZIP(), []int{0}
-}
-
 type Session struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Player        *Player                `protobuf:"bytes,1,opt,name=player,proto3" json:"player,omitempty"`
@@ -92,7 +37,7 @@ type Session struct {
 
 func (x *Session) Reset() {
 	*x = Session{}
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[0]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -104,7 +49,7 @@ func (x *Session) String() string {
 func (*Session) ProtoMessage() {}
 
 func (x *Session) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[0]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -117,7 +62,7 @@ func (x *Session) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Session.ProtoReflect.Descriptor instead.
 func (*Session) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_stats_proto_rawDescGZIP(), []int{0}
+	return file_aftermath_stats_v1_stats_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Session) GetPlayer() *Player {
@@ -176,14 +121,13 @@ type Career struct {
 	Regular       *Stats                 `protobuf:"bytes,3,opt,name=regular,proto3" json:"regular,omitempty"`
 	Rating        *RatingStats           `protobuf:"bytes,4,opt,name=rating,proto3" json:"rating,omitempty"`
 	AverageTier   *float64               `protobuf:"fixed64,5,opt,name=average_tier,json=averageTier,proto3,oneof" json:"average_tier,omitempty"`
-	Highlights    []*Highlight           `protobuf:"bytes,6,rep,name=highlights,proto3" json:"highlights,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Career) Reset() {
 	*x = Career{}
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[1]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -195,7 +139,7 @@ func (x *Career) String() string {
 func (*Career) ProtoMessage() {}
 
 func (x *Career) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[1]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -208,7 +152,7 @@ func (x *Career) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Career.ProtoReflect.Descriptor instead.
 func (*Career) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_stats_proto_rawDescGZIP(), []int{1}
+	return file_aftermath_stats_v1_stats_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Career) GetPlayer() *Player {
@@ -246,13 +190,6 @@ func (x *Career) GetAverageTier() float64 {
 	return 0
 }
 
-func (x *Career) GetHighlights() []*Highlight {
-	if x != nil {
-		return x.Highlights
-	}
-	return nil
-}
-
 type Player struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Nickname      string                 `protobuf:"bytes,1,opt,name=nickname,proto3" json:"nickname,omitempty"`
@@ -263,7 +200,7 @@ type Player struct {
 
 func (x *Player) Reset() {
 	*x = Player{}
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[2]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -275,7 +212,7 @@ func (x *Player) String() string {
 func (*Player) ProtoMessage() {}
 
 func (x *Player) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[2]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -288,7 +225,7 @@ func (x *Player) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Player.ProtoReflect.Descriptor instead.
 func (*Player) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_stats_proto_rawDescGZIP(), []int{2}
+	return file_aftermath_stats_v1_stats_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Player) GetNickname() string {
@@ -315,7 +252,7 @@ type Period struct {
 
 func (x *Period) Reset() {
 	*x = Period{}
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[3]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -327,7 +264,7 @@ func (x *Period) String() string {
 func (*Period) ProtoMessage() {}
 
 func (x *Period) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[3]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -340,7 +277,7 @@ func (x *Period) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Period.ProtoReflect.Descriptor instead.
 func (*Period) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_stats_proto_rawDescGZIP(), []int{3}
+	return file_aftermath_stats_v1_stats_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Period) GetStart() *timestamppb.Timestamp {
@@ -374,7 +311,7 @@ type Stats struct {
 
 func (x *Stats) Reset() {
 	*x = Stats{}
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[4]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -386,7 +323,7 @@ func (x *Stats) String() string {
 func (*Stats) ProtoMessage() {}
 
 func (x *Stats) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[4]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -399,7 +336,7 @@ func (x *Stats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Stats.ProtoReflect.Descriptor instead.
 func (*Stats) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_stats_proto_rawDescGZIP(), []int{4}
+	return file_aftermath_stats_v1_stats_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Stats) GetBattles() uint32 {
@@ -475,7 +412,7 @@ type RatingStats struct {
 
 func (x *RatingStats) Reset() {
 	*x = RatingStats{}
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[5]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -487,7 +424,7 @@ func (x *RatingStats) String() string {
 func (*RatingStats) ProtoMessage() {}
 
 func (x *RatingStats) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[5]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -500,7 +437,7 @@ func (x *RatingStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RatingStats.ProtoReflect.Descriptor instead.
 func (*RatingStats) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_stats_proto_rawDescGZIP(), []int{5}
+	return file_aftermath_stats_v1_stats_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RatingStats) GetStats() *Stats {
@@ -528,7 +465,7 @@ type Vehicle struct {
 
 func (x *Vehicle) Reset() {
 	*x = Vehicle{}
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[6]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -540,7 +477,7 @@ func (x *Vehicle) String() string {
 func (*Vehicle) ProtoMessage() {}
 
 func (x *Vehicle) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[6]
+	mi := &file_aftermath_stats_v1_stats_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -553,7 +490,7 @@ func (x *Vehicle) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Vehicle.ProtoReflect.Descriptor instead.
 func (*Vehicle) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_stats_proto_rawDescGZIP(), []int{6}
+	return file_aftermath_stats_v1_stats_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Vehicle) GetName() string {
@@ -577,81 +514,26 @@ func (x *Vehicle) GetStats() *Stats {
 	return nil
 }
 
-type Highlight struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Kind          HighlightKind          `protobuf:"varint,1,opt,name=kind,proto3,enum=aftermath.animated.v1.HighlightKind" json:"kind,omitempty"`
-	Vehicle       *Vehicle               `protobuf:"bytes,2,opt,name=vehicle,proto3" json:"vehicle,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
+var File_aftermath_stats_v1_stats_proto protoreflect.FileDescriptor
 
-func (x *Highlight) Reset() {
-	*x = Highlight{}
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Highlight) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Highlight) ProtoMessage() {}
-
-func (x *Highlight) ProtoReflect() protoreflect.Message {
-	mi := &file_aftermath_animated_v1_stats_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Highlight.ProtoReflect.Descriptor instead.
-func (*Highlight) Descriptor() ([]byte, []int) {
-	return file_aftermath_animated_v1_stats_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *Highlight) GetKind() HighlightKind {
-	if x != nil {
-		return x.Kind
-	}
-	return HighlightKind_HIGHLIGHT_KIND_UNSPECIFIED
-}
-
-func (x *Highlight) GetVehicle() *Vehicle {
-	if x != nil {
-		return x.Vehicle
-	}
-	return nil
-}
-
-var File_aftermath_animated_v1_stats_proto protoreflect.FileDescriptor
-
-const file_aftermath_animated_v1_stats_proto_rawDesc = "" +
+const file_aftermath_stats_v1_stats_proto_rawDesc = "" +
 	"\n" +
-	"!aftermath/animated/v1/stats.proto\x12\x15aftermath.animated.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x96\x03\n" +
-	"\aSession\x125\n" +
-	"\x06player\x18\x01 \x01(\v2\x1d.aftermath.animated.v1.PlayerR\x06player\x125\n" +
-	"\x06period\x18\x02 \x01(\v2\x1d.aftermath.animated.v1.PeriodR\x06period\x126\n" +
-	"\aregular\x18\x03 \x01(\v2\x1c.aftermath.animated.v1.StatsR\aregular\x12:\n" +
-	"\x06rating\x18\x04 \x01(\v2\".aftermath.animated.v1.RatingStatsR\x06rating\x12&\n" +
-	"\faverage_tier\x18\x05 \x01(\x01H\x00R\vaverageTier\x88\x01\x01\x12:\n" +
-	"\bvehicles\x18\x06 \x03(\v2\x1e.aftermath.animated.v1.VehicleR\bvehicles\x124\n" +
-	"\x06career\x18\a \x01(\v2\x1c.aftermath.animated.v1.StatsR\x06careerB\x0f\n" +
-	"\r_average_tier\"\xe5\x02\n" +
-	"\x06Career\x125\n" +
-	"\x06player\x18\x01 \x01(\v2\x1d.aftermath.animated.v1.PlayerR\x06player\x125\n" +
-	"\x06period\x18\x02 \x01(\v2\x1d.aftermath.animated.v1.PeriodR\x06period\x126\n" +
-	"\aregular\x18\x03 \x01(\v2\x1c.aftermath.animated.v1.StatsR\aregular\x12:\n" +
-	"\x06rating\x18\x04 \x01(\v2\".aftermath.animated.v1.RatingStatsR\x06rating\x12&\n" +
-	"\faverage_tier\x18\x05 \x01(\x01H\x00R\vaverageTier\x88\x01\x01\x12@\n" +
-	"\n" +
-	"highlights\x18\x06 \x03(\v2 .aftermath.animated.v1.HighlightR\n" +
-	"highlightsB\x0f\n" +
+	"\x1eaftermath/stats/v1/stats.proto\x12\x12aftermath.stats.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x84\x03\n" +
+	"\aSession\x122\n" +
+	"\x06player\x18\x01 \x01(\v2\x1a.aftermath.stats.v1.PlayerR\x06player\x122\n" +
+	"\x06period\x18\x02 \x01(\v2\x1a.aftermath.stats.v1.PeriodR\x06period\x123\n" +
+	"\aregular\x18\x03 \x01(\v2\x19.aftermath.stats.v1.StatsR\aregular\x127\n" +
+	"\x06rating\x18\x04 \x01(\v2\x1f.aftermath.stats.v1.RatingStatsR\x06rating\x12&\n" +
+	"\faverage_tier\x18\x05 \x01(\x01H\x00R\vaverageTier\x88\x01\x01\x127\n" +
+	"\bvehicles\x18\x06 \x03(\v2\x1b.aftermath.stats.v1.VehicleR\bvehicles\x121\n" +
+	"\x06career\x18\a \x01(\v2\x19.aftermath.stats.v1.StatsR\x06careerB\x0f\n" +
+	"\r_average_tier\"\x97\x02\n" +
+	"\x06Career\x122\n" +
+	"\x06player\x18\x01 \x01(\v2\x1a.aftermath.stats.v1.PlayerR\x06player\x122\n" +
+	"\x06period\x18\x02 \x01(\v2\x1a.aftermath.stats.v1.PeriodR\x06period\x123\n" +
+	"\aregular\x18\x03 \x01(\v2\x19.aftermath.stats.v1.StatsR\aregular\x127\n" +
+	"\x06rating\x18\x04 \x01(\v2\x1f.aftermath.stats.v1.RatingStatsR\x06rating\x12&\n" +
+	"\faverage_tier\x18\x05 \x01(\x01H\x00R\vaverageTier\x88\x01\x01B\x0f\n" +
 	"\r_average_tier\"?\n" +
 	"\x06Player\x12\x1a\n" +
 	"\bnickname\x18\x01 \x01(\tR\bnickname\x12\x19\n" +
@@ -670,101 +552,85 @@ const file_aftermath_animated_v1_stats_proto_rawDesc = "" +
 	"shotsFired\x12\x1b\n" +
 	"\tshots_hit\x18\b \x01(\rR\bshotsHit\x12\x15\n" +
 	"\x03wn8\x18\t \x01(\rH\x00R\x03wn8\x88\x01\x01B\x06\n" +
-	"\x04_wn8\"i\n" +
-	"\vRatingStats\x122\n" +
-	"\x05stats\x18\x01 \x01(\v2\x1c.aftermath.animated.v1.StatsR\x05stats\x12\x1b\n" +
+	"\x04_wn8\"f\n" +
+	"\vRatingStats\x12/\n" +
+	"\x05stats\x18\x01 \x01(\v2\x19.aftermath.stats.v1.StatsR\x05stats\x12\x1b\n" +
 	"\x06points\x18\x02 \x01(\rH\x00R\x06points\x88\x01\x01B\t\n" +
-	"\a_points\"e\n" +
+	"\a_points\"b\n" +
 	"\aVehicle\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
-	"\x04tier\x18\x02 \x01(\rR\x04tier\x122\n" +
-	"\x05stats\x18\x03 \x01(\v2\x1c.aftermath.animated.v1.StatsR\x05stats\"\x7f\n" +
-	"\tHighlight\x128\n" +
-	"\x04kind\x18\x01 \x01(\x0e2$.aftermath.animated.v1.HighlightKindR\x04kind\x128\n" +
-	"\avehicle\x18\x02 \x01(\v2\x1e.aftermath.animated.v1.VehicleR\avehicle*\xb5\x01\n" +
-	"\rHighlightKind\x12\x1e\n" +
-	"\x1aHIGHLIGHT_KIND_UNSPECIFIED\x10\x00\x12\x1f\n" +
-	"\x1bHIGHLIGHT_KIND_MOST_BATTLES\x10\x01\x12\x1e\n" +
-	"\x1aHIGHLIGHT_KIND_HIGHEST_WN8\x10\x02\x12!\n" +
-	"\x1dHIGHLIGHT_KIND_HIGHEST_DAMAGE\x10\x03\x12 \n" +
-	"\x1cHIGHLIGHT_KIND_LATEST_BATTLE\x10\x04BCZAgithub.com/cufee/aftermath/proto/aftermath/animated/v1;animatedv1b\x06proto3"
+	"\x04tier\x18\x02 \x01(\rR\x04tier\x12/\n" +
+	"\x05stats\x18\x03 \x01(\v2\x19.aftermath.stats.v1.StatsR\x05statsB=Z;github.com/cufee/aftermath/proto/aftermath/stats/v1;statsv1b\x06proto3"
 
 var (
-	file_aftermath_animated_v1_stats_proto_rawDescOnce sync.Once
-	file_aftermath_animated_v1_stats_proto_rawDescData []byte
+	file_aftermath_stats_v1_stats_proto_rawDescOnce sync.Once
+	file_aftermath_stats_v1_stats_proto_rawDescData []byte
 )
 
-func file_aftermath_animated_v1_stats_proto_rawDescGZIP() []byte {
-	file_aftermath_animated_v1_stats_proto_rawDescOnce.Do(func() {
-		file_aftermath_animated_v1_stats_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_aftermath_animated_v1_stats_proto_rawDesc), len(file_aftermath_animated_v1_stats_proto_rawDesc)))
+func file_aftermath_stats_v1_stats_proto_rawDescGZIP() []byte {
+	file_aftermath_stats_v1_stats_proto_rawDescOnce.Do(func() {
+		file_aftermath_stats_v1_stats_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_aftermath_stats_v1_stats_proto_rawDesc), len(file_aftermath_stats_v1_stats_proto_rawDesc)))
 	})
-	return file_aftermath_animated_v1_stats_proto_rawDescData
+	return file_aftermath_stats_v1_stats_proto_rawDescData
 }
 
-var file_aftermath_animated_v1_stats_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_aftermath_animated_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
-var file_aftermath_animated_v1_stats_proto_goTypes = []any{
-	(HighlightKind)(0),            // 0: aftermath.animated.v1.HighlightKind
-	(*Session)(nil),               // 1: aftermath.animated.v1.Session
-	(*Career)(nil),                // 2: aftermath.animated.v1.Career
-	(*Player)(nil),                // 3: aftermath.animated.v1.Player
-	(*Period)(nil),                // 4: aftermath.animated.v1.Period
-	(*Stats)(nil),                 // 5: aftermath.animated.v1.Stats
-	(*RatingStats)(nil),           // 6: aftermath.animated.v1.RatingStats
-	(*Vehicle)(nil),               // 7: aftermath.animated.v1.Vehicle
-	(*Highlight)(nil),             // 8: aftermath.animated.v1.Highlight
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+var file_aftermath_stats_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_aftermath_stats_v1_stats_proto_goTypes = []any{
+	(*Session)(nil),               // 0: aftermath.stats.v1.Session
+	(*Career)(nil),                // 1: aftermath.stats.v1.Career
+	(*Player)(nil),                // 2: aftermath.stats.v1.Player
+	(*Period)(nil),                // 3: aftermath.stats.v1.Period
+	(*Stats)(nil),                 // 4: aftermath.stats.v1.Stats
+	(*RatingStats)(nil),           // 5: aftermath.stats.v1.RatingStats
+	(*Vehicle)(nil),               // 6: aftermath.stats.v1.Vehicle
+	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
 }
-var file_aftermath_animated_v1_stats_proto_depIdxs = []int32{
-	3,  // 0: aftermath.animated.v1.Session.player:type_name -> aftermath.animated.v1.Player
-	4,  // 1: aftermath.animated.v1.Session.period:type_name -> aftermath.animated.v1.Period
-	5,  // 2: aftermath.animated.v1.Session.regular:type_name -> aftermath.animated.v1.Stats
-	6,  // 3: aftermath.animated.v1.Session.rating:type_name -> aftermath.animated.v1.RatingStats
-	7,  // 4: aftermath.animated.v1.Session.vehicles:type_name -> aftermath.animated.v1.Vehicle
-	5,  // 5: aftermath.animated.v1.Session.career:type_name -> aftermath.animated.v1.Stats
-	3,  // 6: aftermath.animated.v1.Career.player:type_name -> aftermath.animated.v1.Player
-	4,  // 7: aftermath.animated.v1.Career.period:type_name -> aftermath.animated.v1.Period
-	5,  // 8: aftermath.animated.v1.Career.regular:type_name -> aftermath.animated.v1.Stats
-	6,  // 9: aftermath.animated.v1.Career.rating:type_name -> aftermath.animated.v1.RatingStats
-	8,  // 10: aftermath.animated.v1.Career.highlights:type_name -> aftermath.animated.v1.Highlight
-	9,  // 11: aftermath.animated.v1.Period.start:type_name -> google.protobuf.Timestamp
-	9,  // 12: aftermath.animated.v1.Period.end:type_name -> google.protobuf.Timestamp
-	5,  // 13: aftermath.animated.v1.RatingStats.stats:type_name -> aftermath.animated.v1.Stats
-	5,  // 14: aftermath.animated.v1.Vehicle.stats:type_name -> aftermath.animated.v1.Stats
-	0,  // 15: aftermath.animated.v1.Highlight.kind:type_name -> aftermath.animated.v1.HighlightKind
-	7,  // 16: aftermath.animated.v1.Highlight.vehicle:type_name -> aftermath.animated.v1.Vehicle
-	17, // [17:17] is the sub-list for method output_type
-	17, // [17:17] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+var file_aftermath_stats_v1_stats_proto_depIdxs = []int32{
+	2,  // 0: aftermath.stats.v1.Session.player:type_name -> aftermath.stats.v1.Player
+	3,  // 1: aftermath.stats.v1.Session.period:type_name -> aftermath.stats.v1.Period
+	4,  // 2: aftermath.stats.v1.Session.regular:type_name -> aftermath.stats.v1.Stats
+	5,  // 3: aftermath.stats.v1.Session.rating:type_name -> aftermath.stats.v1.RatingStats
+	6,  // 4: aftermath.stats.v1.Session.vehicles:type_name -> aftermath.stats.v1.Vehicle
+	4,  // 5: aftermath.stats.v1.Session.career:type_name -> aftermath.stats.v1.Stats
+	2,  // 6: aftermath.stats.v1.Career.player:type_name -> aftermath.stats.v1.Player
+	3,  // 7: aftermath.stats.v1.Career.period:type_name -> aftermath.stats.v1.Period
+	4,  // 8: aftermath.stats.v1.Career.regular:type_name -> aftermath.stats.v1.Stats
+	5,  // 9: aftermath.stats.v1.Career.rating:type_name -> aftermath.stats.v1.RatingStats
+	7,  // 10: aftermath.stats.v1.Period.start:type_name -> google.protobuf.Timestamp
+	7,  // 11: aftermath.stats.v1.Period.end:type_name -> google.protobuf.Timestamp
+	4,  // 12: aftermath.stats.v1.RatingStats.stats:type_name -> aftermath.stats.v1.Stats
+	4,  // 13: aftermath.stats.v1.Vehicle.stats:type_name -> aftermath.stats.v1.Stats
+	14, // [14:14] is the sub-list for method output_type
+	14, // [14:14] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
-func init() { file_aftermath_animated_v1_stats_proto_init() }
-func file_aftermath_animated_v1_stats_proto_init() {
-	if File_aftermath_animated_v1_stats_proto != nil {
+func init() { file_aftermath_stats_v1_stats_proto_init() }
+func file_aftermath_stats_v1_stats_proto_init() {
+	if File_aftermath_stats_v1_stats_proto != nil {
 		return
 	}
-	file_aftermath_animated_v1_stats_proto_msgTypes[0].OneofWrappers = []any{}
-	file_aftermath_animated_v1_stats_proto_msgTypes[1].OneofWrappers = []any{}
-	file_aftermath_animated_v1_stats_proto_msgTypes[4].OneofWrappers = []any{}
-	file_aftermath_animated_v1_stats_proto_msgTypes[5].OneofWrappers = []any{}
+	file_aftermath_stats_v1_stats_proto_msgTypes[0].OneofWrappers = []any{}
+	file_aftermath_stats_v1_stats_proto_msgTypes[1].OneofWrappers = []any{}
+	file_aftermath_stats_v1_stats_proto_msgTypes[4].OneofWrappers = []any{}
+	file_aftermath_stats_v1_stats_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_aftermath_animated_v1_stats_proto_rawDesc), len(file_aftermath_animated_v1_stats_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   8,
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_aftermath_stats_v1_stats_proto_rawDesc), len(file_aftermath_stats_v1_stats_proto_rawDesc)),
+			NumEnums:      0,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
-		GoTypes:           file_aftermath_animated_v1_stats_proto_goTypes,
-		DependencyIndexes: file_aftermath_animated_v1_stats_proto_depIdxs,
-		EnumInfos:         file_aftermath_animated_v1_stats_proto_enumTypes,
-		MessageInfos:      file_aftermath_animated_v1_stats_proto_msgTypes,
+		GoTypes:           file_aftermath_stats_v1_stats_proto_goTypes,
+		DependencyIndexes: file_aftermath_stats_v1_stats_proto_depIdxs,
+		MessageInfos:      file_aftermath_stats_v1_stats_proto_msgTypes,
 	}.Build()
-	File_aftermath_animated_v1_stats_proto = out.File
-	file_aftermath_animated_v1_stats_proto_goTypes = nil
-	file_aftermath_animated_v1_stats_proto_depIdxs = nil
+	File_aftermath_stats_v1_stats_proto = out.File
+	file_aftermath_stats_v1_stats_proto_goTypes = nil
+	file_aftermath_stats_v1_stats_proto_depIdxs = nil
 }

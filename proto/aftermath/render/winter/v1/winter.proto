@@ -1,8 +1,8 @@
 syntax = "proto3";
 
-package aftermath.animated.winter.v1;
+package aftermath.render.winter.v1;
 
-option go_package = "github.com/cufee/aftermath/proto/aftermath/animated/winter/v1;winterv1";
+option go_package = "github.com/cufee/aftermath/proto/aftermath/render/winter/v1;winterv1";
 
 service WinterService {
   rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
