@@ -27,7 +27,7 @@ func (db selectDB) FindUserConnections(context.Context, ...database.ConnectionQu
 	return db.connections, nil
 }
 
-func (db selectDB) GetUserContentFromRef(_ context.Context, userID string, kind models.UserContentType) (models.UserContent, error) {
+func (db selectDB) GetUserContentByType(_ context.Context, userID string, kind models.UserContentType) (models.UserContent, error) {
 	if id := db.selected[userID]; id != "" && kind == models.UserContentTypeThemePreference {
 		return models.UserContent{Value: []byte(id)}, nil
 	}
@@ -40,6 +40,33 @@ func (db selectDB) GetUserContentFromRef(_ context.Context, userID string, kind 
 		}
 	}
 	return models.UserContent{}, database.ErrNotFound
+}
+
+func (db selectDB) HasUserContent(_ context.Context, userID string, kind models.UserContentType) (bool, error) {
+	_, ok := db.uploads[userID]
+	return kind == models.UserContentTypePersonalBackground && ok, nil
+}
+
+func (db selectDB) SetUserTheme(_ context.Context, userID string, id *string) error {
+	db.selected[userID] = *id
+	return nil
+}
+
+func TestSetTheme(t *testing.T) {
+	db := selectDB{selected: map[string]string{}, uploadReads: map[string]int{}}
+	hint, err := background.Set(t.Context(), db, "owner")
+	require.NoError(t, err)
+	require.Equal(t, "command_theme_background_missing", hint)
+	require.Equal(t, background.ID, db.selected["owner"])
+
+	db.uploads = map[string][]byte{"owner": []byte("decoded only when rendering")}
+	for _, theme := range []Theme{Default, Spring, background} {
+		hint, err = theme.Set(t.Context(), db, "owner")
+		require.NoError(t, err)
+		require.Empty(t, hint)
+		require.Equal(t, theme.ID, db.selected["owner"])
+	}
+	require.Empty(t, db.uploadReads)
 }
 
 func TestSelect(t *testing.T) {

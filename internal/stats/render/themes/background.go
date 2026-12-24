@@ -12,10 +12,20 @@ import (
 	"github.com/nao1215/imaging"
 )
 
-var background = Theme{ID: models.BackgroundThemeID, personal: loadBackground}
+var background = Theme{
+	ID:       models.BackgroundThemeID,
+	personal: loadBackground,
+	setupHint: func(ctx context.Context, db database.Client, userID string) (string, error) {
+		exists, err := db.HasUserContent(ctx, userID, models.UserContentTypePersonalBackground)
+		if err != nil || exists {
+			return "", err
+		}
+		return "command_theme_background_missing", nil
+	},
+}
 
 func loadBackground(ctx context.Context, db database.Client, userID string) (Theme, error) {
-	content, err := db.GetUserContentFromRef(ctx, userID, models.UserContentTypePersonalBackground)
+	content, err := db.GetUserContentByType(ctx, userID, models.UserContentTypePersonalBackground)
 	if err != nil {
 		return Theme{}, err
 	}

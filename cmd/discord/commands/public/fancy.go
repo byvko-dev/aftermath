@@ -172,17 +172,12 @@ func init() {
 
 					return nil
 				case "remove":
-					currentContent, err := ctx.Core().Database().GetUserContentFromRef(ctx.Ctx(), ctx.User().ID, models.UserContentTypePersonalBackground)
-					if err != nil && !database.IsNotFound(err) {
-						return ctx.Err(err, common.ApplicationError)
-					}
-					if database.IsNotFound(err) {
-						return ctx.Reply().IsError(common.UserError).Send("fancy_remove_not_found")
-					}
-
-					err = ctx.Core().Database().DeleteUserContent(ctx.Ctx(), currentContent.ID)
+					removed, err := ctx.Core().Database().DeleteUserContent(ctx.Ctx(), ctx.User().ID, models.UserContentTypePersonalBackground)
 					if err != nil {
 						return ctx.Err(err, common.ApplicationError)
+					}
+					if !removed {
+						return ctx.Reply().IsError(common.UserError).Send("fancy_remove_not_found")
 					}
 					return ctx.Reply().Send("fancy_remove_completed")
 				}

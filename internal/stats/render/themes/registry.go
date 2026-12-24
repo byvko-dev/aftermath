@@ -18,7 +18,8 @@ type Theme struct {
 	replay replay.Background
 
 	// Personal themes need an account link and the user's own content.
-	personal func(context.Context, database.Client, string) (Theme, error)
+	personal  func(context.Context, database.Client, string) (Theme, error)
+	setupHint func(context.Context, database.Client, string) (string, error)
 }
 
 var classicStyle = common.CardStyle{
@@ -41,6 +42,17 @@ func Get(id string) (Theme, bool) {
 		}
 	}
 	return Theme{}, false
+}
+
+// Set saves the preference even when the user still needs to set up the theme.
+func (t Theme) Set(ctx context.Context, db database.Client, userID string) (hint string, err error) {
+	if t.setupHint != nil {
+		hint, err = t.setupHint(ctx, db, userID)
+		if err != nil {
+			return "", err
+		}
+	}
+	return hint, db.SetUserTheme(ctx, userID, &t.ID)
 }
 
 // Replay uses the default layout when a theme only provides career and session cards.

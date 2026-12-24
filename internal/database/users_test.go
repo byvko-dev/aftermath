@@ -126,46 +126,45 @@ func TestUsers(t *testing.T) {
 		}
 	})
 
-	t.Run("create and get user content", func(t *testing.T) {
+	t.Run("replace and remove one type of user content", func(t *testing.T) {
 		is := is.New(t)
-
-		data := models.UserContent{
-			ID:          "id-1",
-			Type:        models.UserContentTypePersonalBackground,
-			UserID:      user.ID,
-			ReferenceID: "ref-1",
-			Value:       []byte("value-1"),
-		}
-		inserted, err := client.CreateUserContent(context.Background(), data)
+		ctx := t.Context()
+		kind := models.UserContentTypePersonalBackground
+		inserted, err := client.ReplaceUserContent(ctx, models.UserContent{
+			UserID: user.ID, Type: kind, ReferenceID: "ref-1", Value: []byte("approved"),
+		})
 		is.NoErr(err)
-		is.True(string(inserted.Value) == string(data.Value))
-		is.True(inserted.ReferenceID == data.ReferenceID)
 
-		data.Meta = map[string]any{"test": "test"}
-		updated, err := client.UpdateUserContent(context.Background(), data)
-		is.NoErr(err)
-		is.True(updated.Meta["test"] == "test")
-
-		data.Value = []byte("value-2")
-		data.Meta = map[string]any{"test": "upsert"}
-		upserted, err := client.UpsertUserContent(context.Background(), data)
-		is.NoErr(err)
-		is.True(string(upserted.Value) == "value-2")
-		is.True(upserted.Meta["test"] == "upsert")
-
-		data.Type = models.UserContentTypeInModeration
-		data.Value = []byte("upload-1")
-		first, err := client.ReplaceUserContent(context.Background(), data)
+		// A new submission replaces the preview without changing the approved image.
+		data := models.UserContent{UserID: user.ID, Type: models.UserContentTypeInModeration, ReferenceID: user.ID, Value: []byte("upload-1")}
+		first, err := client.ReplaceUserContent(ctx, data)
 		is.NoErr(err)
 		data.Value = []byte("upload-2")
-		second, err := client.ReplaceUserContent(context.Background(), data)
+		second, err := client.ReplaceUserContent(ctx, data)
 		is.NoErr(err)
 		is.True(first.ID != second.ID)
-		is.True(string(second.Value) == "upload-2")
-
-		_, err = client.GetUserContent(context.Background(), first.ID)
+		is.Equal(string(second.Value), "upload-2")
+		_, err = client.GetUserContent(ctx, first.ID)
 		is.True(IsNotFound(err))
-		_, err = client.GetUserContent(context.Background(), "id-1") // other content types are not affected
+
+		// Use the owner even when the content has a different reference.
+		upload, err := client.GetUserContentByType(ctx, user.ID, kind)
+		is.NoErr(err)
+		is.Equal(upload.ID, inserted.ID)
+		is.Equal(string(upload.Value), "approved")
+		exists, err := client.HasUserContent(ctx, user.ID, kind)
+		is.NoErr(err)
+		is.True(exists)
+		removed, err := client.DeleteUserContent(ctx, user.ID, kind)
+		is.NoErr(err)
+		is.True(removed)
+		exists, err = client.HasUserContent(ctx, user.ID, kind)
+		is.NoErr(err)
+		is.True(!exists)
+		removed, err = client.DeleteUserContent(ctx, user.ID, kind)
+		is.NoErr(err)
+		is.True(!removed)
+		_, err = client.GetUserContent(ctx, second.ID)
 		is.NoErr(err)
 	})
 

@@ -333,82 +333,32 @@ func (c *client) GetUserContent(ctx context.Context, id string) (models.UserCont
 	}
 
 	return models.ToUserContent(&record), nil
-
 }
 
-func (c *client) GetUserContentFromRef(ctx context.Context, referenceID string, kind models.UserContentType) (models.UserContent, error) {
-	stmt := t.UserContent.
-		SELECT(t.UserContent.AllColumns).
-		WHERE(s.AND(
-			t.UserContent.Type.EQ(s.String(string(kind))),
-			t.UserContent.ReferenceID.EQ(s.String(referenceID)),
-		))
+func userContentByType(userID string, kind models.UserContentType) s.BoolExpression {
+	return s.AND(
+		t.UserContent.UserID.EQ(s.String(userID)),
+		t.UserContent.Type.EQ(s.String(string(kind))),
+	)
+}
 
+func (c *client) GetUserContentByType(ctx context.Context, userID string, kind models.UserContentType) (models.UserContent, error) {
+	stmt := t.UserContent.SELECT(t.UserContent.AllColumns).WHERE(userContentByType(userID, kind))
 	var record m.UserContent
-	err := c.query(ctx, stmt, &record)
-	if err != nil {
+	if err := c.query(ctx, stmt, &record); err != nil {
 		return models.UserContent{}, err
 	}
-
 	return models.ToUserContent(&record), nil
 }
 
-func (c *client) CreateUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
-	model := content.Model()
-	stmt := t.UserContent.
-		INSERT(t.UserContent.AllColumns).
-		MODEL(model).
-		RETURNING(t.UserContent.AllColumns)
-
-	err := c.query(ctx, stmt, &model)
-	if err != nil {
-		return models.UserContent{}, err
+func (c *client) HasUserContent(ctx context.Context, userID string, kind models.UserContentType) (bool, error) {
+	stmt := t.UserContent.SELECT(t.UserContent.ID).WHERE(userContentByType(userID, kind))
+	var record m.UserContent
+	err := c.query(ctx, stmt, &record)
+	if IsNotFound(err) {
+		return false, nil
 	}
-
-	return models.ToUserContent(&model), nil
-}
-
-func (c *client) UpdateUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
-	model := content.Model()
-	stmt := t.UserContent.
-		UPDATE(
-			t.UserContent.UpdatedAt,
-			t.UserContent.Type,
-			t.UserContent.Value,
-			t.UserContent.Metadata,
-		).
-		MODEL(model).
-		WHERE(t.UserContent.ID.EQ(s.String(content.ID))).
-		RETURNING(t.UserContent.AllColumns)
-
-	err := c.query(ctx, stmt, &model)
-	if err != nil {
-		return models.UserContent{}, err
-	}
-
-	return models.ToUserContent(&model), nil
-}
-
-func (c *client) UpsertUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
-	model := content.Model()
-	stmt := t.UserContent.
-		INSERT(t.UserContent.AllColumns).
-		MODEL(model).
-		ON_CONFLICT(t.UserContent.ID).
-		DO_UPDATE(s.SET(
-			t.UserContent.Value.SET(t.UserContent.EXCLUDED.Value),
-			t.UserContent.Metadata.SET(t.UserContent.EXCLUDED.Metadata),
-			t.UserContent.Type.SET(t.UserContent.EXCLUDED.Type),
-			t.UserContent.UpdatedAt.SET(t.UserContent.EXCLUDED.UpdatedAt),
-		)).
-		RETURNING(t.UserContent.AllColumns)
-
-	err := c.query(ctx, stmt, &model)
-	if err != nil {
-		return models.UserContent{}, err
-	}
-
-	return models.ToUserContent(&model), nil
+	return err == nil, err
 }
 
 // ReplaceUserContent saves content under a new id, replacing any content of the same type the user has
@@ -439,8 +389,23 @@ func replaceUserContent(content models.UserContent) s.InsertStatement {
 		RETURNING(t.UserContent.AllColumns)
 }
 
-func (c *client) DeleteUserContent(ctx context.Context, id string) error {
-	_, err := c.exec(ctx, t.UserContent.DELETE().WHERE(t.UserContent.ID.EQ(s.String(id))))
+func (c *client) DeleteUserContent(ctx context.Context, userID string, kind models.UserContentType) (bool, error) {
+	result, err := c.exec(ctx, t.UserContent.DELETE().WHERE(userContentByType(userID, kind)))
+	if err != nil {
+		return false, err
+	}
+	n, err := result.RowsAffected()
+	return n > 0, err
+}
+
+// SetUserTheme changes the selection without replacing saved theme settings.
+// A nil themeID clears the preference.
+func (c *client) SetUserTheme(ctx context.Context, userID string, themeID *string) error {
+	if themeID == nil {
+		_, err := c.DeleteUserContent(ctx, userID, models.UserContentTypeThemePreference)
+		return err
+	}
+	_, err := c.exec(ctx, setUserTheme(userID, *themeID))
 	return err
 }
 

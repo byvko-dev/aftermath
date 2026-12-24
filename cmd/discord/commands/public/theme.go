@@ -8,8 +8,6 @@ import (
 	"github.com/cufee/aftermath/cmd/discord/commands/builder"
 	"github.com/cufee/aftermath/cmd/discord/common"
 	"github.com/cufee/aftermath/cmd/discord/middleware"
-	"github.com/cufee/aftermath/internal/database"
-	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/permissions"
 	"github.com/cufee/aftermath/internal/stats/render/themes"
 )
@@ -57,48 +55,28 @@ func init() {
 			).
 			Handler(func(ctx common.Context) error {
 				subcommand, subOptions, _ := ctx.Options().Subcommand()
+				db, userID := ctx.Core().Database(), ctx.User().ID
 				switch subcommand {
-				default:
-					return ctx.Reply().Send("command_theme_current_fmt")
+				case "clear":
+					if err := db.SetUserTheme(ctx.Ctx(), userID, nil); err != nil {
+						return ctx.Err(err, common.ApplicationError)
+					}
+					return ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, "")).Send()
 
 				case "select":
 					selected, _ := common.GetOption[string](subOptions, "theme")
-					if _, ok := themes.Get(selected); !ok {
+					theme, ok := themes.Get(selected)
+					if !ok {
 						return ctx.Reply().IsError(common.UserError).Send("command_theme_not_found")
 					}
 
-					existing, err := ctx.Core().Database().GetUserContentFromRef(ctx.Ctx(), ctx.User().ID, models.UserContentTypeThemePreference)
-					if err != nil && !database.IsNotFound(err) {
-						return ctx.Err(err, common.ApplicationError)
-					}
-					if database.IsNotFound(err) {
-						existing = models.UserContent{
-							UserID:      ctx.User().ID,
-							ReferenceID: ctx.User().ID,
-						}
-					}
-
-					existing.Type = models.UserContentTypeThemePreference
-					existing.Value = []byte(selected)
-					_, err = ctx.Core().Database().UpsertUserContent(ctx.Ctx(), existing)
+					hint, err := theme.Set(ctx.Ctx(), db, userID)
 					if err != nil {
 						return ctx.Err(err, common.ApplicationError)
 					}
-
-					return ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, selected)).Send()
-
-				case "clear":
-					existing, err := ctx.Core().Database().GetUserContentFromRef(ctx.Ctx(), ctx.User().ID, models.UserContentTypeThemePreference)
-					if err != nil && !database.IsNotFound(err) {
-						return ctx.Err(err, common.ApplicationError)
-					}
-					if !database.IsNotFound(err) {
-						err = ctx.Core().Database().DeleteUserContent(ctx.Ctx(), existing.ID)
-						if err != nil {
-							return ctx.Err(err, common.ApplicationError)
-						}
-					}
-					return ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, "")).Send()
+					return ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, theme.ID)).Hint(hint).Send()
+				default:
+					return ctx.Reply().IsError(common.UserError).Send("command_theme_not_found")
 				}
 			}),
 	)
