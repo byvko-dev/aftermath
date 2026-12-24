@@ -26,6 +26,7 @@ type Client interface {
 
 	Run(context.Context, context.CancelFunc)
 	Handler(fn any)
+	Rest() *rest.Client
 	SetStatus(status status, text string, emoji *discordgo.Emoji) error
 }
 

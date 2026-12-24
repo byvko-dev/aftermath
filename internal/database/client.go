@@ -79,6 +79,8 @@ type UsersClient interface {
 	SetUserTheme(ctx context.Context, userID string, themeID *string) error
 
 	GetUserEntitlements(ctx context.Context, userID string) (models.UserEntitlements, error)
+	RevokeUserEntitlement(ctx context.Context, source models.EntitlementSource, externalID string) error
+	SyncUserEntitlements(ctx context.Context, entitlements []models.UserEntitlement) error
 	UpsertUserEntitlement(ctx context.Context, entitlement models.UserEntitlement) (models.UserEntitlement, error)
 
 	UpdateUserAutomodVerified(ctx context.Context, id string, verified bool) error

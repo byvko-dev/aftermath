@@ -294,6 +294,12 @@ func (c *staticTestingDatabase) ResolveModerationRequest(ctx context.Context, re
 func (c *staticTestingDatabase) GetUserEntitlements(ctx context.Context, userID string) (models.UserEntitlements, error) {
 	return nil, nil
 }
+func (c *staticTestingDatabase) RevokeUserEntitlement(ctx context.Context, source models.EntitlementSource, externalID string) error {
+	return errors.New("RevokeUserEntitlement not implemented")
+}
+func (c *staticTestingDatabase) SyncUserEntitlements(ctx context.Context, entitlements []models.UserEntitlement) error {
+	return errors.New("SyncUserEntitlements not implemented")
+}
 func (c *staticTestingDatabase) UpsertUserEntitlement(ctx context.Context, entitlement models.UserEntitlement) (models.UserEntitlement, error) {
 	return models.UserEntitlement{}, errors.New("UpsertUserEntitlement not implemented")
 }

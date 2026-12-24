@@ -1,22 +1,30 @@
 // Package products lists everything a user can own.
 package products
 
-import "slices"
+import (
+	"slices"
+)
 
 type Product struct {
-	ID string // saved on entitlements, do not change
+	ID         string // saved on entitlements, do not change
+	DiscordSKU string // empty when the product is off sale
 }
 
-var catalog []Product
+const WinterTheme = "theme-winter"
 
 func All() []Product {
-	return slices.Clone(catalog)
+	return []Product{{ID: WinterTheme}}
+}
+
+func ForSale() []Product {
+	return slices.DeleteFunc(All(), func(p Product) bool { return p.DiscordSKU == "" })
 }
 
 func Get(id string) (Product, bool) {
-	i := slices.IndexFunc(catalog, func(p Product) bool { return p.ID == id })
-	if i < 0 {
-		return Product{}, false
+	for _, product := range All() {
+		if product.ID == id {
+			return product, true
+		}
 	}
-	return catalog[i], true
+	return Product{}, false
 }
