@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/cufee/aftermath/internal/json"
 
@@ -138,13 +137,10 @@ func (ctx *Context) Session() (*models.Session, error) {
 
 	session, err := ctx.Database().FindSession(ctx.Context, cookie.Value)
 	if err != nil {
-		if database.IsNotFound(err) {
+		if database.IsNotFound(err) || errors.Is(err, models.ErrSessionExpired) {
 			return nil, ErrSessionNotFound
 		}
 		return nil, err
-	}
-	if session.ExpiresAt.Before(time.Now()) {
-		return nil, ErrSessionNotFound
 	}
 	return &session, nil
 }

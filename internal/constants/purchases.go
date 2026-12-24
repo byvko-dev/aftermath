@@ -18,3 +18,8 @@ func parseProductSKUs(value string) map[string][]string {
 	}
 	return skus
 }
+
+// DiscordStoreURL returns a link to the store page of a product. The bot user and its application share the same id.
+func DiscordStoreURL(sku string) string {
+	return "https://discord.com/application-directory/" + DiscordBotUserID + "/store/" + sku
+}

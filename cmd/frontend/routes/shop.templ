@@ -1,0 +1,102 @@
+package routes
+
+import (
+	"errors"
+	"github.com/cufee/aftermath/cmd/frontend/handler"
+	"github.com/cufee/aftermath/cmd/frontend/layouts"
+	"github.com/cufee/aftermath/internal/constants"
+	"github.com/cufee/aftermath/internal/database/models"
+	"github.com/cufee/aftermath/internal/localization"
+	"github.com/cufee/aftermath/internal/log"
+	"github.com/cufee/aftermath/internal/products"
+	"golang.org/x/text/language"
+	"net/http"
+)
+
+type shopProps struct {
+	products      []shopProduct
+	authenticated bool
+}
+
+type shopProduct struct {
+	name        string
+	description string
+	url         string
+	owned       bool
+}
+
+var Shop handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Component, error) {
+	available := products.ForSale()
+	if len(available) == 0 {
+		return nil, nil, ctx.Redirect("/", http.StatusTemporaryRedirect)
+	}
+
+	// product names are shared with the bot
+	localize, err := localization.NewPrinterWithFallback("discord", language.English, language.English)
+	if err != nil {
+		return nil, nil, ctx.Err(err, "failed to load product names")
+	}
+
+	var props shopProps
+	var entitlements models.UserEntitlements
+	user, err := ctx.SessionUser()
+	if err != nil && !errors.Is(err, handler.ErrSessionNotFound) {
+		log.Err(err).Msg("failed to get a user for the shop")
+		return nil, nil, ctx.Error("failed to load your profile")
+	}
+	if err == nil {
+		entitlements, err = ctx.Database().GetUserEntitlements(ctx.Context, user.ID)
+		if err != nil {
+			log.Err(err).Msg("failed to get entitlements for the shop")
+			return nil, nil, ctx.Error("failed to load your purchases")
+		}
+		props.authenticated = true
+	}
+
+	for _, product := range available {
+		props.products = append(props.products, shopProduct{
+			name:        localize("product_" + product.ID + "_name"),
+			description: localize("product_" + product.ID + "_description"),
+			url:         constants.DiscordStoreURL(product.DiscordSKU),
+			owned:       entitlements.Owns(product.ID),
+		})
+	}
+	return layouts.Main, shop(localize("command_shop_message"), props), nil
+}
+
+templ shop(message string, props shopProps) {
+	<title>Shop - { constants.FrontendAppName }</title>
+	<div class="flex flex-col items-center gap-6">
+		<div class="flex flex-col gap-2 text-center">
+			<h1 class="text-3xl font-bold">Aftermath Shop</h1>
+			<p class="text-base-content/70 max-w-xl">{ message }</p>
+		</div>
+		<div class="flex flex-row flex-wrap justify-center gap-4 w-full">
+			for _, product := range props.products {
+				@shopCard(product)
+			}
+		</div>
+		<p class="text-sm text-base-content/70 text-center">
+			Payments and refunds are handled by Discord.
+			if !props.authenticated {
+				<a href="/login?from=/shop" class="link">Log in</a> to see what you own.
+			}
+		</p>
+	</div>
+}
+
+templ shopCard(product shopProduct) {
+	<div class="card bg-base-200 w-full sm:w-80">
+		<div class="card-body">
+			<h2 class="card-title">{ product.name }</h2>
+			<p class="first-letter:uppercase">{ product.description }</p>
+			<div class="card-actions justify-end">
+				if product.owned {
+					<span class="font-medium text-success">Owned</span>
+				} else {
+					<a href={ templ.URL(product.url) } target="_blank" rel="noopener" class="btn btn-primary">View on Discord</a>
+				}
+			</div>
+		</div>
+	</div>
+}

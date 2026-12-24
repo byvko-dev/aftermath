@@ -47,6 +47,7 @@ func Handlers(core core.Client) ([]server.Handler, error) {
 	root.GET("/login", routes.LoginStatic)
 	root.GET("/error", routes.GenericError)
 	root.GET("/linked", routes.AccountLinked)
+	root.GET("/shop", routes.Shop)
 	root.GET("/{pathname...}", routes.ErrorNotFound)
 
 	assets := srv.Group("/assets")
