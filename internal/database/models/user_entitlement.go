@@ -12,7 +12,8 @@ import (
 type EntitlementSource string
 
 const (
-	EntitlementSourceGrant = EntitlementSource("grant") // given by a moderator
+	EntitlementSourceGrant   = EntitlementSource("grant")   // given by a moderator
+	EntitlementSourceDiscord = EntitlementSource("discord") // bought on Discord
 )
 
 // UserEntitlement records that a user owns a product.

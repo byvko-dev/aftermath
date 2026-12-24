@@ -26,6 +26,7 @@ import (
 	"github.com/cufee/aftermath/cmd/discord/cta"
 	"github.com/cufee/aftermath/cmd/discord/gateway"
 	"github.com/cufee/aftermath/cmd/discord/middleware"
+	"github.com/cufee/aftermath/cmd/discord/purchases"
 	"github.com/cufee/aftermath/cmd/discord/rest"
 	"github.com/cufee/aftermath/cmd/discord/router"
 	"github.com/cufee/aftermath/cmd/frontend"
@@ -44,6 +45,7 @@ import (
 	"github.com/cufee/aftermath/internal/localization"
 	"github.com/cufee/aftermath/internal/logic"
 	"github.com/cufee/aftermath/internal/metrics"
+	"github.com/cufee/aftermath/internal/products"
 	"github.com/cufee/aftermath/internal/realtime"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 
@@ -210,7 +212,7 @@ func main() {
 	if err != nil {
 		log.Fatal().Err(err).Msg("startQueueFromEnv failed")
 	}
-	stopScheduler, err := startSchedulerFromEnv(globalCtx, cacheCoreClient)
+	stopScheduler, err := startSchedulerFromEnv(globalCtx, cacheCoreClient, gw.Rest())
 	if err != nil {
 		log.Fatal().Err(err).Msg("startSchedulerFromEnv failed")
 	}
@@ -273,6 +275,22 @@ func discordGatewayFromEnv(globalCtx context.Context, core core.Client, instrume
 	gw.Handler(gateway.ToGatewayHandler(gw, public.MentionHandler(buf.Bytes())))
 	gw.Handler(gateway.ToGatewayHandler(gw, public.ReplayFileHandler))
 	gw.Handler(gateway.ToGatewayHandler(gw, public.ReplayInteractionHandler))
+	for id := range constants.DiscordProductSKUs {
+		if _, ok := products.Get(id); !ok {
+			log.Error().Str("product", id).Msg("DISCORD_PRODUCT_SKUS has an unknown product, its purchases will not be saved")
+		}
+	}
+	// purchases can be refunded after the shop is turned off
+	gw.Handler(gateway.Tracked(gw, func(e *discordgo.EntitlementCreate) {
+		purchases.HandleEvent(core.Database(), gw.Rest(), *e.Entitlement)
+	}))
+	gw.Handler(gateway.Tracked(gw, func(e *discordgo.EntitlementUpdate) {
+		purchases.HandleEvent(core.Database(), gw.Rest(), *e.Entitlement)
+	}))
+	gw.Handler(gateway.Tracked(gw, func(e *discordgo.EntitlementDelete) {
+		e.Deleted = true
+		purchases.HandleEvent(core.Database(), gw.Rest(), *e.Entitlement)
+	}))
 
 	setHealthyStatus := func() {
 		if tracker.OverallState() != metrics.HealthStateHealthy {
@@ -392,7 +410,7 @@ func discordInternalHandlersFromEnv(coreClient core.Client, _ metrics.Instrument
 	return handlers
 }
 
-func startSchedulerFromEnv(ctx context.Context, coreClient core.Client) (func(), error) {
+func startSchedulerFromEnv(ctx context.Context, coreClient core.Client, discord *rest.Client) (func(), error) {
 	if !constants.SchedulerEnabled {
 		return func() {}, nil
 	}
@@ -402,6 +420,20 @@ func startSchedulerFromEnv(ctx context.Context, coreClient core.Client) (func(),
 	}
 	if err := scheduler.RegisterDefaultTasks(s, coreClient); err != nil {
 		return nil, err
+	}
+	if len(constants.DiscordProductSKUs) > 0 {
+		// events could be missed while the app was not running
+		syncPurchases := func() {
+			ctx, cancel := context.WithTimeout(ctx, time.Minute*5)
+			defer cancel()
+			if err := purchases.SyncAll(ctx, coreClient.Database(), discord); err != nil {
+				log.Err(err).Msg("failed to sync all discord purchases")
+			}
+		}
+		if _, err := s.Add("20 * * * *", syncPurchases); err != nil {
+			return nil, err
+		}
+		go syncPurchases()
 	}
 	return s.Start(ctx)
 }

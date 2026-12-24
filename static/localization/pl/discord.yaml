@@ -250,6 +250,11 @@ command_theme_not_found: "Ten motyw nie istnieje. Wybierz motyw z dostępnych op
 command_theme_locked: "Nie posiadasz jeszcze tego motywu."
 command_theme_verify_account: "Inni zobaczą ten motyw tylko na zweryfikowanych przez Ciebie kontach. Użyj `/links verify`, aby zweryfikować swoje konto Blitz."
 command_theme_background_missing: "Nie masz jeszcze obrazu tła. Prześlij go za pomocą `/fancy upload`, a pojawi się po zatwierdzeniu."
+command_shop_name: "sklep"
+command_shop_description: "Przeglądaj sklep Aftermath"
+command_shop_message: "Wszystko, co jest dziś darmowe, pozostanie darmowe. Zakupy pomagają utrzymać Aftermath."
+product_theme-winter_name: "Zima"
+product_theme-winter_description: "animowana zimowa sceneria na obrazach statystyk"
 theme_highlighted_hint: "O! Ten obraz używa sezonowego motywu! Użyj `/theme`, aby dowiedzieć się więcej."
 automod_unverified_user_message_deleted_fmt: |-
   Hej <@%s>, Twoja wiadomość została usunięta, ponieważ Twoje konto nie zostało jeszcze zweryfikowane.

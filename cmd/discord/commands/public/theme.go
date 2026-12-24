@@ -11,6 +11,7 @@ import (
 	"github.com/cufee/aftermath/cmd/discord/middleware"
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/permissions"
+	"github.com/cufee/aftermath/internal/products"
 	"github.com/cufee/aftermath/internal/stats/render/themes"
 )
 
@@ -74,7 +75,12 @@ func init() {
 
 					hint, err := theme.Set(ctx.Ctx(), db, userID)
 					if errors.Is(err, themes.ErrLocked) {
-						return ctx.Reply().IsError(common.UserError).Send("command_theme_locked")
+						reply := ctx.Reply().IsError(common.UserError)
+						if product, ok := products.Get(theme.ProductID); ok && product.DiscordSKU != "" {
+							button := common.PremiumButton{SKUID: product.DiscordSKU}
+							reply = reply.Component(discordgo.ActionsRow{Components: []discordgo.MessageComponent{button}})
+						}
+						return reply.Send("command_theme_locked")
 					}
 					if err != nil {
 						return ctx.Err(err, common.ApplicationError)

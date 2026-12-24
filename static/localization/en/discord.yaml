@@ -250,6 +250,11 @@ command_theme_not_found: "This theme does not exist. Please select a theme from 
 command_theme_locked: "You do not own this theme yet."
 command_theme_verify_account: "Others will only see this theme on accounts you verified. Use `/links verify` to verify your Blitz account."
 command_theme_background_missing: "You do not have a background image yet. Upload one with `/fancy upload`, it will show up as soon as it is approved."
+command_shop_name: "shop"
+command_shop_description: "Browse the Aftermath shop"
+command_shop_message: "Everything that is free today stays free. Purchases help keep Aftermath running."
+product_theme-winter_name: "Winter"
+product_theme-winter_description: "an animated winter scene for your stats images"
 theme_highlighted_hint: "Woah! This image uses a seasonal theme! Use `/theme` to learn more."
 automod_unverified_user_message_deleted_fmt: |-
   Hey <@%s>, your message was removed because your account has not been verified yet.

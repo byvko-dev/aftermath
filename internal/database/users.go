@@ -89,9 +89,14 @@ func (c *client) GetOrCreateUserByID(ctx context.Context, id string, opts ...Use
 	stmt := t.User.
 		INSERT(t.User.AllColumns).
 		MODEL(user).
+		ON_CONFLICT(t.User.ID).DO_NOTHING().
 		RETURNING(t.User.AllColumns)
 
 	err = c.query(ctx, stmt, &user)
+	if IsNotFound(err) {
+		// created by another request
+		return c.GetUserByID(ctx, id, opts...)
+	}
 	if err != nil {
 		return models.User{}, err
 	}
