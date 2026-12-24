@@ -587,7 +587,7 @@ func (x *Output) GetPlayOnce() bool {
 type Player struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Small, in the upper right: clan, period.
+	// Small, in the upper right: type of card and clan, such as "Session · [AMTH]".
 	Note          string `protobuf:"bytes,2,opt,name=note,proto3" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -903,7 +903,9 @@ type Vehicles struct {
 	// Up to 10, or 4 if any has a note. Below a gauge there is room for 6.
 	Rows []*Vehicle `protobuf:"bytes,3,rep,name=rows,proto3" json:"rows,omitempty"`
 	// All others in one line: the name says how many ("7 more"), the numbers are their average.
-	More          *Vehicle `protobuf:"bytes,4,opt,name=more,proto3,oneof" json:"more,omitempty"`
+	More *Vehicle `protobuf:"bytes,4,opt,name=more,proto3,oneof" json:"more,omitempty"`
+	// Above the names, darker than the other headers: a good place for a date.
+	NameLabel     string `protobuf:"bytes,5,opt,name=name_label,json=nameLabel,proto3" json:"name_label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -964,6 +966,13 @@ func (x *Vehicles) GetMore() *Vehicle {
 		return x.More
 	}
 	return nil
+}
+
+func (x *Vehicles) GetNameLabel() string {
+	if x != nil {
+		return x.NameLabel
+	}
+	return ""
 }
 
 type Vehicle struct {
@@ -1615,12 +1624,14 @@ const file_aftermath_animated_v1_animated_proto_rawDesc = "" +
 	"\x04stat\x18\x01 \x01(\v2\x1b.aftermath.animated.v1.StatR\x04stat\x12\x14\n" +
 	"\x05share\x18\x02 \x01(\x02R\x05share\x126\n" +
 	"\x05below\x18\x03 \x01(\v2\x1b.aftermath.animated.v1.StatH\x00R\x05below\x88\x01\x01B\b\n" +
-	"\x06_below\"\xb7\x01\n" +
+	"\x06_below\"\xd6\x01\n" +
 	"\bVehicles\x12\x18\n" +
 	"\acolumns\x18\x01 \x03(\tR\acolumns\x12\x1b\n" +
 	"\twn8_label\x18\x02 \x01(\tR\bwn8Label\x122\n" +
 	"\x04rows\x18\x03 \x03(\v2\x1e.aftermath.animated.v1.VehicleR\x04rows\x127\n" +
-	"\x04more\x18\x04 \x01(\v2\x1e.aftermath.animated.v1.VehicleH\x00R\x04more\x88\x01\x01B\a\n" +
+	"\x04more\x18\x04 \x01(\v2\x1e.aftermath.animated.v1.VehicleH\x00R\x04more\x88\x01\x01\x12\x1d\n" +
+	"\n" +
+	"name_label\x18\x05 \x01(\tR\tnameLabelB\a\n" +
 	"\x05_more\"h\n" +
 	"\aVehicle\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +

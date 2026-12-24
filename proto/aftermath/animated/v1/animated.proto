@@ -89,7 +89,7 @@ enum Format {
 
 message Player {
   string name = 1;
-  // Small, in the upper right: clan, period.
+  // Small, in the upper right: type of card and clan, such as "Session · [AMTH]".
   string note = 2;
 }
 
@@ -146,6 +146,8 @@ message Vehicles {
   repeated Vehicle rows = 3;
   // All others in one line: the name says how many ("7 more"), the numbers are their average.
   optional Vehicle more = 4;
+  // Above the names, darker than the other headers: a good place for a date.
+  string name_label = 5;
 }
 
 message Vehicle {
