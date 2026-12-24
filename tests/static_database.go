@@ -313,6 +313,9 @@ func (c *staticTestingDatabase) UpdateUserContent(ctx context.Context, content m
 func (c *staticTestingDatabase) UpsertUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
 	return models.UserContent{}, errors.New("UpsertUserContent not implemented")
 }
+func (c *staticTestingDatabase) ReplaceUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
+	return models.UserContent{}, errors.New("ReplaceUserContent not implemented")
+}
 func (c *staticTestingDatabase) DeleteUserContent(ctx context.Context, id string) error {
 	return errors.New("DeleteUserContent not implemented")
 }

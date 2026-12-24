@@ -411,8 +411,8 @@ func (c *client) UpsertUserContent(ctx context.Context, content models.UserConte
 		MODEL(model).
 		ON_CONFLICT(t.UserContent.ID).
 		DO_UPDATE(s.SET(
-			t.UserContent.Value.SET(t.UserContent.Value),
-			t.UserContent.Metadata.SET(t.UserContent.Metadata),
+			t.UserContent.Value.SET(t.UserContent.EXCLUDED.Value),
+			t.UserContent.Metadata.SET(t.UserContent.EXCLUDED.Metadata),
 			t.UserContent.Type.SET(t.UserContent.EXCLUDED.Type),
 			t.UserContent.UpdatedAt.SET(t.UserContent.EXCLUDED.UpdatedAt),
 		)).
@@ -424,6 +424,33 @@ func (c *client) UpsertUserContent(ctx context.Context, content models.UserConte
 	}
 
 	return models.ToUserContent(&model), nil
+}
+
+// ReplaceUserContent saves content under a new id, replacing any content of the same type the user has
+func (c *client) ReplaceUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
+	content.ID = ""
+	model := content.Model()
+	stmt := t.UserContent.
+		INSERT(t.UserContent.AllColumns).
+		MODEL(model).
+		ON_CONFLICT(t.UserContent.Type, t.UserContent.UserID).
+		DO_UPDATE(s.SET(
+			t.UserContent.ID.SET(t.UserContent.EXCLUDED.ID),
+			t.UserContent.CreatedAt.SET(t.UserContent.EXCLUDED.CreatedAt),
+			t.UserContent.UpdatedAt.SET(t.UserContent.EXCLUDED.UpdatedAt),
+			t.UserContent.ReferenceID.SET(t.UserContent.EXCLUDED.ReferenceID),
+			t.UserContent.Value.SET(t.UserContent.EXCLUDED.Value),
+			t.UserContent.Metadata.SET(t.UserContent.EXCLUDED.Metadata),
+		)).
+		RETURNING(t.UserContent.AllColumns)
+
+	var record m.UserContent
+	err := c.query(ctx, stmt, &record)
+	if err != nil {
+		return models.UserContent{}, err
+	}
+
+	return models.ToUserContent(&record), nil
 }
 
 func (c *client) DeleteUserContent(ctx context.Context, id string) error {

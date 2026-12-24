@@ -162,6 +162,28 @@ func TestUsers(t *testing.T) {
 		updated, err := client.UpdateUserContent(context.Background(), data)
 		is.NoErr(err)
 		is.True(updated.Meta["test"] == "test")
+
+		data.Value = []byte("value-2")
+		data.Meta = map[string]any{"test": "upsert"}
+		upserted, err := client.UpsertUserContent(context.Background(), data)
+		is.NoErr(err)
+		is.True(string(upserted.Value) == "value-2")
+		is.True(upserted.Meta["test"] == "upsert")
+
+		data.Type = models.UserContentTypeInModeration
+		data.Value = []byte("upload-1")
+		first, err := client.ReplaceUserContent(context.Background(), data)
+		is.NoErr(err)
+		data.Value = []byte("upload-2")
+		second, err := client.ReplaceUserContent(context.Background(), data)
+		is.NoErr(err)
+		is.True(first.ID != second.ID)
+		is.True(string(second.Value) == "upload-2")
+
+		_, err = client.GetUserContent(context.Background(), first.ID)
+		is.True(IsNotFound(err))
+		_, err = client.GetUserContent(context.Background(), "id-1") // other content types are not affected
+		is.NoErr(err)
 	})
 
 	t.Run("update automod_verified", func(t *testing.T) {

@@ -67,17 +67,6 @@ func init() {
 
 				ioptions := statsOptions{StatsOptions: options}
 
-				if img, content, err := logic.GetAccountBackgroundImage(ctx.Ctx(), ctx.Core().Database(), accountID); err == nil {
-					opts = append(opts, stats.WithBackground(img, true))
-					ioptions.BackgroundID = content.ID
-				} else {
-					background, _ := ctx.User().Content(models.UserContentTypePersonalBackground)
-					if img, err := logic.UserContentToImage(background); err == nil {
-						opts = append(opts, stats.WithBackground(img, true))
-						ioptions.BackgroundID = background.ID
-					}
-				}
-
 				value, _ := subOptions.Value("account").(string)
 				parts := strings.Split(value, "#")
 				if len(parts) == 4 && parts[0] == "valid" {
@@ -88,6 +77,17 @@ func init() {
 						return ctx.Reply().IsError(common.UserError).Send("my_error_no_account_linked")
 					}
 					accountID = defaultAccount.ReferenceID
+				}
+
+				if img, content, err := logic.GetAccountBackgroundImage(ctx.Ctx(), ctx.Core().Database(), accountID); err == nil {
+					opts = append(opts, stats.WithBackground(img, true))
+					ioptions.BackgroundID = content.ID
+				} else {
+					background, _ := ctx.User().Content(models.UserContentTypePersonalBackground)
+					if img, err := logic.UserContentToImage(background); err == nil {
+						opts = append(opts, stats.WithBackground(img, true))
+						ioptions.BackgroundID = background.ID
+					}
 				}
 
 				themeID, theme, themeHint := resolveTheme(ctx.User(), ioptions.BackgroundID != "")
