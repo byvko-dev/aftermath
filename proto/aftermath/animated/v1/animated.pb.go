@@ -858,7 +858,9 @@ type Rating struct {
 	Label string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
 	Value string `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
 	// Up to 2.
-	Stats         []*Stat `protobuf:"bytes,4,rep,name=stats,proto3" json:"stats,omitempty"`
+	Stats []*Stat `protobuf:"bytes,4,rep,name=stats,proto3" json:"stats,omitempty"`
+	// The rating as a number. With it, a line shows how far that is from 3000, the middle, and marks where leagues begin.
+	Points        *uint32 `protobuf:"varint,5,opt,name=points,proto3,oneof" json:"points,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -919,6 +921,13 @@ func (x *Rating) GetStats() []*Stat {
 		return x.Stats
 	}
 	return nil
+}
+
+func (x *Rating) GetPoints() uint32 {
+	if x != nil && x.Points != nil {
+		return *x.Points
+	}
+	return 0
 }
 
 // A number on a line that is lit from its middle to where the number is, such as a winrate around 50%.
@@ -1696,12 +1705,14 @@ const file_aftermath_animated_v1_animated_proto_rawDesc = "" +
 	"\x06_delta\"O\n" +
 	"\x05Delta\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x122\n" +
-	"\x05trend\x18\x02 \x01(\x0e2\x1c.aftermath.animated.v1.TrendR\x05trend\"\x9e\x01\n" +
+	"\x05trend\x18\x02 \x01(\x0e2\x1c.aftermath.animated.v1.TrendR\x05trend\"\xc6\x01\n" +
 	"\x06Rating\x125\n" +
 	"\x06league\x18\x01 \x01(\x0e2\x1d.aftermath.animated.v1.LeagueR\x06league\x12\x14\n" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x14\n" +
 	"\x05value\x18\x03 \x01(\tR\x05value\x121\n" +
-	"\x05stats\x18\x04 \x03(\v2\x1b.aftermath.animated.v1.StatR\x05stats\"\x90\x01\n" +
+	"\x05stats\x18\x04 \x03(\v2\x1b.aftermath.animated.v1.StatR\x05stats\x12\x1b\n" +
+	"\x06points\x18\x05 \x01(\rH\x00R\x06points\x88\x01\x01B\t\n" +
+	"\a_points\"\x90\x01\n" +
 	"\x05Gauge\x12/\n" +
 	"\x04stat\x18\x01 \x01(\v2\x1b.aftermath.animated.v1.StatR\x04stat\x12\x14\n" +
 	"\x05share\x18\x02 \x01(\x02R\x05share\x126\n" +
@@ -1873,6 +1884,7 @@ func file_aftermath_animated_v1_animated_proto_init() {
 		(*Look_Winter)(nil),
 	}
 	file_aftermath_animated_v1_animated_proto_msgTypes[8].OneofWrappers = []any{}
+	file_aftermath_animated_v1_animated_proto_msgTypes[10].OneofWrappers = []any{}
 	file_aftermath_animated_v1_animated_proto_msgTypes[11].OneofWrappers = []any{}
 	file_aftermath_animated_v1_animated_proto_msgTypes[12].OneofWrappers = []any{}
 	file_aftermath_animated_v1_animated_proto_msgTypes[13].OneofWrappers = []any{}
