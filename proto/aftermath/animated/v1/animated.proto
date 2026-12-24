@@ -1,208 +1,54 @@
 syntax = "proto3";
 
-// Animated stats cards, drawn by a service of their own. Values arrive formatted and translated; numbers are only asked for where a color depends on them.
-//
-// Errors carry a google.rpc.ErrorInfo with one of these reasons:
-//   INVALID_REQUEST  INVALID_ARGUMENT  the card can't be drawn as it is, the message says why
-//   UNKNOWN_TANK     NOT_FOUND         not in the catalog
-//   UNKNOWN_CAMO     NOT_FOUND         neither in the catalog nor uploaded, or no longer kept: PutCamo and try again
-//   BUSY             UNAVAILABLE       the wait would be too long; google.rpc.RetryInfo says when to try again
 package aftermath.animated.v1;
+
+import "aftermath/animated/v1/stats.proto";
+import "aftermath/animated/winter/v1/winter.proto";
 
 option go_package = "github.com/cufee/aftermath/proto/aftermath/animated/v1;animatedv1";
 
+// INVALID_ARGUMENT comes with google.rpc.BadRequest, UNAVAILABLE with google.rpc.RetryInfo.
 service AnimatedService {
-  // Draws a card. The first message describes the image, the ones after it carry it in order. A deadline is respected: a card that couldn't be done
-  // in time is refused at once.
-  rpc RenderCard(RenderCardRequest) returns (stream RenderCardResponse);
-  // Gets a look ready before anyone waits for it, for example when a player picks it in the settings.
-  rpc PrepareLook(PrepareLookRequest) returns (PrepareLookResponse);
-  // What a player can choose from.
-  rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
-  // Keeps a picture as a camo, replacing an older one with the same id. Pictures not used for long may be dropped again.
-  rpc PutCamo(PutCamoRequest) returns (PutCamoResponse);
-  rpc HasCamo(HasCamoRequest) returns (HasCamoResponse);
+  rpc RenderSession(RenderSessionRequest) returns (RenderSessionResponse);
+  rpc RenderCareer(RenderCareerRequest) returns (RenderCareerResponse);
 }
 
-message RenderCardRequest {
-  Look look = 1;
-  Output output = 2;
-  Player player = 3;
-  // The number the gun points at. Without it the sight turns neutral.
-  optional Wn8 wn8 = 4;
-  // Up to 4, most important first. They stand next to the gauge, or in the sky if there is none.
-  repeated Stat stats = 5;
-  optional Rating rating = 6;
-  optional Vehicles vehicles = 7;
-  // Above the vehicles, for cards about a whole career.
-  optional Gauge gauge = 8;
+message RenderSessionRequest {
+  RenderOptions options = 1;
+  Session session = 2;
 }
 
-message RenderCardResponse {
-  oneof part {
-    ImageInfo info = 1;
-    bytes chunk = 2;
-  }
+message RenderSessionResponse {
+  Image image = 1;
 }
 
-message ImageInfo {
-  string content_type = 1;
-  uint32 width = 2;
-  uint32 height = 3;
-  // Bytes in all chunks together.
-  uint32 size = 4;
-  // How long the drawing took, without the wait before it.
-  uint32 draw_ms = 5;
+message RenderCareerRequest {
+  RenderOptions options = 1;
+  Career career = 2;
 }
 
-// A theme and the choices it offers. Every theme brings its own.
-message Look {
-  oneof theme {
-    WinterLook winter = 1;
-  }
+message RenderCareerResponse {
+  Image image = 1;
 }
 
-// A tank duel on a winter battlefield. Empty fields mean the default.
-message WinterLook {
-  // A tank id from the catalog.
-  string tank = 1;
-  // A camo id: from the catalog, or put there with PutCamo.
-  string camo = 2;
-}
-
-message Output {
+message RenderOptions {
   Format format = 1;
-  // Stop after the first round instead of looping.
-  bool play_once = 2;
+  // BCP 47
+  string locale = 2;
+
+  oneof theme {
+    aftermath.animated.winter.v1.Theme winter = 10;
+  }
 }
 
 enum Format {
-  // AVIF if the service has a graphics card to make it, WebP otherwise. ImageInfo says which.
   FORMAT_UNSPECIFIED = 0;
-  // Animated. Ten times the size of AVIF and more work, for places that don't know AVIF.
-  FORMAT_WEBP = 1;
-  // A still, for places that don't play animations.
-  FORMAT_PNG = 2;
-  // Animated. Refused where there is no graphics card.
-  FORMAT_AVIF = 3;
+  FORMAT_ANIMATED_AVIF = 1;
+  FORMAT_ANIMATED_WEBP = 2;
+  FORMAT_STILL_PNG = 3;
 }
 
-message Player {
-  string name = 1;
-  // Small, in the upper right: type of card and clan, such as "Session · [AMTH]".
-  string note = 2;
-}
-
-message Wn8 {
-  uint32 value = 1;
-  // "Great"
-  string label = 2;
-}
-
-message Stat {
-  string label = 1;
-  string value = 2;
-  // How far it is from what is usual for the player, as a part of that: 0.1 is 10% more. Shown as a line below the first
-  // stat of a card without a gauge.
-  optional float change = 3;
-}
-
-message Rating {
-  League league = 1;
-  // "Diamond"
-  string label = 2;
-  string value = 3;
-  // Up to 2.
-  repeated Stat stats = 4;
-  // The rating as a number. With it, a line shows how far that is from 3000, the middle of the leagues.
-  optional uint32 points = 5;
-}
-
-enum League {
-  LEAGUE_UNSPECIFIED = 0;
-  LEAGUE_CALIBRATION = 1;
-  LEAGUE_BRONZE = 2;
-  LEAGUE_SILVER = 3;
-  LEAGUE_GOLD = 4;
-  LEAGUE_PLATINUM = 5;
-  LEAGUE_DIAMOND = 6;
-}
-
-// A number on a line that is lit from its middle to where the number is, such as a winrate around 50%.
-message Gauge {
-  // Such as the winrate.
-  Stat stat = 1;
-  // Which share that is, 0 to 1. The line shows a quarter to each side of the middle, or all if it has to. It has the color of such a winrate: steps are at 45, 50, 60 and 70 percent.
-  float share = 2;
-  // A line below, such as the number of battles.
-  optional Stat below = 3;
-}
-
-message Vehicles {
-  // Column headers, left to right; up to 4. WN8 has a column of its own, below the player's: bars show how far each vehicle is from that.
-  repeated string columns = 1;
-  string wn8_label = 2;
-  // Up to 10, or 4 if any has a note. Below a gauge there is room for 6.
-  repeated Vehicle rows = 3;
-  // All others in one line: the name says how many ("7 more"), the numbers are their average.
-  optional Vehicle more = 4;
-  // Above the names, darker than the other headers: a good place for a date.
-  string name_label = 5;
-}
-
-message Vehicle {
-  string name = 1;
-  // A second line, such as why a career card singles this vehicle out.
-  string note = 2;
-  // One per column.
-  repeated string values = 3;
-  optional uint32 wn8 = 4;
-}
-
-message PrepareLookRequest {
-  Look look = 1;
-}
-
-message PrepareLookResponse {}
-
-message GetCatalogRequest {}
-
-message GetCatalogResponse {
-  WinterCatalog winter = 1;
-}
-
-message WinterCatalog {
-  repeated Tank tanks = 1;
-  repeated Camo camos = 2;
-}
-
-message Tank {
-  string id = 1;
-  string name = 2;
-  string nation = 3;
-  uint32 tier = 4;
-  // Ids of this vehicle in the game, so that a player's own tank can be picked.
-  repeated uint32 vehicle_ids = 5;
-}
-
-message Camo {
-  string id = 1;
-  string name = 2;
-}
-
-message PutCamoRequest {
-  // 1 to 64 of a-z, 0-9, _ and -. Ids of the catalog are taken.
-  string id = 1;
-  // PNG, JPEG or WebP, up to 8 MB.
-  bytes picture = 2;
-}
-
-message PutCamoResponse {}
-
-message HasCamoRequest {
-  string id = 1;
-}
-
-message HasCamoResponse {
-  bool found = 1;
+message Image {
+  string media_type = 1;
+  bytes data = 2;
 }

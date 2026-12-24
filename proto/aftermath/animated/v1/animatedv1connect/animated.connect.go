@@ -2,14 +2,6 @@
 //
 // Source: aftermath/animated/v1/animated.proto
 
-// Animated stats cards, drawn by a service of their own. Values arrive formatted and translated; numbers are only asked for where a color depends on them.
-//
-// Errors carry a google.rpc.ErrorInfo with one of these reasons:
-//
-//	INVALID_REQUEST  INVALID_ARGUMENT  the card can't be drawn as it is, the message says why
-//	UNKNOWN_TANK     NOT_FOUND         not in the catalog
-//	UNKNOWN_CAMO     NOT_FOUND         neither in the catalog nor uploaded, or no longer kept: PutCamo and try again
-//	BUSY             UNAVAILABLE       the wait would be too long; google.rpc.RetryInfo says when to try again
 package animatedv1connect
 
 import (
@@ -41,33 +33,18 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// AnimatedServiceRenderCardProcedure is the fully-qualified name of the AnimatedService's
-	// RenderCard RPC.
-	AnimatedServiceRenderCardProcedure = "/aftermath.animated.v1.AnimatedService/RenderCard"
-	// AnimatedServicePrepareLookProcedure is the fully-qualified name of the AnimatedService's
-	// PrepareLook RPC.
-	AnimatedServicePrepareLookProcedure = "/aftermath.animated.v1.AnimatedService/PrepareLook"
-	// AnimatedServiceGetCatalogProcedure is the fully-qualified name of the AnimatedService's
-	// GetCatalog RPC.
-	AnimatedServiceGetCatalogProcedure = "/aftermath.animated.v1.AnimatedService/GetCatalog"
-	// AnimatedServicePutCamoProcedure is the fully-qualified name of the AnimatedService's PutCamo RPC.
-	AnimatedServicePutCamoProcedure = "/aftermath.animated.v1.AnimatedService/PutCamo"
-	// AnimatedServiceHasCamoProcedure is the fully-qualified name of the AnimatedService's HasCamo RPC.
-	AnimatedServiceHasCamoProcedure = "/aftermath.animated.v1.AnimatedService/HasCamo"
+	// AnimatedServiceRenderSessionProcedure is the fully-qualified name of the AnimatedService's
+	// RenderSession RPC.
+	AnimatedServiceRenderSessionProcedure = "/aftermath.animated.v1.AnimatedService/RenderSession"
+	// AnimatedServiceRenderCareerProcedure is the fully-qualified name of the AnimatedService's
+	// RenderCareer RPC.
+	AnimatedServiceRenderCareerProcedure = "/aftermath.animated.v1.AnimatedService/RenderCareer"
 )
 
 // AnimatedServiceClient is a client for the aftermath.animated.v1.AnimatedService service.
 type AnimatedServiceClient interface {
-	// Draws a card. The first message describes the image, the ones after it carry it in order. A deadline is respected: a card that couldn't be done
-	// in time is refused at once.
-	RenderCard(context.Context, *v1.RenderCardRequest) (*connect.ServerStreamForClient[v1.RenderCardResponse], error)
-	// Gets a look ready before anyone waits for it, for example when a player picks it in the settings.
-	PrepareLook(context.Context, *v1.PrepareLookRequest) (*v1.PrepareLookResponse, error)
-	// What a player can choose from.
-	GetCatalog(context.Context, *v1.GetCatalogRequest) (*v1.GetCatalogResponse, error)
-	// Keeps a picture as a camo, replacing an older one with the same id. Pictures not used for long may be dropped again.
-	PutCamo(context.Context, *v1.PutCamoRequest) (*v1.PutCamoResponse, error)
-	HasCamo(context.Context, *v1.HasCamoRequest) (*v1.HasCamoResponse, error)
+	RenderSession(context.Context, *v1.RenderSessionRequest) (*v1.RenderSessionResponse, error)
+	RenderCareer(context.Context, *v1.RenderCareerRequest) (*v1.RenderCareerResponse, error)
 }
 
 // NewAnimatedServiceClient constructs a client for the aftermath.animated.v1.AnimatedService
@@ -81,34 +58,16 @@ func NewAnimatedServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 	baseURL = strings.TrimRight(baseURL, "/")
 	animatedServiceMethods := v1.File_aftermath_animated_v1_animated_proto.Services().ByName("AnimatedService").Methods()
 	return &animatedServiceClient{
-		renderCard: connect.NewClient[v1.RenderCardRequest, v1.RenderCardResponse](
+		renderSession: connect.NewClient[v1.RenderSessionRequest, v1.RenderSessionResponse](
 			httpClient,
-			baseURL+AnimatedServiceRenderCardProcedure,
-			connect.WithSchema(animatedServiceMethods.ByName("RenderCard")),
+			baseURL+AnimatedServiceRenderSessionProcedure,
+			connect.WithSchema(animatedServiceMethods.ByName("RenderSession")),
 			connect.WithClientOptions(opts...),
 		),
-		prepareLook: connect.NewClient[v1.PrepareLookRequest, v1.PrepareLookResponse](
+		renderCareer: connect.NewClient[v1.RenderCareerRequest, v1.RenderCareerResponse](
 			httpClient,
-			baseURL+AnimatedServicePrepareLookProcedure,
-			connect.WithSchema(animatedServiceMethods.ByName("PrepareLook")),
-			connect.WithClientOptions(opts...),
-		),
-		getCatalog: connect.NewClient[v1.GetCatalogRequest, v1.GetCatalogResponse](
-			httpClient,
-			baseURL+AnimatedServiceGetCatalogProcedure,
-			connect.WithSchema(animatedServiceMethods.ByName("GetCatalog")),
-			connect.WithClientOptions(opts...),
-		),
-		putCamo: connect.NewClient[v1.PutCamoRequest, v1.PutCamoResponse](
-			httpClient,
-			baseURL+AnimatedServicePutCamoProcedure,
-			connect.WithSchema(animatedServiceMethods.ByName("PutCamo")),
-			connect.WithClientOptions(opts...),
-		),
-		hasCamo: connect.NewClient[v1.HasCamoRequest, v1.HasCamoResponse](
-			httpClient,
-			baseURL+AnimatedServiceHasCamoProcedure,
-			connect.WithSchema(animatedServiceMethods.ByName("HasCamo")),
+			baseURL+AnimatedServiceRenderCareerProcedure,
+			connect.WithSchema(animatedServiceMethods.ByName("RenderCareer")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -116,48 +75,22 @@ func NewAnimatedServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // animatedServiceClient implements AnimatedServiceClient.
 type animatedServiceClient struct {
-	renderCard  *connect.Client[v1.RenderCardRequest, v1.RenderCardResponse]
-	prepareLook *connect.Client[v1.PrepareLookRequest, v1.PrepareLookResponse]
-	getCatalog  *connect.Client[v1.GetCatalogRequest, v1.GetCatalogResponse]
-	putCamo     *connect.Client[v1.PutCamoRequest, v1.PutCamoResponse]
-	hasCamo     *connect.Client[v1.HasCamoRequest, v1.HasCamoResponse]
+	renderSession *connect.Client[v1.RenderSessionRequest, v1.RenderSessionResponse]
+	renderCareer  *connect.Client[v1.RenderCareerRequest, v1.RenderCareerResponse]
 }
 
-// RenderCard calls aftermath.animated.v1.AnimatedService.RenderCard.
-func (c *animatedServiceClient) RenderCard(ctx context.Context, req *v1.RenderCardRequest) (*connect.ServerStreamForClient[v1.RenderCardResponse], error) {
-	return c.renderCard.CallServerStream(ctx, connect.NewRequest(req))
-}
-
-// PrepareLook calls aftermath.animated.v1.AnimatedService.PrepareLook.
-func (c *animatedServiceClient) PrepareLook(ctx context.Context, req *v1.PrepareLookRequest) (*v1.PrepareLookResponse, error) {
-	response, err := c.prepareLook.CallUnary(ctx, connect.NewRequest(req))
+// RenderSession calls aftermath.animated.v1.AnimatedService.RenderSession.
+func (c *animatedServiceClient) RenderSession(ctx context.Context, req *v1.RenderSessionRequest) (*v1.RenderSessionResponse, error) {
+	response, err := c.renderSession.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
 	return nil, err
 }
 
-// GetCatalog calls aftermath.animated.v1.AnimatedService.GetCatalog.
-func (c *animatedServiceClient) GetCatalog(ctx context.Context, req *v1.GetCatalogRequest) (*v1.GetCatalogResponse, error) {
-	response, err := c.getCatalog.CallUnary(ctx, connect.NewRequest(req))
-	if response != nil {
-		return response.Msg, err
-	}
-	return nil, err
-}
-
-// PutCamo calls aftermath.animated.v1.AnimatedService.PutCamo.
-func (c *animatedServiceClient) PutCamo(ctx context.Context, req *v1.PutCamoRequest) (*v1.PutCamoResponse, error) {
-	response, err := c.putCamo.CallUnary(ctx, connect.NewRequest(req))
-	if response != nil {
-		return response.Msg, err
-	}
-	return nil, err
-}
-
-// HasCamo calls aftermath.animated.v1.AnimatedService.HasCamo.
-func (c *animatedServiceClient) HasCamo(ctx context.Context, req *v1.HasCamoRequest) (*v1.HasCamoResponse, error) {
-	response, err := c.hasCamo.CallUnary(ctx, connect.NewRequest(req))
+// RenderCareer calls aftermath.animated.v1.AnimatedService.RenderCareer.
+func (c *animatedServiceClient) RenderCareer(ctx context.Context, req *v1.RenderCareerRequest) (*v1.RenderCareerResponse, error) {
+	response, err := c.renderCareer.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -166,16 +99,8 @@ func (c *animatedServiceClient) HasCamo(ctx context.Context, req *v1.HasCamoRequ
 
 // AnimatedServiceHandler is an implementation of the aftermath.animated.v1.AnimatedService service.
 type AnimatedServiceHandler interface {
-	// Draws a card. The first message describes the image, the ones after it carry it in order. A deadline is respected: a card that couldn't be done
-	// in time is refused at once.
-	RenderCard(context.Context, *v1.RenderCardRequest, *connect.ServerStream[v1.RenderCardResponse]) error
-	// Gets a look ready before anyone waits for it, for example when a player picks it in the settings.
-	PrepareLook(context.Context, *v1.PrepareLookRequest) (*v1.PrepareLookResponse, error)
-	// What a player can choose from.
-	GetCatalog(context.Context, *v1.GetCatalogRequest) (*v1.GetCatalogResponse, error)
-	// Keeps a picture as a camo, replacing an older one with the same id. Pictures not used for long may be dropped again.
-	PutCamo(context.Context, *v1.PutCamoRequest) (*v1.PutCamoResponse, error)
-	HasCamo(context.Context, *v1.HasCamoRequest) (*v1.HasCamoResponse, error)
+	RenderSession(context.Context, *v1.RenderSessionRequest) (*v1.RenderSessionResponse, error)
+	RenderCareer(context.Context, *v1.RenderCareerRequest) (*v1.RenderCareerResponse, error)
 }
 
 // NewAnimatedServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -185,48 +110,24 @@ type AnimatedServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewAnimatedServiceHandler(svc AnimatedServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	animatedServiceMethods := v1.File_aftermath_animated_v1_animated_proto.Services().ByName("AnimatedService").Methods()
-	animatedServiceRenderCardHandler := connect.NewServerStreamHandlerSimple(
-		AnimatedServiceRenderCardProcedure,
-		svc.RenderCard,
-		connect.WithSchema(animatedServiceMethods.ByName("RenderCard")),
+	animatedServiceRenderSessionHandler := connect.NewUnaryHandlerSimple(
+		AnimatedServiceRenderSessionProcedure,
+		svc.RenderSession,
+		connect.WithSchema(animatedServiceMethods.ByName("RenderSession")),
 		connect.WithHandlerOptions(opts...),
 	)
-	animatedServicePrepareLookHandler := connect.NewUnaryHandlerSimple(
-		AnimatedServicePrepareLookProcedure,
-		svc.PrepareLook,
-		connect.WithSchema(animatedServiceMethods.ByName("PrepareLook")),
-		connect.WithHandlerOptions(opts...),
-	)
-	animatedServiceGetCatalogHandler := connect.NewUnaryHandlerSimple(
-		AnimatedServiceGetCatalogProcedure,
-		svc.GetCatalog,
-		connect.WithSchema(animatedServiceMethods.ByName("GetCatalog")),
-		connect.WithHandlerOptions(opts...),
-	)
-	animatedServicePutCamoHandler := connect.NewUnaryHandlerSimple(
-		AnimatedServicePutCamoProcedure,
-		svc.PutCamo,
-		connect.WithSchema(animatedServiceMethods.ByName("PutCamo")),
-		connect.WithHandlerOptions(opts...),
-	)
-	animatedServiceHasCamoHandler := connect.NewUnaryHandlerSimple(
-		AnimatedServiceHasCamoProcedure,
-		svc.HasCamo,
-		connect.WithSchema(animatedServiceMethods.ByName("HasCamo")),
+	animatedServiceRenderCareerHandler := connect.NewUnaryHandlerSimple(
+		AnimatedServiceRenderCareerProcedure,
+		svc.RenderCareer,
+		connect.WithSchema(animatedServiceMethods.ByName("RenderCareer")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/aftermath.animated.v1.AnimatedService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case AnimatedServiceRenderCardProcedure:
-			animatedServiceRenderCardHandler.ServeHTTP(w, r)
-		case AnimatedServicePrepareLookProcedure:
-			animatedServicePrepareLookHandler.ServeHTTP(w, r)
-		case AnimatedServiceGetCatalogProcedure:
-			animatedServiceGetCatalogHandler.ServeHTTP(w, r)
-		case AnimatedServicePutCamoProcedure:
-			animatedServicePutCamoHandler.ServeHTTP(w, r)
-		case AnimatedServiceHasCamoProcedure:
-			animatedServiceHasCamoHandler.ServeHTTP(w, r)
+		case AnimatedServiceRenderSessionProcedure:
+			animatedServiceRenderSessionHandler.ServeHTTP(w, r)
+		case AnimatedServiceRenderCareerProcedure:
+			animatedServiceRenderCareerHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -236,22 +137,10 @@ func NewAnimatedServiceHandler(svc AnimatedServiceHandler, opts ...connect.Handl
 // UnimplementedAnimatedServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedAnimatedServiceHandler struct{}
 
-func (UnimplementedAnimatedServiceHandler) RenderCard(context.Context, *v1.RenderCardRequest, *connect.ServerStream[v1.RenderCardResponse]) error {
-	return connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.animated.v1.AnimatedService.RenderCard is not implemented"))
+func (UnimplementedAnimatedServiceHandler) RenderSession(context.Context, *v1.RenderSessionRequest) (*v1.RenderSessionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.animated.v1.AnimatedService.RenderSession is not implemented"))
 }
 
-func (UnimplementedAnimatedServiceHandler) PrepareLook(context.Context, *v1.PrepareLookRequest) (*v1.PrepareLookResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.animated.v1.AnimatedService.PrepareLook is not implemented"))
-}
-
-func (UnimplementedAnimatedServiceHandler) GetCatalog(context.Context, *v1.GetCatalogRequest) (*v1.GetCatalogResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.animated.v1.AnimatedService.GetCatalog is not implemented"))
-}
-
-func (UnimplementedAnimatedServiceHandler) PutCamo(context.Context, *v1.PutCamoRequest) (*v1.PutCamoResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.animated.v1.AnimatedService.PutCamo is not implemented"))
-}
-
-func (UnimplementedAnimatedServiceHandler) HasCamo(context.Context, *v1.HasCamoRequest) (*v1.HasCamoResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.animated.v1.AnimatedService.HasCamo is not implemented"))
+func (UnimplementedAnimatedServiceHandler) RenderCareer(context.Context, *v1.RenderCareerRequest) (*v1.RenderCareerResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.animated.v1.AnimatedService.RenderCareer is not implemented"))
 }

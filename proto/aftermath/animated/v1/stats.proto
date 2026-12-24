@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package aftermath.animated.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/cufee/aftermath/proto/aftermath/animated/v1;animatedv1";
+
+message Session {
+  Player player = 1;
+  Period period = 2;
+  Stats regular = 3;
+  RatingStats rating = 4;
+  optional double average_tier = 5;
+  repeated Vehicle vehicles = 6;
+  Stats career = 7;
+}
+
+message Career {
+  Player player = 1;
+  Period period = 2;
+  Stats regular = 3;
+  RatingStats rating = 4;
+  optional double average_tier = 5;
+  repeated Highlight highlights = 6;
+}
+
+message Player {
+  string nickname = 1;
+  string clan_tag = 2;
+}
+
+message Period {
+  google.protobuf.Timestamp start = 1;
+  google.protobuf.Timestamp end = 2;
+}
+
+message Stats {
+  uint32 battles = 1;
+  uint32 wins = 2;
+  uint32 survived = 3;
+  uint32 frags = 4;
+  uint64 damage_dealt = 5;
+  uint64 damage_received = 6;
+  uint32 shots_fired = 7;
+  uint32 shots_hit = 8;
+  optional uint32 wn8 = 9;
+}
+
+message RatingStats {
+  Stats stats = 1;
+  optional uint32 points = 2;
+}
+
+message Vehicle {
+  string name = 1;
+  uint32 tier = 2;
+  Stats stats = 3;
+}
+
+message Highlight {
+  HighlightKind kind = 1;
+  Vehicle vehicle = 2;
+}
+
+enum HighlightKind {
+  HIGHLIGHT_KIND_UNSPECIFIED = 0;
+  HIGHLIGHT_KIND_MOST_BATTLES = 1;
+  HIGHLIGHT_KIND_HIGHEST_WN8 = 2;
+  HIGHLIGHT_KIND_HIGHEST_DAMAGE = 3;
+  HIGHLIGHT_KIND_LATEST_BATTLE = 4;
+}

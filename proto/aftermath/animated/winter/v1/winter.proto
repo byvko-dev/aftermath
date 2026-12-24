@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package aftermath.animated.winter.v1;
+
+option go_package = "github.com/cufee/aftermath/proto/aftermath/animated/winter/v1;winterv1";
+
+service WinterService {
+  rpc GetCatalog(GetCatalogRequest) returns (GetCatalogResponse);
+}
+
+message Theme {
+  optional string tank_id = 1;
+
+  oneof camo {
+    string camo_id = 2;
+    // PNG, JPEG or WebP, up to 4 MB
+    bytes camo_image = 3;
+  }
+}
+
+message GetCatalogRequest {}
+
+message GetCatalogResponse {
+  repeated Tank tanks = 1;
+  repeated Camo camos = 2;
+}
+
+message Tank {
+  string id = 1;
+  string name = 2;
+  string nation = 3;
+  uint32 tier = 4;
+  // Wargaming ids
+  repeated uint32 vehicle_ids = 5;
+}
+
+message Camo {
+  string id = 1;
+  string name = 2;
+}
