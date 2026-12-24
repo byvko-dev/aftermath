@@ -33,14 +33,13 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// WinterServiceGetCatalogProcedure is the fully-qualified name of the WinterService's GetCatalog
-	// RPC.
-	WinterServiceGetCatalogProcedure = "/aftermath.render.winter.v1.WinterService/GetCatalog"
+	// WinterServiceListTanksProcedure is the fully-qualified name of the WinterService's ListTanks RPC.
+	WinterServiceListTanksProcedure = "/aftermath.render.winter.v1.WinterService/ListTanks"
 )
 
 // WinterServiceClient is a client for the aftermath.render.winter.v1.WinterService service.
 type WinterServiceClient interface {
-	GetCatalog(context.Context, *v1.GetCatalogRequest) (*v1.GetCatalogResponse, error)
+	ListTanks(context.Context, *v1.ListTanksRequest) (*v1.ListTanksResponse, error)
 }
 
 // NewWinterServiceClient constructs a client for the aftermath.render.winter.v1.WinterService
@@ -54,10 +53,10 @@ func NewWinterServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 	baseURL = strings.TrimRight(baseURL, "/")
 	winterServiceMethods := v1.File_aftermath_render_winter_v1_winter_proto.Services().ByName("WinterService").Methods()
 	return &winterServiceClient{
-		getCatalog: connect.NewClient[v1.GetCatalogRequest, v1.GetCatalogResponse](
+		listTanks: connect.NewClient[v1.ListTanksRequest, v1.ListTanksResponse](
 			httpClient,
-			baseURL+WinterServiceGetCatalogProcedure,
-			connect.WithSchema(winterServiceMethods.ByName("GetCatalog")),
+			baseURL+WinterServiceListTanksProcedure,
+			connect.WithSchema(winterServiceMethods.ByName("ListTanks")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -65,12 +64,12 @@ func NewWinterServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 
 // winterServiceClient implements WinterServiceClient.
 type winterServiceClient struct {
-	getCatalog *connect.Client[v1.GetCatalogRequest, v1.GetCatalogResponse]
+	listTanks *connect.Client[v1.ListTanksRequest, v1.ListTanksResponse]
 }
 
-// GetCatalog calls aftermath.render.winter.v1.WinterService.GetCatalog.
-func (c *winterServiceClient) GetCatalog(ctx context.Context, req *v1.GetCatalogRequest) (*v1.GetCatalogResponse, error) {
-	response, err := c.getCatalog.CallUnary(ctx, connect.NewRequest(req))
+// ListTanks calls aftermath.render.winter.v1.WinterService.ListTanks.
+func (c *winterServiceClient) ListTanks(ctx context.Context, req *v1.ListTanksRequest) (*v1.ListTanksResponse, error) {
+	response, err := c.listTanks.CallUnary(ctx, connect.NewRequest(req))
 	if response != nil {
 		return response.Msg, err
 	}
@@ -80,7 +79,7 @@ func (c *winterServiceClient) GetCatalog(ctx context.Context, req *v1.GetCatalog
 // WinterServiceHandler is an implementation of the aftermath.render.winter.v1.WinterService
 // service.
 type WinterServiceHandler interface {
-	GetCatalog(context.Context, *v1.GetCatalogRequest) (*v1.GetCatalogResponse, error)
+	ListTanks(context.Context, *v1.ListTanksRequest) (*v1.ListTanksResponse, error)
 }
 
 // NewWinterServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -90,16 +89,16 @@ type WinterServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewWinterServiceHandler(svc WinterServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	winterServiceMethods := v1.File_aftermath_render_winter_v1_winter_proto.Services().ByName("WinterService").Methods()
-	winterServiceGetCatalogHandler := connect.NewUnaryHandlerSimple(
-		WinterServiceGetCatalogProcedure,
-		svc.GetCatalog,
-		connect.WithSchema(winterServiceMethods.ByName("GetCatalog")),
+	winterServiceListTanksHandler := connect.NewUnaryHandlerSimple(
+		WinterServiceListTanksProcedure,
+		svc.ListTanks,
+		connect.WithSchema(winterServiceMethods.ByName("ListTanks")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/aftermath.render.winter.v1.WinterService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case WinterServiceGetCatalogProcedure:
-			winterServiceGetCatalogHandler.ServeHTTP(w, r)
+		case WinterServiceListTanksProcedure:
+			winterServiceListTanksHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -109,6 +108,6 @@ func NewWinterServiceHandler(svc WinterServiceHandler, opts ...connect.HandlerOp
 // UnimplementedWinterServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedWinterServiceHandler struct{}
 
-func (UnimplementedWinterServiceHandler) GetCatalog(context.Context, *v1.GetCatalogRequest) (*v1.GetCatalogResponse, error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.render.winter.v1.WinterService.GetCatalog is not implemented"))
+func (UnimplementedWinterServiceHandler) ListTanks(context.Context, *v1.ListTanksRequest) (*v1.ListTanksResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("aftermath.render.winter.v1.WinterService.ListTanks is not implemented"))
 }
