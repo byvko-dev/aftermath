@@ -11,9 +11,6 @@ var (
 	TextSecondary = color.NRGBA{204, 204, 204, 255}
 	TextAlt       = color.NRGBA{150, 150, 150, 255}
 
-	TextSubscriptionPlus    = color.NRGBA{72, 167, 250, 255}
-	TextSubscriptionPremium = color.NRGBA{255, 223, 0, 255}
-
 	DefaultCardColor        = color.NRGBA{0, 0, 0, 170}
 	DefaultCardColorNoAlpha = color.NRGBA{10, 10, 10, 255}
 	ClanTagBackgroundColor  = color.NRGBA{40, 40, 40, 100}

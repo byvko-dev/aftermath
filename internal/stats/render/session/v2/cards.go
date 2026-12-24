@@ -3,7 +3,6 @@ package session
 import (
 	"strconv"
 
-	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	prepare "github.com/cufee/aftermath/internal/stats/prepare/common/v1"
@@ -13,7 +12,7 @@ import (
 	"github.com/nao1215/imaging"
 )
 
-func generateCards(sessionData, careerData fetch.AccountStatsOverPeriod, cards session.Cards, _ []models.UserSubscription, opts common.Options) (*facepaint.Block, error) {
+func generateCards(sessionData, careerData fetch.AccountStatsOverPeriod, cards session.Cards, opts common.Options) (*facepaint.Block, error) {
 	theme := opts.Theme
 	hlStyle := common.NewHighlightCardStyle(theme)
 	styledOverviewCard := newOverviewCardStyle(theme)

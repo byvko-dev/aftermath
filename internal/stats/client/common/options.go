@@ -21,7 +21,6 @@ type requestOptions struct {
 	withWN8            bool
 	withoutClan        bool
 	VehicleIDs         []string
-	Subscriptions      []models.UserSubscription
 	theme              *common.Theme
 
 	vehicleTags    []prepare.Tag
@@ -44,9 +43,6 @@ func (o RequestOptions) Options() requestOptions {
 	return opts
 }
 
-func WithSubscriptions(subs []models.UserSubscription) RequestOption {
-	return func(o *requestOptions) { o.Subscriptions = subs }
-}
 func WithWN8() RequestOption {
 	return func(o *requestOptions) { o.withWN8 = true }
 }

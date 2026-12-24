@@ -4,7 +4,6 @@ import (
 	"errors"
 	"strconv"
 
-	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/log"
 	"github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
@@ -15,7 +14,7 @@ import (
 	"github.com/nao1215/imaging"
 )
 
-func generateCards(stats fetch.AccountStatsOverPeriod, cards period.Cards, _ []models.UserSubscription, opts common.Options) (*facepaint.Block, error) {
+func generateCards(stats fetch.AccountStatsOverPeriod, cards period.Cards, opts common.Options) (*facepaint.Block, error) {
 	if len(cards.Overview.Blocks) == 0 && len(cards.Highlights) == 0 {
 		log.Error().Msg("player cards slice is 0 length, this should not happen")
 		return nil, errors.New("no cards provided")

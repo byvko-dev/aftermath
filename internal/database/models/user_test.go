@@ -28,13 +28,4 @@ func TestUserHasPermission(t *testing.T) {
 		user.Restrictions[0].ExpiresAt = past
 		is.True(user.HasPermission(permissions.UseTextCommands))
 	})
-
-	t.Run("subscriptions stop granting permissions after they expire", func(t *testing.T) {
-		is := is.New(t)
-		user := User{Permissions: permissions.Blank, Subscriptions: []UserSubscription{{Permissions: permissions.UseRealTimeCommands, ExpiresAt: future}}}
-		is.True(user.HasPermission(permissions.UseRealTimeCommands))
-
-		user.Subscriptions[0].ExpiresAt = past
-		is.True(!user.HasPermission(permissions.UseRealTimeCommands))
-	})
 }

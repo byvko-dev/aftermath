@@ -14,9 +14,8 @@ import (
 
 type userOpts struct {
 	get struct {
-		content       bool
-		connections   bool
-		subscriptions bool
+		content     bool
+		connections bool
 	}
 	insert struct {
 		username        *string
@@ -40,11 +39,6 @@ type UserQueryOption func(*userOpts)
 func WithConnections() UserQueryOption {
 	return func(ugo *userOpts) {
 		ugo.get.connections = true
-	}
-}
-func WithSubscriptions() UserQueryOption {
-	return func(ugo *userOpts) {
-		ugo.get.subscriptions = true
 	}
 }
 func WithContent() UserQueryOption {
@@ -108,7 +102,7 @@ func (c *client) GetOrCreateUserByID(ctx context.Context, id string, opts ...Use
 		return models.User{}, err
 	}
 
-	return models.ToUser(&user, nil, nil, nil, nil), nil
+	return models.ToUser(&user, nil, nil, nil), nil
 }
 
 /*
@@ -121,10 +115,6 @@ func (c *client) GetUserByID(ctx context.Context, id string, opts ...UserQueryOp
 	var from s.ReadableTable = t.User.LEFT_JOIN(t.UserRestriction, t.UserRestriction.UserID.EQ(t.User.ID))
 	projections := []s.Projection{t.UserRestriction.AllColumns}
 
-	if options.get.subscriptions {
-		from = from.LEFT_JOIN(t.UserSubscription, t.UserSubscription.UserID.EQ(t.User.ID))
-		projections = append(projections, t.UserSubscription.AllColumns)
-	}
 	if options.get.connections {
 		from = from.LEFT_JOIN(t.UserConnection, t.UserConnection.UserID.EQ(t.User.ID))
 		projections = append(projections, t.UserConnection.AllColumns)
@@ -143,16 +133,15 @@ func (c *client) GetUserByID(ctx context.Context, id string, opts ...UserQueryOp
 		m.User
 		Restrictions []m.UserRestriction
 
-		Content       []m.UserContent
-		Connections   []m.UserConnection
-		Subscriptions []m.UserSubscription
+		Content     []m.UserContent
+		Connections []m.UserConnection
 	}
 	err := c.query(ctx, stmt, &record)
 	if err != nil {
 		return models.User{}, err
 	}
 
-	return models.ToUser(&record.User, record.Connections, record.Subscriptions, record.Content, record.Restrictions), nil
+	return models.ToUser(&record.User, record.Connections, record.Content, record.Restrictions), nil
 }
 
 func (c *client) UpdateUserAutomodVerified(ctx context.Context, id string, verified bool) error {
@@ -465,40 +454,4 @@ func replaceUserContent(content models.UserContent) s.InsertStatement {
 func (c *client) DeleteUserContent(ctx context.Context, id string) error {
 	_, err := c.exec(ctx, t.UserContent.DELETE().WHERE(t.UserContent.ID.EQ(s.String(id))))
 	return err
-}
-
-func (c *client) CreateUserSubscription(ctx context.Context, subscription models.UserSubscription) (models.UserSubscription, error) {
-	model := subscription.Model()
-	stmt := t.UserSubscription.
-		INSERT(t.UserSubscription.AllColumns).
-		MODEL(model).
-		RETURNING(t.UserSubscription.AllColumns)
-
-	err := c.query(ctx, stmt, &model)
-	if err != nil {
-		return models.UserSubscription{}, err
-	}
-
-	return models.ToUserSubscription(&model), nil
-}
-
-func (c *client) UpdateUserSubscription(ctx context.Context, id string, subscription models.UserSubscription) (models.UserSubscription, error) {
-	model := subscription.Model()
-	stmt := t.UserSubscription.
-		UPDATE(t.UserSubscription.AllColumns.Except(
-			t.UserSubscription.ID,
-			t.UserSubscription.Type,
-			t.UserSubscription.UserID,
-			t.UserSubscription.CreatedAt,
-		)).
-		MODEL(model).
-		WHERE(t.UserSubscription.ID.EQ(s.String(id))).
-		RETURNING(t.UserSubscription.AllColumns)
-
-	err := c.query(ctx, stmt, &model)
-	if err != nil {
-		return models.UserSubscription{}, err
-	}
-
-	return models.ToUserSubscription(&model), nil
 }

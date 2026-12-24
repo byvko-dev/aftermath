@@ -33,7 +33,7 @@ func main() {
 	case "blue":
 		brandColor = common.ColorAftermathBlue
 	case "gold":
-		brandColor = common.TextSubscriptionPremium
+		brandColor = common.ColorAftermathYellow
 	}
 
 	generateWN8Icons()

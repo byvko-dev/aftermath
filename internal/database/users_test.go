@@ -4,11 +4,9 @@ import (
 	"context"
 	"fmt"
 	"testing"
-	"time"
 
 	"github.com/cufee/aftermath/internal/database/gen/public/table"
 	"github.com/cufee/aftermath/internal/database/models"
-	"github.com/cufee/aftermath/internal/permissions"
 	"github.com/matryer/is"
 )
 
@@ -25,8 +23,6 @@ func TestUsers(t *testing.T) {
 	defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserContent.TableName(), user.ID))
 	client.db.Exec(fmt.Sprintf("DELETE FROM %sWHERE user_id = '%s';", table.UserConnection.TableName(), user.ID))
 	defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserConnection.TableName(), user.ID))
-	client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserSubscription.TableName(), user.ID))
-	defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserSubscription.TableName(), user.ID))
 
 	t.Run("create and get user connections", func(t *testing.T) {
 		is := is.New(t)
@@ -122,34 +118,6 @@ func TestUsers(t *testing.T) {
 			is.NoErr(err)
 			is.True(owner.Verified)
 		}
-	})
-
-	t.Run("create and get user subscription", func(t *testing.T) {
-		is := is.New(t)
-
-		data := models.UserSubscription{
-			ID:          "id-1",
-			Type:        models.SubscriptionTypePlus,
-			UserID:      user.ID,
-			ExpiresAt:   time.Now().Add(time.Hour),
-			ReferenceID: "r-1",
-			Permissions: permissions.SubscriptionAftermathPlus,
-		}
-		inserted, err := client.CreateUserSubscription(context.Background(), data)
-		is.NoErr(err)
-		is.True(inserted.ID == data.ID)
-		is.True(inserted.Permissions.Has(data.Permissions))
-
-		data.ExpiresAt = time.Now().Add(time.Hour * -1)
-		updated, err := client.UpdateUserSubscription(context.Background(), data.ID, data)
-		is.NoErr(err)
-		is.True(updated.ExpiresAt.Before(time.Now()))
-
-		localUser, err := client.GetOrCreateUserByID(context.Background(), user.ID, WithSubscriptions())
-		is.NoErr(err)
-
-		_, ok := localUser.Subscription(models.SubscriptionTypePlus)
-		is.True(!ok)
 	})
 
 	t.Run("create and get user content", func(t *testing.T) {

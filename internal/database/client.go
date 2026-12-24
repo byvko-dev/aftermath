@@ -79,9 +79,6 @@ type UsersClient interface {
 	ReplaceUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error)
 	DeleteUserContent(ctx context.Context, id string) error
 
-	CreateUserSubscription(ctx context.Context, subscription models.UserSubscription) (models.UserSubscription, error)
-	UpdateUserSubscription(ctx context.Context, id string, subscription models.UserSubscription) (models.UserSubscription, error)
-
 	GetUserEntitlements(ctx context.Context, userID string) (models.UserEntitlements, error)
 	UpsertUserEntitlement(ctx context.Context, entitlement models.UserEntitlement) (models.UserEntitlement, error)
 
