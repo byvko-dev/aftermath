@@ -5,11 +5,13 @@ import (
 	"image"
 	"image/color"
 	"testing"
+	"time"
 
 	"github.com/cufee/aftermath/internal/constants"
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/logic"
+	"github.com/cufee/aftermath/internal/products"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	"github.com/cufee/aftermath/internal/stats/render"
 	"github.com/stretchr/testify/require"
@@ -21,6 +23,11 @@ type selectDB struct {
 	selected    map[string]string
 	uploads     map[string][]byte
 	uploadReads map[string]int
+	entitled    map[string]models.UserEntitlements
+}
+
+func (db selectDB) GetUserEntitlements(_ context.Context, userID string) (models.UserEntitlements, error) {
+	return db.entitled[userID], nil
 }
 
 func (db selectDB) FindUserConnections(context.Context, ...database.ConnectionQueryOption) ([]models.UserConnection, error) {
@@ -136,4 +143,53 @@ func TestBackgroundTheme(t *testing.T) {
 	require.Equal(t, img, theme.replay(img.Bounds(), fetch.Replay{}))
 	layers := theme.Renderer.(render.Cards).Background(img.Bounds().Size(), fetch.AccountStatsOverPeriod{})
 	require.Equal(t, []image.Image{img}, layers)
+}
+
+func TestPaidThemes(t *testing.T) {
+	paid := Theme{ID: "paid", ProductID: "product", Renderer: Spring.Renderer}
+	all, highlighted := All, constants.HighlightedTheme
+	t.Cleanup(func() { All, constants.HighlightedTheme = all, highlighted })
+	All = append(All, paid)
+	constants.HighlightedTheme = ""
+
+	owner := models.UserConnection{UserID: "owner", Verified: true}
+	linked := models.UserConnection{UserID: "viewer"}
+	db := selectDB{
+		connections: []models.UserConnection{owner, linked},
+		selected:    map[string]string{"owner": paid.ID, "viewer": Spring.ID},
+		entitled:    map[string]models.UserEntitlements{"owner": {models.NewGrant("owner", paid.ProductID)}},
+	}
+
+	check := func(want string) {
+		t.Helper()
+		theme, _ := Select(t.Context(), db, "account", "viewer")
+		require.Equal(t, want, theme.ID)
+	}
+	check(paid.ID)
+	db.entitled["owner"][0].RevokedAt = new(time.Now())
+	check(Spring.ID)
+
+	_, err := paid.Set(t.Context(), db, "viewer")
+	require.ErrorIs(t, err, ErrLocked)
+	require.Equal(t, Spring.ID, db.selected["viewer"])
+	db.entitled["viewer"] = models.UserEntitlements{models.NewGrant("viewer", paid.ProductID)}
+	_, err = paid.Set(t.Context(), db, "viewer")
+	require.NoError(t, err)
+	check(paid.ID)
+	db.connections = nil
+	check(Default.ID)
+
+	constants.HighlightedTheme = paid.ID
+	theme, automatic := Select(t.Context(), db, "account", "")
+	require.Equal(t, paid.ID, theme.ID)
+	require.True(t, automatic)
+}
+
+func TestPaidThemesHaveProducts(t *testing.T) {
+	for _, theme := range All {
+		if theme.ProductID != "" {
+			_, ok := products.Get(theme.ProductID)
+			require.True(t, ok, theme.ID)
+		}
+	}
 }

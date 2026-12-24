@@ -2,6 +2,7 @@ package themes
 
 import (
 	"context"
+	"errors"
 
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/render/common"
@@ -13,7 +14,8 @@ import (
 )
 
 type Theme struct {
-	ID string
+	ID        string
+	ProductID string // empty for free themes
 	render.Renderer
 	replay replay.Background
 
@@ -44,8 +46,27 @@ func Get(id string) (Theme, bool) {
 	return Theme{}, false
 }
 
+var ErrLocked = errors.New("theme requires a product the user does not own")
+
+func (t Theme) checkAccess(ctx context.Context, db database.Client, userID string) error {
+	if t.ProductID == "" {
+		return nil
+	}
+	entitlements, err := db.GetUserEntitlements(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if !entitlements.Owns(t.ProductID) {
+		return ErrLocked
+	}
+	return nil
+}
+
 // Set saves the preference even when the user still needs to set up the theme.
 func (t Theme) Set(ctx context.Context, db database.Client, userID string) (hint string, err error) {
+	if err := t.checkAccess(ctx, db, userID); err != nil {
+		return "", err
+	}
 	if t.setupHint != nil {
 		hint, err = t.setupHint(ctx, db, userID)
 		if err != nil {
