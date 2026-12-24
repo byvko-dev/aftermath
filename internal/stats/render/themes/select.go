@@ -46,7 +46,7 @@ func Select(ctx context.Context, db database.Client, accountID, requesterID stri
 }
 
 func selected(ctx context.Context, db database.Client, userID string, linked bool) (Theme, bool) {
-	preference, err := db.GetUserContentFromRef(ctx, userID, models.UserContentTypeThemePreference)
+	preference, err := db.GetUserContentByType(ctx, userID, models.UserContentTypeThemePreference)
 	if err != nil {
 		if !database.IsNotFound(err) {
 			log.Err(err).Str("user", userID).Msg("failed to get a theme preference")

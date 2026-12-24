@@ -72,12 +72,11 @@ type UsersClient interface {
 	CreateWidgetSettings(ctx context.Context, userID string, settings models.WidgetOptions) (models.WidgetOptions, error)
 
 	GetUserContent(ctx context.Context, id string) (models.UserContent, error)
-	GetUserContentFromRef(ctx context.Context, referenceID string, kind models.UserContentType) (models.UserContent, error)
-	CreateUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error)
-	UpdateUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error)
-	UpsertUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error)
+	GetUserContentByType(ctx context.Context, userID string, kind models.UserContentType) (models.UserContent, error)
+	HasUserContent(ctx context.Context, userID string, kind models.UserContentType) (bool, error)
 	ReplaceUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error)
-	DeleteUserContent(ctx context.Context, id string) error
+	DeleteUserContent(ctx context.Context, userID string, kind models.UserContentType) (bool, error)
+	SetUserTheme(ctx context.Context, userID string, themeID *string) error
 
 	GetUserEntitlements(ctx context.Context, userID string) (models.UserEntitlements, error)
 	UpsertUserEntitlement(ctx context.Context, entitlement models.UserEntitlement) (models.UserEntitlement, error)

@@ -110,7 +110,7 @@ type themeDatabase struct {
 	theme themes.Theme
 }
 
-func (db themeDatabase) GetUserContentFromRef(_ context.Context, userID string, kind models.UserContentType) (models.UserContent, error) {
+func (db themeDatabase) GetUserContentByType(_ context.Context, userID string, kind models.UserContentType) (models.UserContent, error) {
 	if userID == "player" && kind == models.UserContentTypeThemePreference {
 		return models.UserContent{Value: []byte(db.theme.ID)}, nil
 	}

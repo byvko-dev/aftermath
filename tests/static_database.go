@@ -300,26 +300,20 @@ func (c *staticTestingDatabase) UpsertUserEntitlement(ctx context.Context, entit
 func (c *staticTestingDatabase) GetUserContent(ctx context.Context, id string) (models.UserContent, error) {
 	return models.UserContent{}, errors.New("GetUserContent not implemented")
 }
-func (c *staticTestingDatabase) GetUserContentFromRef(ctx context.Context, referenceID string, kind models.UserContentType) (models.UserContent, error) {
-	return models.UserContent{}, errors.New("GetUserContentFromRef not implemented")
+func (c *staticTestingDatabase) GetUserContentByType(ctx context.Context, userID string, kind models.UserContentType) (models.UserContent, error) {
+	return models.UserContent{}, errors.New("GetUserContentByType not implemented")
 }
-func (c *staticTestingDatabase) FindUserContentFromReference(ctx context.Context, userID string, referenceID string) (models.UserContent, error) {
-	return models.UserContent{}, errors.New("FindUserContentFromReference not implemented")
-}
-func (c *staticTestingDatabase) CreateUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
-	return models.UserContent{}, errors.New("CreateUserContent not implemented")
-}
-func (c *staticTestingDatabase) UpdateUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
-	return models.UserContent{}, errors.New("UpdateUserContent not implemented")
-}
-func (c *staticTestingDatabase) UpsertUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
-	return models.UserContent{}, errors.New("UpsertUserContent not implemented")
+func (c *staticTestingDatabase) HasUserContent(context.Context, string, models.UserContentType) (bool, error) {
+	return false, nil
 }
 func (c *staticTestingDatabase) ReplaceUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
 	return models.UserContent{}, errors.New("ReplaceUserContent not implemented")
 }
-func (c *staticTestingDatabase) DeleteUserContent(ctx context.Context, id string) error {
-	return errors.New("DeleteUserContent not implemented")
+func (c *staticTestingDatabase) SetUserTheme(context.Context, string, *string) error {
+	return errors.New("SetUserTheme not implemented")
+}
+func (c *staticTestingDatabase) DeleteUserContent(context.Context, string, models.UserContentType) (bool, error) {
+	return false, errors.New("DeleteUserContent not implemented")
 }
 func (c *staticTestingDatabase) GetUserRestriction(ctx context.Context, id string) (models.UserRestriction, error) {
 	return models.UserRestriction{}, errors.New("GetUserRestriction not implemented")

@@ -120,7 +120,7 @@ func TestModerationRequest(t *testing.T) {
 		publish := submission
 		publish.Type = models.UserContentTypePersonalBackground
 
-		preference, err := client.CreateUserContent(ctx, models.UserContent{
+		preference, err := client.ReplaceUserContent(ctx, models.UserContent{
 			Type: models.UserContentTypeThemePreference, UserID: user.ID, ReferenceID: user.ID,
 			Value: []byte("spring2026"), Meta: map[string]any{"setting": "keep"},
 		})
@@ -130,7 +130,7 @@ func TestModerationRequest(t *testing.T) {
 		is.NoErr(client.ResolveModerationRequest(ctx, declined, submission.ID, nil, nil))
 		err = client.ResolveModerationRequest(ctx, approved, submission.ID, &publish, nil)
 		is.True(IsNotFound(err))
-		_, err = client.GetUserContentFromRef(ctx, user.ID, models.UserContentTypePersonalBackground)
+		_, err = client.GetUserContentByType(ctx, user.ID, models.UserContentTypePersonalBackground)
 		is.True(IsNotFound(err))
 		_, err = client.GetUserContent(ctx, submission.ID)
 		is.True(IsNotFound(err))
@@ -146,7 +146,7 @@ func TestModerationRequest(t *testing.T) {
 		submission, err = client.ReplaceUserContent(ctx, submission)
 		is.NoErr(err)
 		is.NoErr(client.ResolveModerationRequest(ctx, request, submission.ID, &publish, nil))
-		published, err := client.GetUserContentFromRef(ctx, user.ID, models.UserContentTypePersonalBackground)
+		published, err := client.GetUserContentByType(ctx, user.ID, models.UserContentTypePersonalBackground)
 		is.NoErr(err)
 		is.Equal(string(published.Value), "new")
 		selected, err := client.GetUserContent(ctx, preference.ID)
@@ -154,6 +154,17 @@ func TestModerationRequest(t *testing.T) {
 		is.Equal(string(selected.Value), models.BackgroundThemeID)
 		is.Equal(selected.Meta["setting"], "keep")
 
+		// Choosing a different theme keeps the approved upload.
+		is.NoErr(client.SetUserTheme(ctx, user.ID, new("default")))
+		selected, err = client.GetUserContent(ctx, preference.ID)
+		is.NoErr(err)
+		is.Equal(string(selected.Value), "default")
+		is.Equal(selected.Meta["setting"], "keep")
+		is.NoErr(client.SetUserTheme(ctx, user.ID, nil))
+		_, err = client.GetUserContentByType(ctx, user.ID, models.UserContentTypeThemePreference)
+		is.True(IsNotFound(err))
+		_, err = client.GetUserContent(ctx, published.ID)
+		is.NoErr(err)
 		saved, err := client.GetModerationRequest(ctx, request.ID)
 		is.NoErr(err)
 		is.Equal(saved.ActionStatus, models.ModerationStatusApproved)

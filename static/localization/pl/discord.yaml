@@ -255,6 +255,7 @@ command_theme_current_fmt: |-
   **Motyw Zaktualizowany!**
   %s
 command_theme_not_found: "Ten motyw nie istnieje. Wybierz motyw z dostępnych opcji."
+command_theme_background_missing: "Nie masz jeszcze obrazu tła. Prześlij go za pomocą `/fancy upload`, a pojawi się po zatwierdzeniu."
 theme_highlighted_hint: "O! Ten obraz używa sezonowego motywu! Użyj `/theme`, aby dowiedzieć się więcej."
 automod_unverified_user_message_deleted_fmt: |-
   Hej <@%s>, Twoja wiadomość została usunięta, ponieważ Twoje konto nie zostało jeszcze zweryfikowane.
