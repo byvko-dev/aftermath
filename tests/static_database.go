@@ -295,6 +295,12 @@ func (c *staticTestingDatabase) UpdateModerationRequest(ctx context.Context, req
 	return models.ModerationRequest{}, errors.New("UpdateModerationRequest not implemented")
 }
 
+func (c *staticTestingDatabase) GetUserEntitlements(ctx context.Context, userID string) (models.UserEntitlements, error) {
+	return nil, nil
+}
+func (c *staticTestingDatabase) UpsertUserEntitlement(ctx context.Context, entitlement models.UserEntitlement) (models.UserEntitlement, error) {
+	return models.UserEntitlement{}, errors.New("UpsertUserEntitlement not implemented")
+}
 func (c *staticTestingDatabase) GetUserContent(ctx context.Context, id string) (models.UserContent, error) {
 	return models.UserContent{}, errors.New("GetUserContent not implemented")
 }

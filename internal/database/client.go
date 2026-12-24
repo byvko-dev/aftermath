@@ -82,6 +82,9 @@ type UsersClient interface {
 	CreateUserSubscription(ctx context.Context, subscription models.UserSubscription) (models.UserSubscription, error)
 	UpdateUserSubscription(ctx context.Context, id string, subscription models.UserSubscription) (models.UserSubscription, error)
 
+	GetUserEntitlements(ctx context.Context, userID string) (models.UserEntitlements, error)
+	UpsertUserEntitlement(ctx context.Context, entitlement models.UserEntitlement) (models.UserEntitlement, error)
+
 	UpdateUserAutomodVerified(ctx context.Context, id string, verified bool) error
 }
 

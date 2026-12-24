@@ -45,7 +45,7 @@ services:
     entrypoint: ["/bin/sh", "-c", "sleep infinity"]
     environment:
       # relations will not be scanned when making a backup
-      - TARGET_TABLES=account,clan,app_configuration,application_command,user,user_connection,user_subscription,user_content,user_restriction,moderation_request,widget_settings
+      - TARGET_TABLES=account,clan,app_configuration,application_command,user,user_connection,user_subscription,user_entitlement,user_content,user_restriction,moderation_request,widget_settings
       - DATABASE_URL=${DATABASE_URL}
       - S3_BUCKET=${DATABASE_BACKUP_S3_BUCKET}
       - ENDPOINT_URL=${DATABASE_BACKUP_ENDPOINT_URL}
