@@ -179,7 +179,6 @@ func init() {
 					var found bool
 					for _, conn := range wgConnections {
 						if conn.ReferenceID == account.ID {
-							conn.Verified = false
 							found = true
 						}
 						conn.Selected = conn.ReferenceID == account.ID

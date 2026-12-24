@@ -162,6 +162,13 @@ func TestUsers(t *testing.T) {
 		updated, err := client.UpdateUserContent(context.Background(), data)
 		is.NoErr(err)
 		is.True(updated.Meta["test"] == "test")
+
+		data.Value = []byte("value-2")
+		data.Meta = map[string]any{"test": "upsert"}
+		upserted, err := client.UpsertUserContent(context.Background(), data)
+		is.NoErr(err)
+		is.True(string(upserted.Value) == "value-2")
+		is.True(upserted.Meta["test"] == "upsert")
 	})
 
 	t.Run("update automod_verified", func(t *testing.T) {

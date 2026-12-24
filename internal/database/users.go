@@ -411,8 +411,8 @@ func (c *client) UpsertUserContent(ctx context.Context, content models.UserConte
 		MODEL(model).
 		ON_CONFLICT(t.UserContent.ID).
 		DO_UPDATE(s.SET(
-			t.UserContent.Value.SET(t.UserContent.Value),
-			t.UserContent.Metadata.SET(t.UserContent.Metadata),
+			t.UserContent.Value.SET(t.UserContent.EXCLUDED.Value),
+			t.UserContent.Metadata.SET(t.UserContent.EXCLUDED.Metadata),
 			t.UserContent.Type.SET(t.UserContent.EXCLUDED.Type),
 			t.UserContent.UpdatedAt.SET(t.UserContent.EXCLUDED.UpdatedAt),
 		)).

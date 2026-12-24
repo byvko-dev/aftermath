@@ -130,16 +130,20 @@ func init() {
 					if err != nil && !database.IsNotFound(err) {
 						return ctx.Err(err, common.ApplicationError)
 					}
-					if database.IsNotFound(err) {
-						currentContent = models.UserContent{
-							UserID:      ctx.User().ID,
-							ReferenceID: ctx.User().ID,
+					if err == nil {
+						// use a new id for each upload, a moderator should only approve the image they were shown
+						err = ctx.Core().Database().DeleteUserContent(ctx.Ctx(), currentContent.ID)
+						if err != nil {
+							return ctx.Err(err, common.ApplicationError)
 						}
 					}
 
-					currentContent.Value = encoded
-					currentContent.Type = models.UserContentTypeInModeration
-					content, err := ctx.Core().Database().UpsertUserContent(ctx.Ctx(), currentContent)
+					content, err := ctx.Core().Database().CreateUserContent(ctx.Ctx(), models.UserContent{
+						Type:        models.UserContentTypeInModeration,
+						UserID:      ctx.User().ID,
+						ReferenceID: ctx.User().ID,
+						Value:       encoded,
+					})
 					if err != nil {
 						return ctx.Err(err, common.ApplicationError)
 					}

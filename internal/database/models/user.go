@@ -25,10 +25,16 @@ func (u User) HasPermission(values ...permissions.Permissions) bool {
 	for _, c := range u.Connections {
 		perms = perms.Add(c.Permissions)
 	}
+	now := time.Now()
 	for _, s := range u.Subscriptions {
-		perms = perms.Add(s.Permissions)
+		if s.ExpiresAt.After(now) {
+			perms = perms.Add(s.Permissions)
+		}
 	}
 	for _, r := range u.Restrictions {
+		if !r.ExpiresAt.After(now) {
+			continue
+		}
 		switch r.Type {
 		case RestrictionTypePartial:
 			perms = perms.Remove(r.Restriction)
