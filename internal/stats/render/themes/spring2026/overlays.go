@@ -6,11 +6,12 @@ import (
 	"image/draw"
 	"math"
 	"math/rand"
+	"strconv"
 
 	"github.com/nao1215/imaging"
 )
 
-func makeForegroundOverlay(petals []image.Image) func(image.Image, image.Rectangle, int) image.Image {
+func makeForegroundOverlay(petals []image.Image) func(image.Image, string) image.Image {
 	nrgbaPetals := make([]*image.NRGBA, len(petals))
 	for i, p := range petals {
 		if n, ok := p.(*image.NRGBA); ok {
@@ -23,12 +24,14 @@ func makeForegroundOverlay(petals []image.Image) func(image.Image, image.Rectang
 		}
 	}
 
-	return func(rendered image.Image, frame image.Rectangle, seed int) image.Image {
+	return func(rendered image.Image, accountID string) image.Image {
 		if len(nrgbaPetals) == 0 {
 			return rendered
 		}
 
-		rng := rand.New(rand.NewSource(int64(seed)))
+		seed, _ := strconv.ParseInt(accountID, 10, 64)
+		rng := rand.New(rand.NewSource(seed))
+		frame := rendered.Bounds()
 
 		w := frame.Dx()
 		h := frame.Dy()
@@ -167,35 +170,33 @@ func toNRGBA(img image.Image) *image.NRGBA {
 	return dst
 }
 
-func makeBackgroundOverlay() func(image.Rectangle, int) image.Image {
-	return func(bounds image.Rectangle, _ int) image.Image {
-		w := bounds.Dx()
-		h := bounds.Dy()
+func vignette(bounds image.Rectangle) image.Image {
+	w := bounds.Dx()
+	h := bounds.Dy()
 
-		// quarter-res vignette, upscaled for smoothness
-		sw, sh := max(w/4, 1), max(h/4, 1)
-		img := image.NewNRGBA(image.Rect(0, 0, sw, sh))
-		cx := float64(sw) / 2
-		cy := float64(sh) / 2
-		maxDist := math.Sqrt(cx*cx + cy*cy)
+	// quarter-res vignette, upscaled for smoothness
+	sw, sh := max(w/4, 1), max(h/4, 1)
+	img := image.NewNRGBA(image.Rect(0, 0, sw, sh))
+	cx := float64(sw) / 2
+	cy := float64(sh) / 2
+	maxDist := math.Sqrt(cx*cx + cy*cy)
 
-		for y := range sh {
-			for x := range sw {
-				dx := float64(x) - cx
-				dy := float64(y) - cy
-				dist := math.Sqrt(dx*dx+dy*dy) / maxDist
+	for y := range sh {
+		for x := range sw {
+			dx := float64(x) - cx
+			dy := float64(y) - cy
+			dist := math.Sqrt(dx*dx+dy*dy) / maxDist
 
-				if dist > 0.35 {
-					alpha := (dist - 0.35) / 0.65
-					alpha = alpha * alpha
-					alpha = min(alpha*0.55, 1.0)
-					img.SetNRGBA(x, y, color.NRGBA{0, 0, 0, uint8(alpha * 255)})
-				}
+			if dist > 0.35 {
+				alpha := (dist - 0.35) / 0.65
+				alpha = alpha * alpha
+				alpha = min(alpha*0.55, 1.0)
+				img.SetNRGBA(x, y, color.NRGBA{0, 0, 0, uint8(alpha * 255)})
 			}
 		}
-
-		return imaging.Resize(img, w, h, imaging.Linear)
 	}
+
+	return imaging.Resize(img, w, h, imaging.Linear)
 }
 
 func clamp(v, lo, hi int) int {

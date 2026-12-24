@@ -12,7 +12,6 @@ type User struct {
 
 	Permissions permissions.Permissions
 
-	Uploads      []UserContent
 	Connections  []UserConnection
 	Restrictions []UserRestriction
 
@@ -57,16 +56,7 @@ func (u User) Connection(kind ConnectionType, verified, selected *bool) (UserCon
 	return UserConnection{}, false
 }
 
-func (u User) Content(kind UserContentType) (UserContent, bool) {
-	for _, content := range u.Uploads {
-		if content.Type == kind {
-			return content, true
-		}
-	}
-	return UserContent{}, false
-}
-
-func ToUser(record *model.User, connections []model.UserConnection, content []model.UserContent, restrictions []model.UserRestriction) User {
+func ToUser(record *model.User, connections []model.UserConnection, restrictions []model.UserRestriction) User {
 	user := User{
 		ID:              record.ID,
 		AutomodVerified: record.AutomodVerified,
@@ -74,9 +64,6 @@ func ToUser(record *model.User, connections []model.UserConnection, content []mo
 	}
 	for _, c := range connections {
 		user.Connections = append(user.Connections, ToUserConnection(&c))
-	}
-	for _, c := range content {
-		user.Uploads = append(user.Uploads, ToUserContent(&c))
 	}
 	for _, r := range restrictions {
 		user.Restrictions = append(user.Restrictions, ToUserRestriction(&r))

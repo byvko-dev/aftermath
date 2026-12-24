@@ -186,7 +186,7 @@ fancy_errors_upload_timeout_fmt: |-
 fancy_hint_image_transformation: "Images uploaded to Aftermath via this command will be scaled down and blurred. They will also require manual moderation."
 fancy_moderation_request_approved: |-
   ## :tada: **Your Custom Background is set!** :tada:
-  The image you have submitted was approved by a moderator and is now set as your stats background. Other users will only see this background if your default linked account is verified.
+  A moderator approved your image. Custom Background is now your selected theme. Other people will see it when they look up your verified accounts.
 fancy_moderation_request_declined: |-
   **Your recent image moderation request was declined**
   It looks like the image you have uploaded did not pass our safety standards. Your background will not be updated.
@@ -247,11 +247,10 @@ command_theme_option_select_description: "Select a theme for your stats images"
 command_theme_select_option_theme_name: "theme"
 command_theme_select_option_theme_description: "Pick a theme to apply to your stats"
 command_theme_select_option_theme_choice_default_name: "Frosty Classic"
+command_theme_select_option_theme_choice_background_name: "Custom Background"
 command_theme_select_option_theme_choice_spring2026_name: "Sakura Flutter"
 command_theme_option_clear_name: "clear"
-command_theme_option_clear_description: "Remove your current theme and go back to default"
-command_theme_set_success_fmt: "Your theme has been updated to **%s**! It will be applied to your next stats image."
-command_theme_reset_success: "Your theme has been reset to default."
+command_theme_option_clear_description: "Clear your selection and let Aftermath choose a theme automatically"
 command_theme_current_fmt: |-
   **Theme Updated!**
   %s

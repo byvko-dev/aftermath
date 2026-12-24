@@ -79,7 +79,7 @@ func newContext(ctx context.Context, gw *gatewayClient, event any) (common.Conte
 	}
 	c.eventType = fmt.Sprintf("%T", event)
 
-	user, err := gw.core.Database().GetOrCreateUserByID(ctx, c.userID, database.WithConnections(), database.WithContent())
+	user, err := gw.core.Database().GetOrCreateUserByID(ctx, c.userID, database.WithConnections())
 	if err != nil {
 		return nil, err
 	}

@@ -14,7 +14,6 @@ import (
 
 type userOpts struct {
 	get struct {
-		content     bool
 		connections bool
 	}
 	insert struct {
@@ -39,11 +38,6 @@ type UserQueryOption func(*userOpts)
 func WithConnections() UserQueryOption {
 	return func(ugo *userOpts) {
 		ugo.get.connections = true
-	}
-}
-func WithContent() UserQueryOption {
-	return func(ugo *userOpts) {
-		ugo.get.content = true
 	}
 }
 
@@ -102,7 +96,7 @@ func (c *client) GetOrCreateUserByID(ctx context.Context, id string, opts ...Use
 		return models.User{}, err
 	}
 
-	return models.ToUser(&user, nil, nil, nil), nil
+	return models.ToUser(&user, nil, nil), nil
 }
 
 /*
@@ -119,10 +113,6 @@ func (c *client) GetUserByID(ctx context.Context, id string, opts ...UserQueryOp
 		from = from.LEFT_JOIN(t.UserConnection, t.UserConnection.UserID.EQ(t.User.ID))
 		projections = append(projections, t.UserConnection.AllColumns)
 	}
-	if options.get.content {
-		from = from.LEFT_JOIN(t.UserContent, t.UserContent.UserID.EQ(t.User.ID))
-		projections = append(projections, t.UserContent.AllColumns)
-	}
 
 	stmt := s.
 		SELECT(t.User.AllColumns, projections...).
@@ -132,16 +122,14 @@ func (c *client) GetUserByID(ctx context.Context, id string, opts ...UserQueryOp
 	var record struct {
 		m.User
 		Restrictions []m.UserRestriction
-
-		Content     []m.UserContent
-		Connections []m.UserConnection
+		Connections  []m.UserConnection
 	}
 	err := c.query(ctx, stmt, &record)
 	if err != nil {
 		return models.User{}, err
 	}
 
-	return models.ToUser(&record.User, record.Connections, record.Content, record.Restrictions), nil
+	return models.ToUser(&record.User, record.Connections, record.Restrictions), nil
 }
 
 func (c *client) UpdateUserAutomodVerified(ctx context.Context, id string, verified bool) error {
@@ -160,7 +148,7 @@ func (c *client) UpdateUserAutomodVerified(ctx context.Context, id string, verif
 type connectionOpts struct {
 	get struct {
 		kind      *models.ConnectionType
-		reference string
+		reference *string
 		verified  *bool
 		selected  *bool
 	}
@@ -198,7 +186,7 @@ func ConnectionSelected(selected bool) ConnectionQueryOption {
 
 func ConnectionReferenceID(reference string) ConnectionQueryOption {
 	return func(ugo *connectionOpts) {
-		ugo.get.reference = reference
+		ugo.get.reference = &reference
 	}
 }
 
@@ -253,8 +241,8 @@ func (c *client) FindUserConnections(ctx context.Context, opts ...ConnectionQuer
 	if options.get.selected != nil {
 		where = append(where, t.UserConnection.Selected.EQ(s.Bool(*options.get.selected)))
 	}
-	if options.get.reference != "" {
-		where = append(where, t.UserConnection.ReferenceID.EQ(s.String(options.get.reference)))
+	if options.get.reference != nil {
+		where = append(where, t.UserConnection.ReferenceID.EQ(s.String(*options.get.reference)))
 	}
 
 	stmt := t.UserConnection.
@@ -454,4 +442,21 @@ func replaceUserContent(content models.UserContent) s.InsertStatement {
 func (c *client) DeleteUserContent(ctx context.Context, id string) error {
 	_, err := c.exec(ctx, t.UserContent.DELETE().WHERE(t.UserContent.ID.EQ(s.String(id))))
 	return err
+}
+
+func setUserTheme(userID, themeID string) s.InsertStatement {
+	preference := models.UserContent{
+		Type:        models.UserContentTypeThemePreference,
+		UserID:      userID,
+		ReferenceID: userID,
+		Value:       []byte(themeID),
+	}
+	return t.UserContent.
+		INSERT(t.UserContent.AllColumns).
+		MODEL(preference.Model()).
+		ON_CONFLICT(t.UserContent.Type, t.UserContent.UserID).
+		DO_UPDATE(s.SET(
+			t.UserContent.Value.SET(t.UserContent.EXCLUDED.Value),
+			t.UserContent.UpdatedAt.SET(t.UserContent.EXCLUDED.UpdatedAt),
+		))
 }

@@ -186,7 +186,7 @@ fancy_errors_upload_timeout_fmt: |-
 fancy_hint_image_transformation: "As imagens enviadas para o Aftermath por meio deste comando serão reduzidas e desfocadas. Elas também precisarão de moderação manual."
 fancy_moderation_request_approved: |-
   ## :tada: **Seu plano de fundo personalizado foi definido!** :tada:
-  A imagem que você enviou foi aprovada por um moderador e agora está definida como seu plano de fundo de estatísticas. Outros usuários só verão este plano de fundo se sua conta vinculada padrão for verificada.
+  Um moderador aprovou sua imagem. O tema Fundo personalizado foi selecionado. Outras pessoas verão a imagem ao consultar as estatísticas das suas contas verificadas.
 fancy_moderation_request_declined: |-
   **Sua solicitação recente de moderação de imagem foi recusada**
   Parece que a imagem que você enviou não atendeu aos padrões de segurança. Seu plano de fundo não será atualizado.
@@ -247,11 +247,10 @@ command_theme_option_select_description: "Escolha um tema para aplicar às suas 
 command_theme_select_option_theme_name: "tema"
 command_theme_select_option_theme_description: "Escolha um tema para aplicar às suas estatísticas"
 command_theme_select_option_theme_choice_default_name: "Frosty Classic"
+command_theme_select_option_theme_choice_background_name: "Fundo personalizado"
 command_theme_select_option_theme_choice_spring2026_name: "Sakura Flutter"
 command_theme_option_clear_name: "limpar"
-command_theme_option_clear_description: "Remova seu tema atual e volte ao padrão"
-command_theme_set_success_fmt: "Seu tema foi atualizado para **%s**! Ele será aplicado na sua próxima imagem de estatísticas."
-command_theme_reset_success: "Seu tema foi redefinido para o padrão."
+command_theme_option_clear_description: "Limpe sua seleção e deixe o Aftermath escolher o tema automaticamente"
 command_theme_current_fmt: |-
   **Tema Atualizado!**
   %s

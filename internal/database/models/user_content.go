@@ -9,6 +9,8 @@ import (
 	"github.com/lucsky/cuid"
 )
 
+const BackgroundThemeID = "background"
+
 type UserContentType string
 
 const (

@@ -120,6 +120,12 @@ func TestModerationRequest(t *testing.T) {
 		publish := submission
 		publish.Type = models.UserContentTypePersonalBackground
 
+		preference, err := client.CreateUserContent(ctx, models.UserContent{
+			Type: models.UserContentTypeThemePreference, UserID: user.ID, ReferenceID: user.ID,
+			Value: []byte("spring2026"), Meta: map[string]any{"setting": "keep"},
+		})
+		is.NoErr(err)
+
 		// two moderators can review the same request, only the first decision is saved
 		is.NoErr(client.ResolveModerationRequest(ctx, declined, submission.ID, nil, nil))
 		err = client.ResolveModerationRequest(ctx, approved, submission.ID, &publish, nil)
@@ -133,12 +139,21 @@ func TestModerationRequest(t *testing.T) {
 		is.NoErr(err)
 		request.ActionStatus, request.ModeratorID = models.ModerationStatusApproved, &user.ID
 		is.True(IsNotFound(client.ResolveModerationRequest(ctx, request, submission.ID, &publish, nil))) // declined in another request
+		unchanged, err := client.GetUserContent(ctx, preference.ID)
+		is.NoErr(err)
+		is.Equal(string(unchanged.Value), "spring2026")
+
 		submission, err = client.ReplaceUserContent(ctx, submission)
 		is.NoErr(err)
 		is.NoErr(client.ResolveModerationRequest(ctx, request, submission.ID, &publish, nil))
 		published, err := client.GetUserContentFromRef(ctx, user.ID, models.UserContentTypePersonalBackground)
 		is.NoErr(err)
 		is.Equal(string(published.Value), "new")
+		selected, err := client.GetUserContent(ctx, preference.ID)
+		is.NoErr(err)
+		is.Equal(string(selected.Value), models.BackgroundThemeID)
+		is.Equal(selected.Meta["setting"], "keep")
+
 		saved, err := client.GetModerationRequest(ctx, request.ID)
 		is.NoErr(err)
 		is.Equal(saved.ActionStatus, models.ModerationStatusApproved)

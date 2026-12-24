@@ -1,8 +1,6 @@
 package public
 
 import (
-	"fmt"
-	"sort"
 	"strings"
 
 	"github.com/bwmarrin/discordgo"
@@ -18,27 +16,24 @@ import (
 
 func buildThemeChoices() []builder.OptionChoice {
 	var choices []builder.OptionChoice
-	for _, id := range themes.AvailableThemes() {
-		choices = append(choices, builder.NewChoice(id, id))
+	for _, theme := range themes.All {
+		choices = append(choices, builder.NewChoice(theme.ID, theme.ID))
 	}
 	return choices
 }
 
 func themeListString(ctx common.Context, currentID string) string {
-	ids := themes.AvailableThemes()
-	sort.Strings(ids)
-
 	var lines []string
-	for _, id := range ids {
-		name := ctx.Localize(fmt.Sprintf("command_theme_select_option_theme_choice_%s_name", id))
+	for _, theme := range themes.All {
+		name := ctx.Localize("command_theme_select_option_theme_choice_" + theme.ID + "_name")
 		if name == "" {
-			name = id
+			name = theme.ID
 		}
-		if id == currentID {
-			lines = append(lines, "⬢ "+name)
-		} else {
-			lines = append(lines, "⬡ "+name)
+		mark := "⬡ "
+		if theme.ID == currentID {
+			mark = "⬢ "
 		}
+		lines = append(lines, mark+name)
 	}
 	return strings.Join(lines, "\n")
 }
@@ -67,19 +62,8 @@ func init() {
 					return ctx.Reply().Send("command_theme_current_fmt")
 
 				case "select":
-					selected, hasSelection := common.GetOption[string](subOptions, "theme")
-					if !hasSelection {
-						currentTheme, hasTheme := ctx.User().Content(models.UserContentTypeThemePreference)
-						var currentID string
-						if hasTheme {
-							currentID = string(currentTheme.Value)
-						} else {
-							currentID = "default"
-						}
-						return ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, currentID)).Send()
-					}
-
-					if _, ok := themes.GetTheme(selected); !ok {
+					selected, _ := common.GetOption[string](subOptions, "theme")
+					if _, ok := themes.Get(selected); !ok {
 						return ctx.Reply().IsError(common.UserError).Send("command_theme_not_found")
 					}
 

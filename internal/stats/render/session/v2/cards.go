@@ -1,19 +1,15 @@
 package session
 
 import (
-	"strconv"
-
 	"github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	prepare "github.com/cufee/aftermath/internal/stats/prepare/common/v1"
 	"github.com/cufee/aftermath/internal/stats/prepare/session/v1"
 	"github.com/cufee/facepaint"
 	"github.com/cufee/facepaint/style"
-	"github.com/nao1215/imaging"
 )
 
-func generateCards(sessionData, careerData fetch.AccountStatsOverPeriod, cards session.Cards, opts common.Options) (*facepaint.Block, error) {
-	theme := opts.Theme
+func Layout(sessionData, careerData fetch.AccountStatsOverPeriod, cards session.Cards, theme common.CardStyle) *facepaint.Block {
 	hlStyle := common.NewHighlightCardStyle(theme)
 	styledOverviewCard := newOverviewCardStyle(theme)
 	vStyle := newVehicleCardStyle(theme)
@@ -99,32 +95,5 @@ func generateCards(sessionData, careerData fetch.AccountStatsOverPeriod, cards s
 	}
 	statsCardsBlock := facepaint.NewBlocksContent(style.NewStyle(style.Parent(styledCardsSectionsWrapper)), sectionBlocks...)
 
-	cardsFrame := facepaint.NewBlocksContent(style.NewStyle(style.Parent(styledStatsFrame)), statsCardsBlock)
-
-	if opts.Background != nil {
-		bgDims := cardsFrame.Dimensions()
-		seed, _ := strconv.Atoi(careerData.Account.ID)
-		opts.Background = imaging.Fill(opts.Background, bgDims.Width, bgDims.Height, imaging.Center, imaging.Lanczos)
-		if !opts.BackgroundIsCustom {
-			opts.Background = common.AddWN8BackgroundBranding(opts.Background, sessionData.RegularBattles.Vehicles, seed)
-		}
-
-		bgStyle := common.CardsBackgroundStyleForTheme(theme)
-		var layers []*facepaint.Block
-		layers = append(layers, facepaint.MustNewImageContent(bgStyle, opts.Background))
-		if theme.BackgroundOverlay != nil {
-			if overlay := theme.BackgroundOverlay(opts.Background.Bounds(), seed); overlay != nil {
-				layers = append(layers, facepaint.MustNewImageContent(bgStyle, overlay))
-			}
-		}
-		layers = append(layers, cardsFrame)
-		cardsFrame = facepaint.NewBlocksContent(style.NewStyle(), layers...)
-	}
-
-	var frameCards []*facepaint.Block
-	frameCards = append(frameCards, cardsFrame)
-	frameCards = append(frameCards, common.NewFooterBlock(sessionData.PeriodStart, sessionData.PeriodEnd, opts))
-
-	frameStyle := common.FinalFrameStyle(theme)
-	return facepaint.NewBlocksContent(style.NewStyle(style.Parent(frameStyle)), frameCards...), nil
+	return facepaint.NewBlocksContent(style.NewStyle(style.Parent(styledStatsFrame)), statsCardsBlock)
 }

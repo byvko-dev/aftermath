@@ -8,7 +8,7 @@ import (
 	"github.com/cufee/facepaint/style"
 )
 
-func NewPlayerNameBlock(account models.Account, theme Theme) *facepaint.Block {
+func NewPlayerNameBlock(account models.Account, theme CardStyle) *facepaint.Block {
 	var blocks []*facepaint.Block
 
 	var clanTagBlock *facepaint.Block
@@ -37,8 +37,8 @@ func NewPlayerNameBlock(account models.Account, theme Theme) *facepaint.Block {
 	return facepaint.NewBlocksContent(wrapperStl.Options(), blocks...)
 }
 
-func NewFooterBlock(periodStart, periodEnd time.Time, opts Options) *facepaint.Block {
-	stl := FooterPillStyle(opts.Theme)
+func NewFooterBlock(periodStart, periodEnd time.Time, theme CardStyle, opts Options) *facepaint.Block {
+	stl := FooterPillStyle(theme)
 	var footer []*facepaint.Block
 	for _, text := range opts.FooterText {
 		footer = append(footer, facepaint.MustNewTextContent(stl.Options(), text))

@@ -26,14 +26,14 @@ type overviewCardStyle struct {
 	styleBlock func(block prepare.StatsBlock[period.BlockData, string]) blockStyle
 }
 
-func newRatingOverviewCardStyle(theme common.Theme) overviewCardStyle {
+func newRatingOverviewCardStyle(theme common.CardStyle) overviewCardStyle {
 	return overviewCardStyle{
 		styleBlock: newStyleRatingOverviewBlock(theme),
 		card:       newUnratedOverviewCardStyle(theme).card,
 	}
 }
 
-func newStyleRatingOverviewBlock(theme common.Theme) func(prepare.StatsBlock[period.BlockData, string]) blockStyle {
+func newStyleRatingOverviewBlock(theme common.CardStyle) func(prepare.StatsBlock[period.BlockData, string]) blockStyle {
 	unrated := newStyleUnratedOverviewBlock(theme)
 	return func(block prepare.StatsBlock[period.BlockData, string]) blockStyle {
 		stl := unrated(block)
@@ -52,10 +52,10 @@ func newStyleRatingOverviewBlock(theme common.Theme) func(prepare.StatsBlock[per
 	}
 }
 
-func newUnratedOverviewCardStyle(theme common.Theme) overviewCardStyle {
+func newUnratedOverviewCardStyle(theme common.CardStyle) overviewCardStyle {
 	return overviewCardStyle{
 		styleBlock: newStyleUnratedOverviewBlock(theme),
-		card: common.ApplyTheme(style.Style{
+		card: theme.Card(style.Style{
 			Debug: debugOverviewCards,
 
 			Direction:      style.DirectionHorizontal,
@@ -69,7 +69,7 @@ func newUnratedOverviewCardStyle(theme common.Theme) overviewCardStyle {
 			PaddingRight:  common.CardPaddingX,
 			PaddingTop:    common.CardPaddingY / 2,
 			PaddingBottom: common.CardPaddingY / 2,
-		}, theme.Card),
+		}),
 	}
 }
 
@@ -107,7 +107,7 @@ func (overviewCardStyle) column(column period.OverviewColumn) style.Style {
 	}
 }
 
-func newStyleUnratedOverviewBlock(theme common.Theme) func(prepare.StatsBlock[period.BlockData, string]) blockStyle {
+func newStyleUnratedOverviewBlock(theme common.CardStyle) func(prepare.StatsBlock[period.BlockData, string]) blockStyle {
 	return func(block prepare.StatsBlock[period.BlockData, string]) blockStyle {
 		switch block.Data.Flavor {
 		case period.BlockFlavorSpecial:
@@ -129,15 +129,17 @@ func newStyleUnratedOverviewBlock(theme common.Theme) func(prepare.StatsBlock[pe
 					JustifyContent: style.JustifyContentEnd,
 					Gap:            5,
 				},
-				value: common.ApplyTheme(style.Style{
+				value: style.Style{
 					Debug:      debugOverviewCards,
 					PaddingTop: -6,
 					Font:       common.FontXL(),
-				}, theme.TextPrimary()),
-				label: common.ApplyTheme(style.Style{
+					Color:      theme.TextPrimary,
+				},
+				label: style.Style{
 					Font:       common.FontSmall(),
 					PaddingTop: -6,
-				}, theme.TextAlt()),
+					Color:      theme.TextAlt,
+				},
 			}
 		case period.BlockFlavorSecondary:
 			return blockStyle{
@@ -149,14 +151,16 @@ func newStyleUnratedOverviewBlock(theme common.Theme) func(prepare.StatsBlock[pe
 					AlignItems:     style.AlignItemsCenter,
 					JustifyContent: style.JustifyContentCenter,
 				},
-				value: common.ApplyTheme(style.Style{
+				value: style.Style{
 					Debug: debugOverviewCards,
 					Font:  common.FontMedium(),
-				}, theme.TextSecondary()),
-				label: common.ApplyTheme(style.Style{
+					Color: theme.TextSecondary,
+				},
+				label: style.Style{
 					Font:       common.FontSmall(),
 					PaddingTop: -3,
-				}, theme.TextAlt()),
+					Color:      theme.TextAlt,
+				},
 			}
 		default:
 			return blockStyle{
@@ -168,14 +172,16 @@ func newStyleUnratedOverviewBlock(theme common.Theme) func(prepare.StatsBlock[pe
 					AlignItems:     style.AlignItemsCenter,
 					JustifyContent: style.JustifyContentCenter,
 				},
-				value: common.ApplyTheme(style.Style{
+				value: style.Style{
 					Debug: debugOverviewCards,
 					Font:  common.FontLarge(),
-				}, theme.TextPrimary()),
-				label: common.ApplyTheme(style.Style{
+					Color: theme.TextPrimary,
+				},
+				label: style.Style{
 					Font:       common.FontSmall(),
 					PaddingTop: -5,
-				}, theme.TextAlt()),
+					Color:      theme.TextAlt,
+				},
 			}
 		}
 	}
