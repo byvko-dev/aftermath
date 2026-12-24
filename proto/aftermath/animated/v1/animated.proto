@@ -102,18 +102,9 @@ message Wn8 {
 message Stat {
   string label = 1;
   string value = 2;
-  optional Delta delta = 3;
-}
-
-message Delta {
-  string text = 1;
-  Trend trend = 2;
-}
-
-enum Trend {
-  TREND_UNSPECIFIED = 0;
-  TREND_UP = 1;
-  TREND_DOWN = 2;
+  // How far it is from what is usual for the player, as a part of that: 0.1 is 10% more. Shown as a line below the first two stats of a card without a
+  // gauge.
+  optional float change = 3;
 }
 
 message Rating {
