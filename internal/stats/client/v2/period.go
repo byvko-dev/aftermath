@@ -72,11 +72,7 @@ func (r *client) PeriodImage(ctx context.Context, accountId string, from time.Ti
 		return render.Image{}, meta, err
 	}
 
-	theme, opts, err := r.imageOptions(ctx, accountId, &meta, o)
-	if err != nil {
-		return render.Image{}, meta, err
-	}
-
+	theme, opts := r.imageOptions(ctx, accountId, &meta, o)
 	stop := meta.Timer("render#Period")
 	image, err := theme.Period(ctx, render.Period{Stats: meta.Stats["period"], Cards: cards, Options: opts})
 	stop()

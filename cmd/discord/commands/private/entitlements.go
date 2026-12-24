@@ -42,7 +42,7 @@ func init() {
 
 				user, err := ctx.Core().Database().GetUserByID(ctx.Ctx(), userID)
 				if err != nil {
-					return ctx.Reply().IsError(common.UserError).Send("user not found: "+err.Error())
+					return ctx.Reply().IsError(common.UserError).Send("user not found: " + err.Error())
 				}
 
 				switch subcommand {
@@ -55,6 +55,9 @@ func init() {
 				case "grant":
 					if !ctx.User().HasPermission(permissions.CreateUserSubscription, permissions.ExtendUserSubscription) {
 						return ctx.Reply().IsError(common.UserError).Send("missing permission to grant entitlements")
+					}
+					if _, ok := products.Get(productID); !ok {
+						return ctx.Reply().IsError(common.UserError).Send("unknown product")
 					}
 					grant := models.NewGrant(user.ID, productID)
 					grant.Meta = map[string]any{"granted_by": ctx.User().ID}
@@ -87,7 +90,7 @@ func init() {
 						}
 					}
 					if !found {
-						return ctx.Reply().IsError(common.UserError).Send("user has no active grant for "+productID)
+						return ctx.Reply().IsError(common.UserError).Send("user has no active grant for " + productID)
 					}
 				}
 

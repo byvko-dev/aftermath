@@ -6,7 +6,6 @@ import (
 
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/external/wargaming"
-	"github.com/cufee/aftermath/internal/localization"
 	rendercommon "github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/client/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
@@ -43,15 +42,11 @@ func NewClient(fetch fetch.Client, database database.Client, wargaming wargaming
 	return &client{fetch, wargaming, database, locale}
 }
 
-func (c *client) imageOptions(ctx context.Context, accountID string, meta *common.Metadata, o common.RequestOptions) (themes.Theme, rendercommon.Options, error) {
-	printer, err := localization.NewPrinterWithFallback("stats", c.locale, language.English)
-	if err != nil {
-		return themes.Theme{}, rendercommon.Options{}, err
-	}
+func (c *client) imageOptions(ctx context.Context, accountID string, meta *common.Metadata, o common.RequestOptions) (themes.Theme, rendercommon.Options) {
 	opts := o.Options()
 	stop := meta.Timer("themes#Select")
 	theme, highlighted := themes.Select(ctx, c.database, accountID, opts.RequesterID)
 	stop()
 	meta.HighlightedTheme = highlighted
-	return theme, opts.RenderOpts(printer, c.locale), nil
+	return theme, opts.RenderOpts(c.locale)
 }

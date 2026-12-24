@@ -1,10 +1,6 @@
 background_error_invalid_attachment_image: "The image you have provided is invalid. Please make sure it is a PNG or JPEG image."
 background_error_invalid_attachment_vague: "The file attached is not a valid image."
 background_error_missing_attachment: "You need to attach an image or provide a link in order to upload a custom background."
-background_error_payment_required: |-
-  This feature of Aftermath is only available for users with an active subscription.
-
-  You can subscribe by using the `/subscribe` command or pick a background using `/fancy` instead.
 blitz_stars_error_service_down: "Some of your career stats rely on BlitzStars, which is currently unavailable. However, most other commands, including sessions, are still working."
 buttons_add_aftermath_to_your_server: "Install Aftermath"
 buttons_have_a_question_question: "Have a Question?"
@@ -117,7 +113,6 @@ commands_help_refresh_times_fmt: |-
   Asia: <t:%d:t> (<t:%d:R>)
 commands_replay_description: "Analyze your replay and view stats for every single player"
 commands_replay_name: "replay"
-commands_subscribe_action_button: "Subscribe"
 commands_widget_description: "Get a live streaming widget for your account"
 commands_widget_message_fmt: |-
   ## [Here is your widget link!](%s)
@@ -129,9 +124,6 @@ common_error_discord_outage: "It looks like Discord is having some temporary iss
 common_error_missing_permissions_dm: "Aftermath is not able to send you a direct message."
 common_error_missing_permissions_dm_mention_fmt: "Hey %s, Aftermath is not able to send you a direct message."
 common_error_missing_permissions_images: "Aftermath is missing permissions to send images in this channel. Please make sure the bot has the **Attach Files** permission enabled."
-common_error_payment_required: |-
-  This feature of Aftermath is only available for users with an active subscription.
-  You can subscribe by using the `/subscribe` command.
 common_error_service_outage: "Aftermath is currently undergoing maintenance and is temporarily unavailable. Please try again in a few moments."
 common_error_unhandled_not_reported: |-
   Something unexpected happened and your command failed.

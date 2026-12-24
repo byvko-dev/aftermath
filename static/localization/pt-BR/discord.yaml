@@ -1,10 +1,6 @@
 background_error_invalid_attachment_image: "A imagem que você enviou não é valida. Tenha certeza de que o arquivo é uma imagem em formato PNG ou JPEG."
 background_error_invalid_attachment_vague: "O arquivo anexado não é uma imagem valida."
 background_error_missing_attachment: "Você deve anexar uma imagem ou um link para ter um fundo personalizado."
-background_error_payment_required: |-
-  Esse recurso é exclusivo de assinantes.
-
-  Você pode ter uma assinatura pelo comando `/subscribe` ou  usar `/fancy` para escolher um fundo.
 blitz_stars_error_service_down: "Algumas estatísticas da sua carreira dependem do BlitzStars, que no momento está indisponível. Entretanto, a maioria dos outros comandos, incluindo o de sessões, ainda funcionam."
 buttons_add_aftermath_to_your_server: "Instale o Aftermath"
 buttons_have_a_question_question: "Tem Dúvidas?"
@@ -117,7 +113,6 @@ commands_help_refresh_times_fmt: |-
   Ásia: <t:%d:t> (<t:%d:R>)
 commands_replay_description: "Analise o seu replay e veja as estatísticas de cada jogador"
 commands_replay_name: "replay"
-commands_subscribe_action_button: "Inscrever-se"
 commands_widget_description: "Obtenha um widget de transmissão para sua conta"
 commands_widget_message_fmt: |-
   ## [Aqui está o link do seu widget!](%s)
@@ -129,9 +124,6 @@ common_error_discord_outage: "Parece que o Discord está com problemas temporár
 common_error_missing_permissions_dm: "O Aftermath não pode te enviar uma mensagem direta."
 common_error_missing_permissions_dm_mention_fmt: "Olá %s, o Aftermath não pode lhe enviar uma mensagem direta."
 common_error_missing_permissions_images: "O Aftermath não tem permissões para enviar imagens neste canal. Certifique-se de que o bot tenha a permissão **Attach Files** ativada."
-common_error_payment_required: |-
-  Este recurso é exclusivo de assinantes.
-  Você pode ter uma assinatura pelo comando `/subscribe`.
 common_error_service_outage: "O Aftermath está em manutenção e temporariamente indisponível. Tente novamente em alguns instantes."
 common_error_unhandled_not_reported: |-
   Algo inesperado aconteceu e seu comando falhou.

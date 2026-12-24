@@ -1,10 +1,6 @@
 background_error_invalid_attachment_image: "Podany obraz jest nieprawidłowy. Upewnij się, że jest to obraz PNG lub JPEG."
 background_error_invalid_attachment_vague: "Załączony plik nie jest prawidłowym obrazem."
 background_error_missing_attachment: "Aby przesłać niestandardowe tło, musisz dołączyć obraz lub podać link."
-background_error_payment_required: |-
-  Ta funkcja Aftermath jest dostępna tylko dla użytkowników z aktywną subskrypcją.
-
-  Możesz subskrybować, używając polecenia `/subscribe` lub wybrać tło, używając polecenia `/fancy`.
 blitz_stars_error_service_down: "Niektóre statystyki twojej kariery opierają się na BlitzStars, który jest obecnie niedostępny. Jednak większość innych poleceń, w tym sesje, nadal działa."
 buttons_add_aftermath_to_your_server: "Zainstaluj Aftermath"
 buttons_have_a_question_question: "Masz pytanie?"
@@ -117,7 +113,6 @@ commands_help_refresh_times_fmt: |-
   Azja: <t:%d:t> (<t:%d:R>)
 commands_replay_description: "Przeanalizuj powtórkę i zobacz statystyki każdego gracza"
 commands_replay_name: "powtórka"
-commands_subscribe_action_button: "Subskrybuj"
 commands_widget_description: "Uzyskaj widget transmisji strumieniowej na żywo dla swojego konta"
 commands_widget_message_fmt: |-
   ## [Oto link do Twojego widżetu!](%s)
@@ -129,9 +124,6 @@ common_error_discord_outage: "Wygląda na to, że Discord ma chwilowe problemy. 
 common_error_missing_permissions_dm: "Aftermath nie jest w stanie wysłać Ci bezpośredniej wiadomości."
 common_error_missing_permissions_dm_mention_fmt: "Hej %s, Aftermath nie jest w stanie wysłać Ci bezpośredniej wiadomości."
 common_error_missing_permissions_images: "Aftermath nie ma uprawnień do wysyłania obrazów na tym kanale. Upewnij się, że bot ma włączone uprawnienie **Attach Files**."
-common_error_payment_required: |-
-  Ta funkcja Aftermath jest dostępna tylko dla użytkowników z aktywną subskrypcją.
-  Możesz subskrybować, używając polecenia `/subscribe`.
 common_error_service_outage: "Aftermath jest obecnie w trakcie konserwacji i jest tymczasowo niedostępny. Spróbuj ponownie za chwilę."
 common_error_unhandled_not_reported: |-
   Wydarzyło się coś nieoczekiwanego i Twoje polecenie się nie powiodło.
