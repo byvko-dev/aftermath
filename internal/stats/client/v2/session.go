@@ -98,11 +98,7 @@ func (c *client) SessionImage(ctx context.Context, accountId string, from time.T
 		return render.Image{}, meta, err
 	}
 
-	theme, opts, err := c.imageOptions(ctx, accountId, &meta, o)
-	if err != nil {
-		return render.Image{}, meta, err
-	}
-
+	theme, opts := c.imageOptions(ctx, accountId, &meta, o)
 	stop := meta.Timer("render#Session")
 	image, err := theme.Session(ctx, render.Session{Stats: meta.Stats["session"], Career: meta.Stats["career"], Cards: cards, Options: opts})
 	stop()

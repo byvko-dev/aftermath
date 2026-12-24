@@ -7,11 +7,7 @@ type Product struct {
 	ID string // saved on entitlements, do not change
 }
 
-const Supporter = "supporter"
-
-var catalog = []Product{
-	{ID: Supporter},
-}
+var catalog []Product
 
 func All() []Product {
 	return slices.Clone(catalog)

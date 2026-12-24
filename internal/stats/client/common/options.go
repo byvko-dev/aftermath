@@ -59,13 +59,13 @@ func WithRequester(userID string) RequestOption {
 	return func(o *requestOptions) { o.RequesterID = userID }
 }
 
-func (o requestOptions) RenderOpts(printer func(string) string, locale language.Tag) common.Options {
+func (o requestOptions) RenderOpts(locale language.Tag) common.Options {
 	if len(o.VehicleIDs) == 1 {
 		if vehicle, ok := glossary.GetVehicleFromCache(locale, o.VehicleIDs[0]); ok {
 			o.footerText = append(o.footerText, fmt.Sprintf("%s %s", logic.IntToRoman(vehicle.Tier), vehicle.Name(locale)))
 		}
 	}
-	return common.Options{VehicleIDs: o.VehicleIDs, FooterText: o.footerText, Printer: printer}
+	return common.Options{VehicleIDs: o.VehicleIDs, FooterText: o.footerText}
 }
 
 func (o requestOptions) PrepareOpts(printer func(string) string, locale language.Tag) []prepare.Option {
