@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package aftermath.render.v1;
+
+import "aftermath/render/winter/v1/winter.proto";
+import "aftermath/stats/v1/stats.proto";
+
+option go_package = "github.com/cufee/aftermath/proto/aftermath/render/v1;renderv1";
+
+// INVALID_ARGUMENT comes with google.rpc.BadRequest, UNAVAILABLE with google.rpc.RetryInfo.
+service RenderService {
+  rpc Session(SessionRequest) returns (SessionResponse);
+  rpc Career(CareerRequest) returns (CareerResponse);
+}
+
+message SessionRequest {
+  Options options = 1;
+  aftermath.stats.v1.Session session = 2;
+}
+
+message SessionResponse {
+  Image image = 1;
+}
+
+message CareerRequest {
+  Options options = 1;
+  aftermath.stats.v1.Career career = 2;
+  repeated Highlight highlights = 3;
+}
+
+message CareerResponse {
+  Image image = 1;
+}
+
+message Highlight {
+  HighlightKind kind = 1;
+  aftermath.stats.v1.Vehicle vehicle = 2;
+}
+
+enum HighlightKind {
+  HIGHLIGHT_KIND_UNSPECIFIED = 0;
+  HIGHLIGHT_KIND_MOST_BATTLES = 1;
+  HIGHLIGHT_KIND_HIGHEST_WN8 = 2;
+  HIGHLIGHT_KIND_HIGHEST_DAMAGE = 3;
+  HIGHLIGHT_KIND_LATEST_BATTLE = 4;
+}
+
+message Options {
+  Format format = 1;
+  // BCP 47
+  string locale = 2;
+
+  oneof theme {
+    aftermath.render.winter.v1.Theme winter = 10;
+  }
+}
+
+enum Format {
+  FORMAT_UNSPECIFIED = 0;
+  FORMAT_AVIF = 1;
+  FORMAT_WEBP = 2;
+  FORMAT_PNG = 3;
+}
+
+message Image {
+  string media_type = 1;
+  bytes data = 2;
+}
