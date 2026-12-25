@@ -21,6 +21,24 @@ jobs:
   collector:
     uses: byvko-dev/.github/.github/workflows/build-image.yml@main
     with: {image: aftermath-collector, dockerfile: Dockerfile.collector}
+  release-develop:
+    if: github.ref == 'refs/heads/develop'
+    needs: [service, collector, migrate, backup]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # Flux deploys the highest run number to staging, so an older build finishing late cannot roll it back.
+      - name: Publish the complete develop build for staging
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="develop-${GITHUB_SHA::7}"
+          release=$(printf 'deploy-%012d-%s' "$GITHUB_RUN_NUMBER" "$tag")
+          docker buildx imagetools create --prefer-index=false -t "$image:$release" "$image:$tag"
   migrate:
     uses: byvko-dev/.github/.github/workflows/build-image.yml@main
     with: {image: aftermath-migrate, dockerfile: Dockerfile.migrate}
