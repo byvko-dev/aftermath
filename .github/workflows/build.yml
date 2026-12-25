@@ -2,7 +2,7 @@
 # byvko-dev/.github/.github/workflows/build-image.yml.
 name: Build
 
-# main is the red brand, develop the blue one (BRAND_FLAVOR), as on Dokploy.
+# main is the red brand and deploys to production, develop is the blue one and deploys to staging.
 on:
   push:
     branches: [main, develop]
@@ -45,3 +45,6 @@ jobs:
   backup:
     uses: byvko-dev/.github/.github/workflows/build-image.yml@main
     with: {image: aftermath-backup, dockerfile: Dockerfile.backup}
+  release:
+    needs: [service, collector, migrate, backup]
+    uses: byvko-dev/.github/.github/workflows/publish-release.yml@main
