@@ -2,8 +2,7 @@
 # byvko-dev/.github/.github/workflows/build-image.yml.
 name: Build
 
-# Production and staging ship the same main commit with different embedded assets.
-# Keep develop builds blue for previews, without promoting them to the cluster.
+# main is the red brand and deploys to production, develop is the blue one and deploys to staging.
 on:
   push:
     branches: [main, develop]
@@ -19,13 +18,6 @@ jobs:
     with:
       image: aftermath
       build-args: BRAND_FLAVOR=${{ github.ref_name == 'develop' && 'blue' || 'red' }}
-  staging:
-    if: github.ref == 'refs/heads/main'
-    uses: byvko-dev/.github/.github/workflows/build-image.yml@main
-    with:
-      image: aftermath
-      tag-suffix: -blue
-      build-args: BRAND_FLAVOR=blue
   collector:
     uses: byvko-dev/.github/.github/workflows/build-image.yml@main
     with: {image: aftermath-collector, dockerfile: Dockerfile.collector}
@@ -54,5 +46,5 @@ jobs:
     uses: byvko-dev/.github/.github/workflows/build-image.yml@main
     with: {image: aftermath-backup, dockerfile: Dockerfile.backup}
   release:
-    needs: [service, staging, collector, migrate, backup]
+    needs: [service, collector, migrate, backup]
     uses: byvko-dev/.github/.github/workflows/publish-release.yml@main
