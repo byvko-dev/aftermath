@@ -59,7 +59,7 @@ func UpdateGlossaryWorker(client core.Client) func() {
 	return func() {
 		log.Info().Msg("updating glossary cache")
 
-		dctx, cancel := context.WithTimeout(context.Background(), time.Second*2)
+		dctx, cancel := context.WithTimeout(context.Background(), time.Second*30)
 		defer cancel()
 
 		rc, size, err := github.GetLatestGameAssets(dctx)
