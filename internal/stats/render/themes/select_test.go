@@ -61,16 +61,16 @@ func (db selectDB) SetUserTheme(_ context.Context, userID string, id *string) er
 
 func TestSetTheme(t *testing.T) {
 	db := selectDB{selected: map[string]string{}, uploadReads: map[string]int{}}
-	hint, err := background.Set(t.Context(), db, "owner")
+	missing, err := Background.Set(t.Context(), db, "owner")
 	require.NoError(t, err)
-	require.Equal(t, "command_theme_background_missing", hint)
-	require.Equal(t, background.ID, db.selected["owner"])
+	require.Equal(t, backgroundImage{}, missing)
+	require.Equal(t, Background.ID, db.selected["owner"])
 
 	db.uploads = map[string][]byte{"owner": []byte("decoded only when rendering")}
-	for _, theme := range []Theme{Default, Spring, background} {
-		hint, err = theme.Set(t.Context(), db, "owner")
+	for _, theme := range []Theme{Default, Spring, Background} {
+		missing, err = theme.Set(t.Context(), db, "owner")
 		require.NoError(t, err)
-		require.Empty(t, hint)
+		require.Nil(t, missing)
 		require.Equal(t, theme.ID, db.selected["owner"])
 	}
 	require.Empty(t, db.uploadReads)
@@ -92,19 +92,19 @@ func TestSelect(t *testing.T) {
 		uploadRead    string
 	}{
 		"owner before viewer":                    {owner: Spring.ID, viewer: Default.ID, linked: true, want: Spring.ID},
-		"owner background for everyone":          {owner: background.ID, uploads: map[string][]byte{"owner": img}, uploadRead: "owner", want: background.ID},
+		"owner background for everyone":          {owner: Background.ID, uploads: map[string][]byte{"owner": img}, uploadRead: "owner", want: Background.ID},
 		"saved upload does not override default": {owner: Default.ID, viewer: Spring.ID, uploads: map[string][]byte{"owner": img}, highlight: Spring.ID, want: Default.ID},
-		"owner without an image":                 {owner: background.ID, viewer: Spring.ID, uploads: map[string][]byte{"viewer": img}, uploadRead: "owner", want: Spring.ID},
-		"owner with corrupt image":               {owner: background.ID, viewer: Spring.ID, uploads: map[string][]byte{"owner": []byte("invalid")}, uploadRead: "owner", want: Spring.ID},
+		"owner without an image":                 {owner: Background.ID, viewer: Spring.ID, uploads: map[string][]byte{"viewer": img}, uploadRead: "owner", want: Spring.ID},
+		"owner with corrupt image":               {owner: Background.ID, viewer: Spring.ID, uploads: map[string][]byte{"owner": []byte("invalid")}, uploadRead: "owner", want: Spring.ID},
 		"removed theme":                          {owner: "removed", viewer: Spring.ID, want: Spring.ID},
 		"viewer theme on any account":            {viewer: Spring.ID, highlight: Spring.ID, want: Spring.ID},
-		"viewer background when linked":          {viewer: background.ID, linked: true, uploads: map[string][]byte{"viewer": img}, uploadRead: "viewer", want: background.ID},
-		"viewer background when not linked":      {viewer: background.ID, uploads: map[string][]byte{"viewer": img}, highlight: Spring.ID, want: Spring.ID, automatic: true},
+		"viewer background when linked":          {viewer: Background.ID, linked: true, uploads: map[string][]byte{"viewer": img}, uploadRead: "viewer", want: Background.ID},
+		"viewer background when not linked":      {viewer: Background.ID, uploads: map[string][]byte{"viewer": img}, highlight: Spring.ID, want: Spring.ID, automatic: true},
 		"explicit default":                       {viewer: Default.ID, highlight: Spring.ID, want: Default.ID},
 		"no selection":                           {highlight: Spring.ID, want: Spring.ID, automatic: true},
 		"no selection or highlight":              {want: Default.ID},
 		"unknown highlight":                      {highlight: "removed", want: Default.ID},
-		"personal theme cannot be highlighted":   {highlight: background.ID, want: Default.ID},
+		"personal theme cannot be highlighted":   {highlight: Background.ID, want: Default.ID},
 	} {
 		t.Run(name, func(t *testing.T) {
 			constants.HighlightedTheme = tc.highlight
@@ -135,11 +135,11 @@ func TestBackgroundTheme(t *testing.T) {
 	require.NoError(t, err)
 	db := selectDB{
 		connections: []models.UserConnection{{UserID: "owner", Verified: true}},
-		selected:    map[string]string{"owner": background.ID},
+		selected:    map[string]string{"owner": Background.ID},
 		uploads:     map[string][]byte{"owner": data},
 	}
 	theme, _ := Select(t.Context(), db, "account", "")
-	require.Equal(t, background.ID, theme.ID)
+	require.Equal(t, Background.ID, theme.ID)
 	require.Equal(t, img, theme.replay(img.Bounds(), fetch.Replay{}))
 	layers := theme.Renderer.(render.Cards).Background(img.Bounds().Size(), fetch.AccountStatsOverPeriod{})
 	require.Equal(t, []image.Image{img}, layers)

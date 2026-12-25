@@ -1,10 +1,9 @@
 package themes
 
 import (
-	"context"
+	"bytes"
 	"image"
 
-	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/logic"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
@@ -12,37 +11,44 @@ import (
 	"github.com/nao1215/imaging"
 )
 
-var background = Theme{
-	ID:       models.BackgroundThemeID,
-	personal: loadBackground,
-	setupHint: func(ctx context.Context, db database.Client, userID string) (string, error) {
-		exists, err := db.HasUserContent(ctx, userID, models.UserContentTypePersonalBackground)
-		if err != nil || exists {
-			return "", err
-		}
-		return "command_theme_background_missing", nil
-	},
+// Background shows an image of the user, there is nothing to draw without one.
+var Background = Theme{ID: models.BackgroundThemeID, Custom: background{}}
+
+type background struct{}
+
+func (background) Settings() []Setting { return []Setting{backgroundImage{}} }
+
+func (background) Customize(values Values) (Theme, error) {
+	value, ok := values[backgroundImage{}.Key()]
+	if !ok {
+		return Theme{}, ErrIncomplete
+	}
+	img, err := logic.UserContentToImage(models.UserContent{Value: value})
+	if err != nil {
+		return Theme{}, err
+	}
+
+	theme := Background
+	theme.Renderer = render.Cards{
+		Style: classicStyle,
+		Blur:  5,
+		Background: func(size image.Point, _ fetch.AccountStatsOverPeriod) []image.Image {
+			return []image.Image{imaging.Fill(img, size.X, size.Y, imaging.Center, imaging.Lanczos)}
+		},
+	}
+	theme.replay = func(image.Rectangle, fetch.Replay) image.Image { return img }
+	return theme, nil
 }
 
-func loadBackground(ctx context.Context, db database.Client, userID string) (Theme, error) {
-	content, err := db.GetUserContentByType(ctx, userID, models.UserContentTypePersonalBackground)
-	if err != nil {
-		return Theme{}, err
-	}
-	img, err := logic.UserContentToImage(content)
-	if err != nil {
-		return Theme{}, err
-	}
+type backgroundImage struct{}
 
-	return Theme{
-		ID: models.BackgroundThemeID,
-		Renderer: render.Cards{
-			Style: classicStyle,
-			Blur:  5,
-			Background: func(size image.Point, _ fetch.AccountStatsOverPeriod) []image.Image {
-				return []image.Image{imaging.Fill(img, size.X, size.Y, imaging.Center, imaging.Lanczos)}
-			},
-		},
-		replay: func(image.Rectangle, fetch.Replay) image.Image { return img },
-	}, nil
+func (backgroundImage) Key() models.UserContentType { return models.UserContentTypePersonalBackground }
+
+// Prepare keeps little of the image, it is only shown blurred.
+func (backgroundImage) Prepare(file []byte) ([]byte, error) {
+	img, _, err := image.Decode(bytes.NewReader(file))
+	if err != nil {
+		return nil, err
+	}
+	return logic.ImageToUserContentValue(imaging.Fill(img, 300, 300, imaging.Center, imaging.Linear))
 }
