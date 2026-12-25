@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/cufee/aftermath/internal/database"
+	"github.com/cufee/aftermath/internal/products"
 	"github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	prepare "github.com/cufee/aftermath/internal/stats/prepare/replay/v1"
@@ -44,6 +45,25 @@ func Get(id string) (Theme, bool) {
 		}
 	}
 	return Theme{}, false
+}
+
+// Available returns the themes a user can know about: free, for sale, or already owned.
+func Available(ctx context.Context, db database.Client, userID string) ([]Theme, error) {
+	var available []Theme
+	for _, theme := range All {
+		product, _ := products.Get(theme.ProductID)
+		if product.DiscordSKU == "" {
+			err := theme.checkAccess(ctx, db, userID)
+			if errors.Is(err, ErrLocked) {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+		available = append(available, theme)
+	}
+	return available, nil
 }
 
 var ErrLocked = errors.New("theme requires a product the user does not own")
