@@ -15,10 +15,10 @@ command_career_help_message: |-
   ## View Career Stats for Your Account!
   To get started, include a nickname and server, mention another user, or link an account using `/links add`!
 command_career_name: "career"
-command_fancy_description: "Manage your custom background images"
-command_fancy_help_message: |-
-  ## Upload a Custom Background!
-  To get started, attach an image or provide a link to an image when sending the command!
+command_fancy_description: "Custom backgrounds are now in /theme customize"
+command_fancy_moved_fmt: |-
+  ## Custom backgrounds have moved!
+  Use `/theme customize` and pick **%s** to upload, replace or remove your background image.
 command_fancy_name: "fancy"
 command_help_description: "Get some helpful information about the bot"
 command_help_name: "help"
@@ -47,14 +47,6 @@ command_my_description: "View stats for your linked accounts"
 command_my_name: "my"
 command_my_session_description: "View session stats for your linked account"
 command_my_session_name: "session"
-command_option_fancy_file_description: "A JPEG or PNG image file"
-command_option_fancy_file_name: "file"
-command_option_fancy_link_description: "A link to a JPEG or PNG image"
-command_option_fancy_link_name: "link"
-command_option_fancy_remove_desc: "Remove a custom background you have previously uploaded"
-command_option_fancy_remove_name: "remove"
-command_option_fancy_upload_desc: "Upload a new custom background for your stats"
-command_option_fancy_upload_name: "upload"
 command_option_links_add_desc: "Link a new Blitz account"
 command_option_links_add_name: "add"
 command_option_links_fav_desc: "Mark your linked account as default for Aftermath to check"
@@ -98,8 +90,8 @@ commands_help_message_fmt: |-
   ### ○ /links verify
   Verify your Wargaming account to unlock additional features.
   ## :frame_photo: Add a splash of style
-  ### ○ /fancy
-  Upload a custom background image for your session stats. Your unique style will be visible to everyone who views your stats.
+  ### ○ /theme customize
+  Upload a custom background image for your stats. Your unique style will be visible to everyone who views your stats.
   ## :desktop: Show off on your stream
   ### ○ /widget
   Get a link to a streaming widget for your stream overlay.
@@ -163,35 +155,16 @@ discord_error_invalid_interaction_fmt: |
   Aftermath replies might be delayed, but we will try our best to make things work!
 error_command_auction_still_refreshing: "Aftermath is still working on refreshing the current auction offers, please try again in a couple minutes."
 errors_help_missing_dm_permissions_fmt: "Hey %s, Aftermath is not able to send you a direct message. Try using `/help` instead."
-fancy_error_too_many_options_non_blocking: "When using this command, you only need to provide either a link or a file. The image file will override the link if both are provided."
 fancy_errors_invalid_format: "The image you have provided is not in a JPEG or PNG format. This command does not support other file formats."
 fancy_errors_invalid_image: |-
   The image you have provided may be broken or is too large.
   _The maximum recommended image size is 1000px x 1000px._
 fancy_errors_invalid_link: "The image you have provided is invalid, Aftermath was not able to view it."
-fancy_errors_missing_attachment: "You need to provide a link or attach an image file."
 fancy_errors_pending_request_exists: "You have a pending moderation request. Please wait until your previously submitted image is approved or rejected."
 fancy_errors_preview_expired: "This preview has expired. Please create a new one to submit it for moderation."
-fancy_errors_upload_timeout_fmt: |-
-  It looks like you have uploaded a custom background image recently.
-  You will be able to use this command again <t:%d:R>.
-fancy_hint_image_transformation: "Images uploaded to Aftermath via this command will be scaled down and blurred. They will also require manual moderation."
-fancy_moderation_request_approved: |-
-  ## :tada: **Your Custom Background is set!** :tada:
-  A moderator approved your image. Custom Background is now your selected theme. Other people will see it when they look up your verified accounts.
-fancy_moderation_request_declined: |-
-  **Your recent image moderation request was declined**
-  It looks like the image you have uploaded did not pass our safety standards. Your background will not be updated.
 fancy_moderation_request_declined_and_banned_fmt: |-
   **Your recent image moderation request was declined**
   It looks like you have tried to upload an image that is against Aftermath Terms Of Service. As a result, your account will be restricted from uploading custom content until <t:%d:D>. This decision is final and cannot be appealed.
-fancy_preview_msg: |-
-  ## Here is a preview of your image!
-  Use the buttons below to submit it for moderation.
-fancy_remove_completed: "Your custom background image was removed."
-fancy_remove_not_found: |-
-  ## You don't have a custom background image uploaded
-  To get started, use `/fancy upload`.
 fancy_submitted_msg: |-
   **Your request was submitted**
   You will get a Direct Message when it is reviewed - no further action is required.
@@ -242,6 +215,14 @@ command_theme_select_option_theme_choice_default_name: "Frosty Classic"
 command_theme_select_option_theme_choice_background_name: "Custom Background"
 command_theme_select_option_theme_choice_spring2026_name: "Sakura Flutter"
 command_theme_select_option_theme_choice_winter_name: "Operation Snowstorm"
+command_theme_option_customize_name: "customize"
+command_theme_option_customize_description: "Make a theme your own"
+command_theme_customize_option_theme_name: "theme"
+command_theme_customize_option_theme_description: "Pick a theme to customize"
+command_theme_customize_option_file_name: "file"
+command_theme_customize_option_file_description: "A JPEG or PNG image, for themes that use one"
+command_theme_customize_option_link_name: "link"
+command_theme_customize_option_link_description: "A link to a JPEG or PNG image, for themes that use one"
 command_theme_option_clear_name: "clear"
 command_theme_option_clear_description: "Clear your selection and let Aftermath choose a theme automatically"
 command_theme_current_fmt: |-
@@ -250,12 +231,51 @@ command_theme_current_fmt: |-
 command_theme_not_found: "This theme does not exist. Please select a theme from the available options."
 command_theme_locked: "You do not own this theme yet."
 command_theme_verify_account: "Others will only see this theme on accounts you verified. Use `/links verify` to verify your Blitz account."
-command_theme_background_missing: "You do not have a background image yet. Upload one with `/fancy upload`, it will show up as soon as it is approved."
+command_theme_customize_hint: "Make this theme your own with `/theme customize`."
+command_theme_customize_title_fmt: "## %s"
+command_theme_customize_nothing_fmt: "There is nothing to customize in **%s** yet."
+command_theme_customize_not_selected: "This theme is not selected. Use `/theme select` to see it on your stats images."
 command_shop_name: "shop"
 command_shop_description: "Browse the Aftermath shop"
 command_shop_message: "Everything that is free today stays free. Purchases help keep Aftermath running."
 product_theme-winter_name: "Operation Snowstorm"
 product_theme-winter_description: "an animated winter scene for your stats images"
+theme_setting_personal-background-image_approved: |-
+  ## :tada: **Your Custom Background is set!** :tada:
+  A moderator approved your image. Custom Background is now your selected theme. Other people will see it when they look up your verified accounts.
+theme_setting_personal-background-image_current: "Your background image is set. Use `/theme customize` with a file or a link to replace it."
+theme_setting_personal-background-image_declined: |-
+  **Your recent image moderation request was declined**
+  It looks like the image you have uploaded did not pass our safety standards. Your background will not be updated.
+theme_setting_personal-background-image_missing: "You do not have a background image yet. Use `/theme customize` with a file or a link to upload one."
+theme_setting_personal-background-image_preview: |-
+  ## Here is a preview of your image!
+  Use the buttons below to submit it for moderation.
+theme_setting_personal-background-image_preview_hint: "Images uploaded to Aftermath via this command will be scaled down and blurred. They will also require manual moderation."
+theme_setting_personal-background-image_remove: "Remove background"
+theme_setting_personal-background-image_removed: "Your custom background image was removed."
+theme_setting_personal-background-image_timeout_fmt: |-
+  It looks like you have uploaded a custom background image recently.
+  You will be able to use this command again <t:%d:R>.
+theme_setting_winter-camo-image_approved: |-
+  ## :tada: **Your camo is set!** :tada:
+  A moderator approved your image. Your tank in Operation Snowstorm now wears it.
+theme_setting_winter-camo-image_current: "Your tank wears your own camo. Use `/theme customize` with a file or a link to replace it."
+theme_setting_winter-camo-image_declined: |-
+  **Your recent image moderation request was declined**
+  It looks like the image you have uploaded did not pass our safety standards. Your camo will not be updated.
+theme_setting_winter-camo-image_missing: "You do not have your own camo yet. Use `/theme customize` with a file or a link to upload one."
+theme_setting_winter-camo-image_preview: |-
+  ## Here is your tank with this camo!
+  Use the button below to submit it for moderation.
+theme_setting_winter-camo-image_preview_hint: "The image repeats across the tank, and its colors are toned down to look like paint. It will also require manual moderation."
+theme_setting_winter-camo-image_remove: "Remove camo"
+theme_setting_winter-camo-image_removed: "Your camo was removed."
+theme_setting_winter-camo-image_timeout_fmt: |-
+  It looks like you have uploaded a custom camo recently.
+  You will be able to upload another one <t:%d:R>.
+theme_setting_winter-tank_placeholder: "Choose your tank"
+theme_setting_winter-tank_saved_fmt: "**%s** is now the tank on your stats images."
 theme_highlighted_hint: "Woah! This image uses a seasonal theme! Use `/theme` to learn more."
 automod_unverified_user_message_deleted_fmt: |-
   Hey <@%s>, your message was removed because your account has not been verified yet.

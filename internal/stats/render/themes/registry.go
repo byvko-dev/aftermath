@@ -11,22 +11,18 @@ import (
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	prepare "github.com/cufee/aftermath/internal/stats/prepare/replay/v1"
 	"github.com/cufee/aftermath/internal/stats/render"
-	"github.com/cufee/aftermath/internal/stats/render/remote"
 	replay "github.com/cufee/aftermath/internal/stats/render/replay/v1"
 	"github.com/cufee/aftermath/internal/stats/render/themes/spring2026"
-	renderv1 "github.com/cufee/aftermath/proto/aftermath/render/v1"
-	winterv1 "github.com/cufee/aftermath/proto/aftermath/render/winter/v1"
 )
 
 type Theme struct {
 	ID        string
 	ProductID string // empty for free themes
+	// Renderer is nil when the theme cannot be drawn without a setting of the user.
 	render.Renderer
 	replay replay.Background
 
-	// Personal themes need an account link and the user's own content.
-	personal  func(context.Context, database.Client, string) (Theme, error)
-	setupHint func(context.Context, database.Client, string) (string, error)
+	Custom Customizable // nil for themes without settings
 }
 
 var classicStyle = common.CardStyle{
@@ -40,19 +36,13 @@ var classicStyle = common.CardStyle{
 
 var Spring = Theme{ID: "spring2026", Renderer: spring2026.Theme()}
 
-var All = []Theme{Default, background, Spring}
+var All = []Theme{Default, Background, Spring}
 
 func init() {
 	if constants.RemoteRenderURL == "" {
 		return
 	}
-	All = append(All, Theme{
-		ID:        "winter",
-		ProductID: products.WinterTheme,
-		Renderer: remote.New(constants.RemoteRenderURL, &renderv1.Options{
-			Theme: &renderv1.Options_Winter{Winter: &winterv1.Theme{}},
-		}),
-	})
+	All = append(All, Winter(constants.RemoteRenderURL))
 }
 
 func Get(id string) (Theme, bool) {
@@ -70,7 +60,7 @@ func Available(ctx context.Context, db database.Client, userID string) ([]Theme,
 	for _, theme := range All {
 		product, _ := products.Get(theme.ProductID)
 		if product.DiscordSKU == "" {
-			err := theme.checkAccess(ctx, db, userID)
+			err := theme.CheckAccess(ctx, db, userID)
 			if errors.Is(err, ErrLocked) {
 				continue
 			}
@@ -85,7 +75,8 @@ func Available(ctx context.Context, db database.Client, userID string) ([]Theme,
 
 var ErrLocked = errors.New("theme requires a product the user does not own")
 
-func (t Theme) checkAccess(ctx context.Context, db database.Client, userID string) error {
+// CheckAccess returns ErrLocked when the user does not own a paid theme.
+func (t Theme) CheckAccess(ctx context.Context, db database.Client, userID string) error {
 	if t.ProductID == "" {
 		return nil
 	}
@@ -99,18 +90,23 @@ func (t Theme) checkAccess(ctx context.Context, db database.Client, userID strin
 	return nil
 }
 
-// Set saves the preference even when the user still needs to set up the theme.
-func (t Theme) Set(ctx context.Context, db database.Client, userID string) (hint string, err error) {
-	if err := t.checkAccess(ctx, db, userID); err != nil {
-		return "", err
+// Set saves the preference, also when the theme cannot be drawn yet because a setting is missing.
+func (t Theme) Set(ctx context.Context, db database.Client, userID string) (missing Setting, err error) {
+	if err := t.CheckAccess(ctx, db, userID); err != nil {
+		return nil, err
 	}
-	if t.setupHint != nil {
-		hint, err = t.setupHint(ctx, db, userID)
-		if err != nil {
-			return "", err
+	if t.Renderer == nil {
+		for _, setting := range t.Settings() {
+			exists, err := db.HasUserContent(ctx, userID, setting.Key())
+			if err != nil {
+				return nil, err
+			}
+			if !exists {
+				missing = setting
+			}
 		}
 	}
-	return hint, db.SetUserTheme(ctx, userID, &t.ID)
+	return missing, db.SetUserTheme(ctx, userID, &t.ID)
 }
 
 // Replay uses the default layout when a theme only provides career and session cards.

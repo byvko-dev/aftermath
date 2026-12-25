@@ -28,14 +28,23 @@ type Renderer struct {
 }
 
 func New(url string, options *renderv1.Options) *Renderer {
+	client := renderv1connect.NewRenderServiceClient(HTTPClient(), url,
+		connect.WithGRPC(), connect.WithReadMaxBytes(maxImageBytes))
+	return &Renderer{client, options}
+}
+
+// HTTPClient speaks HTTP/2 without TLS, as gRPC inside the cluster does.
+func HTTPClient() *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Protocols = new(http.Protocols)
 	transport.Protocols.SetHTTP2(true)
 	transport.Protocols.SetUnencryptedHTTP2(true)
+	return &http.Client{Transport: transport}
+}
 
-	client := renderv1connect.NewRenderServiceClient(&http.Client{Transport: transport}, url,
-		connect.WithGRPC(), connect.WithReadMaxBytes(maxImageBytes))
-	return &Renderer{client, options}
+// WithOptions uses the same connection.
+func (r *Renderer) WithOptions(options *renderv1.Options) *Renderer {
+	return &Renderer{r.client, options}
 }
 
 func (r *Renderer) Period(ctx context.Context, data render.Period) (render.Image, error) {

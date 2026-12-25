@@ -2,9 +2,9 @@ package public
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
+	"github.com/bwmarrin/discordgo"
 	"github.com/cufee/aftermath/cmd/discord/commands"
 	"github.com/cufee/aftermath/cmd/discord/commands/builder"
 	"github.com/cufee/aftermath/cmd/discord/common"
@@ -14,19 +14,43 @@ import (
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/log"
 	"github.com/cufee/aftermath/internal/permissions"
+	"github.com/cufee/aftermath/internal/stats/render/themes"
 )
+
+// The argument is the id of the moderation request.
+const (
+	approveImageID common.ComponentID = "moderation_image_approve_button"
+	declineImageID common.ComponentID = "moderation_image_decline_button"
+	banUploaderID  common.ComponentID = "moderation_image_feature_ban_button"
+)
+
+const (
+	actionApprove = "approve"
+	actionDecline = "decline"
+	actionBan     = "feature-ban"
+)
+
+// moderationContentID is where a request keeps the id of the submitted content.
+const moderationContentID = "content"
+
+// moderationMessage asks moderators to review an image.
+func moderationMessage(ctx common.Context, request models.ModerationRequest, file []byte) common.Reply {
+	return ctx.Reply().
+		Component(discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+			discordgo.Button{Style: discordgo.SuccessButton, Label: "Approved", CustomID: approveImageID.With(request.ID)},
+			discordgo.Button{Style: discordgo.PrimaryButton, Label: "Decline", CustomID: declineImageID.With(request.ID)},
+			discordgo.Button{Style: discordgo.DangerButton, Label: "Feature Ban", CustomID: banUploaderID.With(request.ID)},
+		}}).
+		Format("## New Moderation Request\n### *%s*\n**ID**: `%s`\n**User:** <@%s>\nPlease review the attached image and use the buttons below to take an action.\n- We should not allow any kind of NSFW or suggestive content - this includes an intent. If there is something ever remotely sus, decline it.\n- Some users will upload NSFW content or attempt to scribble over the image to bypass the filer. In such cases, we should issue a permanent feature ban.\n*A feature ban will disable all content uploading features of the user for %s.*", request.ReferenceID, request.ID, request.RequestorID, constants.DefaultFeatureBanDuration.String()).
+		File(file, request.ReferenceID+".png")
+}
 
 func init() {
 	commands.LoadedPublic.Add(
 		builder.NewCommand("moderation_image_action_button").
 			Middleware(middleware.RequirePermissions(permissions.ContentModerator, permissions.UseTextCommands)).
 			ComponentType(func(customID string) bool {
-				for _, id := range []string{"moderation_image_approve_button#", "moderation_image_decline_button#", "moderation_image_feature_ban_button#"} {
-					if strings.HasPrefix(customID, id) {
-						return true
-					}
-				}
-				return false
+				return approveImageID.Matches(customID) || declineImageID.Matches(customID) || banUploaderID.Matches(customID)
 			}).
 			Handler(func(ctx common.Context) error {
 				data, ok := ctx.ComponentData()
@@ -42,25 +66,16 @@ func init() {
 					return ctx.Reply().Hint("no action was performed").Send("Failed to get message id")
 				}
 
-				// parse request id and action
 				var action string
-				var requestID string
 				switch {
-				default:
-					return ctx.Reply().Hint("no action was performed").Send("Invalid button custom id")
-
-				case strings.HasPrefix(data.CustomID, "moderation_image_approve_button#"):
-					requestID = strings.TrimPrefix(data.CustomID, "moderation_image_approve_button#")
-					action = "approve"
-
-				case strings.HasPrefix(data.CustomID, "moderation_image_decline_button#"):
-					requestID = strings.TrimPrefix(data.CustomID, "moderation_image_decline_button#")
-					action = "decline"
-
-				case strings.HasPrefix(data.CustomID, "moderation_image_feature_ban_button#"):
-					requestID = strings.TrimPrefix(data.CustomID, "moderation_image_feature_ban_button#")
-					action = "feature-ban"
+				case approveImageID.Matches(data.CustomID):
+					action = actionApprove
+				case declineImageID.Matches(data.CustomID):
+					action = actionDecline
+				case banUploaderID.Matches(data.CustomID):
+					action = actionBan
 				}
+				requestID := common.ComponentArg(data.CustomID, 0)
 				if requestID == "" {
 					return ctx.Reply().Hint("no action was performed").Send("Invalid request id extracted from custom id")
 				}
@@ -74,7 +89,7 @@ func init() {
 					return ctx.Reply().Hint("no action was performed").Send("This moderation request was already reviewed", "result: "+string(request.ActionStatus), fmt.Sprintf("moderator: <@%s>", *request.ModeratorID))
 				}
 				var contentID string
-				if id, ok := request.Data["content"].(string); ok {
+				if id, ok := request.Data[moderationContentID].(string); ok {
 					contentID = id
 				}
 				if contentID == "" {
@@ -84,8 +99,13 @@ func init() {
 				// get user content
 				// - the user may have replaced the image, the request can still be declined
 				content, err := ctx.Core().Database().GetUserContent(ctx.Ctx(), contentID)
-				if err != nil && (action == "approve" || !database.IsNotFound(err)) {
+				if err != nil && (action == actionApprove || !database.IsNotFound(err)) {
 					return ctx.Reply().Hint("no action was performed").Send("Failed to get the submitted content")
+				}
+
+				_, setting, ok := themes.FindSetting(models.UserContentType(request.ReferenceID))
+				if !ok {
+					return ctx.Reply().Hint("no action was performed").Send("The theme this image is for does not exist anymore")
 				}
 
 				// update the request / issue actions
@@ -95,38 +115,37 @@ func init() {
 				switch action {
 				default:
 					return ctx.Reply().Hint("no action was performed").Send("Invalid action")
-				case "approve":
+				case actionApprove:
 					request.ActionStatus = models.ModerationStatusApproved
 
 					// replace the current image
 					content.Meta["moderation_request"] = request.ID
-					content.Type = models.UserContentTypePersonalBackground
+					content.Type = setting.Key()
 					content.Meta["moderation_request_approved_time"] = time.Now()
 					content.Meta["moderation_request_approved"] = true
-					content.Meta["value_type"] = "gob_image"
 					publish = &content
 
-					directMessageContent = "fancy_moderation_request_approved"
+					directMessageContent = textApproved.key(setting.Key())
 
-				case "feature-ban":
+				case actionBan:
 					banExpiresAt := time.Now().Add(constants.DefaultFeatureBanDuration)
 					// issue a feature ban
 					restriction = &models.UserRestriction{
 						UserID:           request.RequestorID,
 						Type:             models.RestrictionTypePartial,
 						Restriction:      permissions.CreatePersonalContent.Add(permissions.UpdatePersonalContent),
-						PublicReason:     "Uploading inappropriate content with /fancy command. This restriction cannot be appealed.",
+						PublicReason:     "Uploading inappropriate content. This restriction cannot be appealed.",
 						ModeratorComment: "moderator issued a feature ban using an action button",
 						ExpiresAt:        banExpiresAt,
 					}
-					restriction.AddEvent(ctx.User().ID, "restriction created", "restriction issued from a /fancy image review message")
+					restriction.AddEvent(ctx.User().ID, "restriction created", "restriction issued from an image review message")
 					directMessageContent = fmt.Sprintf(ctx.Localize("fancy_moderation_request_declined_and_banned_fmt"), banExpiresAt.Unix())
 					request.ModeratorComment = "moderator chose to issue a feature ban"
 					fallthrough
-				case "decline":
+				case actionDecline:
 					request.ActionStatus = models.ModerationStatusDeclined
 					if directMessageContent == "" {
-						directMessageContent = ctx.Localize("fancy_moderation_request_declined")
+						directMessageContent = textDeclined.key(setting.Key())
 					}
 				}
 
@@ -158,8 +177,8 @@ func init() {
 				reply := ctx.
 					Reply().
 					Component(nil).
-					Format("## Moderation Request (Actioned)\n*image submitted from /fancy*\n**User:** <@%s>\n**Action:** %s\n**Moderator:** <@%s>", request.RequestorID, action, ctx.User().ID)
-				if action == "feature-ban" {
+					Format("## Moderation Request (Actioned)\n*%s*\n**User:** <@%s>\n**Action:** %s\n**Moderator:** <@%s>", request.ReferenceID, request.RequestorID, action, ctx.User().ID)
+				if action == actionBan {
 					reply = reply.File(nil, "") // remove the attachment
 				}
 
