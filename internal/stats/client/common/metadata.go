@@ -3,6 +3,7 @@ package common
 import (
 	"time"
 
+	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 )
 
@@ -11,6 +12,7 @@ type Metadata struct {
 	// HighlightedTheme is set when an image uses the highlighted theme because no one selected another one
 	HighlightedTheme bool
 	Stats            map[string]fetch.AccountStatsOverPeriod
+	Glossary         map[string]models.Vehicle
 	Timings          map[string]time.Duration
 	timers           map[string]time.Time
 }

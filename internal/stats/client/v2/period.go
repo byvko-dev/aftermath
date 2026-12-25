@@ -7,6 +7,7 @@ import (
 
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/localization"
+	rendercommon "github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/client/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	prepare "github.com/cufee/aftermath/internal/stats/prepare/period/v1"
@@ -58,6 +59,7 @@ func (r *client) PeriodCards(ctx context.Context, accountId string, from time.Ti
 		return prepare.Cards{}, meta, err
 	}
 	stop()
+	meta.Glossary = glossary
 
 	stop = meta.Timer("prepare#NewCards")
 	cards, err := prepare.NewCards(stats, glossary, opts.PrepareOpts(printer, r.locale)...)
@@ -72,9 +74,7 @@ func (r *client) PeriodImage(ctx context.Context, accountId string, from time.Ti
 		return render.Image{}, meta, err
 	}
 
-	theme, opts := r.imageOptions(ctx, accountId, &meta, o)
-	stop := meta.Timer("render#Period")
-	image, err := theme.Period(ctx, render.Period{Stats: meta.Stats["period"], Cards: cards, Options: opts})
-	stop()
-	return image, meta, err
+	return r.renderImage(ctx, accountId, meta, o, func(theme render.Renderer, opts rendercommon.Options) (render.Image, error) {
+		return theme.Period(ctx, render.Period{Stats: meta.Stats["period"], Cards: cards, Glossary: meta.Glossary, Options: opts})
+	})
 }

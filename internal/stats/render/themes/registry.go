@@ -4,14 +4,18 @@ import (
 	"context"
 	"errors"
 
+	"github.com/cufee/aftermath/internal/constants"
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/products"
 	"github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	prepare "github.com/cufee/aftermath/internal/stats/prepare/replay/v1"
 	"github.com/cufee/aftermath/internal/stats/render"
+	"github.com/cufee/aftermath/internal/stats/render/remote"
 	replay "github.com/cufee/aftermath/internal/stats/render/replay/v1"
 	"github.com/cufee/aftermath/internal/stats/render/themes/spring2026"
+	renderv1 "github.com/cufee/aftermath/proto/aftermath/render/v1"
+	winterv1 "github.com/cufee/aftermath/proto/aftermath/render/winter/v1"
 )
 
 type Theme struct {
@@ -37,6 +41,19 @@ var classicStyle = common.CardStyle{
 var Spring = Theme{ID: "spring2026", Renderer: spring2026.Theme()}
 
 var All = []Theme{Default, background, Spring}
+
+func init() {
+	if constants.RemoteRenderURL == "" {
+		return
+	}
+	All = append(All, Theme{
+		ID:        "winter",
+		ProductID: products.WinterTheme,
+		Renderer: remote.New(constants.RemoteRenderURL, &renderv1.Options{
+			Theme: &renderv1.Options_Winter{Winter: &winterv1.Theme{}},
+		}),
+	})
+}
 
 func Get(id string) (Theme, bool) {
 	for _, theme := range All {

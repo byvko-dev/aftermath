@@ -2,13 +2,17 @@ package main
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/cufee/aftermath/internal/constants"
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/stats/client/common"
 	client "github.com/cufee/aftermath/internal/stats/client/v2"
+	"github.com/cufee/aftermath/internal/stats/render"
 	"github.com/cufee/aftermath/internal/stats/render/themes"
 	"github.com/cufee/aftermath/tests"
 	"github.com/cufee/aftermath/tests/env"
@@ -17,6 +21,47 @@ import (
 
 	_ "github.com/joho/godotenv/autoload"
 )
+
+type stubRenderer struct {
+	image render.Image
+	err   error
+}
+
+func (r stubRenderer) Period(context.Context, render.Period) (render.Image, error) {
+	return r.image, r.err
+}
+
+func (r stubRenderer) Session(context.Context, render.Session) (render.Image, error) {
+	return r.image, r.err
+}
+
+func TestHighlightedThemeFallback(t *testing.T) {
+	all, highlighted := themes.All, constants.HighlightedTheme
+	t.Cleanup(func() { themes.All, constants.HighlightedTheme = all, highlighted })
+	constants.HighlightedTheme = "featured"
+
+	stats := client.NewClient(tests.StaticTestingFetch(), tests.StaticTestingDatabase(), nil, language.English)
+	for _, tc := range []struct {
+		renderer stubRenderer
+		ext      string
+		hint     bool
+	}{
+		{stubRenderer{image: render.Image{Data: []byte("avif"), Ext: "avif"}}, "avif", true},
+		{stubRenderer{err: errors.New("unavailable")}, "png", false},
+	} {
+		themes.All = append(slices.Clone(all), themes.Theme{ID: constants.HighlightedTheme, Renderer: tc.renderer})
+
+		image, meta, err := stats.PeriodImage(t.Context(), tests.DefaultAccountNA, time.Now(), common.WithVehicleIDs("0"))
+		assert.NoError(t, err)
+		assert.Equal(t, tc.ext, image.Ext)
+		assert.Equal(t, tc.hint, meta.HighlightedTheme)
+
+		image, meta, err = stats.SessionImage(t.Context(), tests.DefaultAccountNA, time.Now())
+		assert.NoError(t, err)
+		assert.Equal(t, tc.ext, image.Ext)
+		assert.Equal(t, tc.hint, meta.HighlightedTheme)
+	}
+}
 
 func TestRenderPeriodV2(t *testing.T) {
 	env.LoadTestEnv(t)

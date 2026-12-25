@@ -91,8 +91,9 @@ func TestSyncAll(t *testing.T) {
 }
 
 func TestHandleEvent(t *testing.T) {
-	skus := constants.DiscordProductSKUs
-	defer func() { constants.DiscordProductSKUs = skus }()
+	skus, url := constants.DiscordProductSKUs, constants.RemoteRenderURL
+	defer func() { constants.DiscordProductSKUs, constants.RemoteRenderURL = skus, url }()
+	constants.RemoteRenderURL = ""
 	constants.DiscordProductSKUs = map[string][]string{products.WinterTheme: {"sku-1"}}
 
 	is := is.New(t)

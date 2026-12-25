@@ -8,6 +8,7 @@ import (
 
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/localization"
+	rendercommon "github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/client/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	prepare "github.com/cufee/aftermath/internal/stats/prepare/common/v1"
@@ -80,6 +81,7 @@ func (c *client) SessionCards(ctx context.Context, accountId string, from time.T
 		return session.Cards{}, meta, err
 	}
 	stop()
+	meta.Glossary = glossary
 
 	stop = meta.Timer("prepare#NewCards")
 
@@ -98,11 +100,9 @@ func (c *client) SessionImage(ctx context.Context, accountId string, from time.T
 		return render.Image{}, meta, err
 	}
 
-	theme, opts := c.imageOptions(ctx, accountId, &meta, o)
-	stop := meta.Timer("render#Session")
-	image, err := theme.Session(ctx, render.Session{Stats: meta.Stats["session"], Career: meta.Stats["career"], Cards: cards, Options: opts})
-	stop()
-	return image, meta, err
+	return c.renderImage(ctx, accountId, meta, o, func(theme render.Renderer, opts rendercommon.Options) (render.Image, error) {
+		return theme.Session(ctx, render.Session{Stats: meta.Stats["session"], Career: meta.Stats["career"], Cards: cards, Glossary: meta.Glossary, Options: opts})
+	})
 }
 
 func (c *client) EmptySessionCards(ctx context.Context, accountId string) (session.Cards, common.Metadata, error) {
