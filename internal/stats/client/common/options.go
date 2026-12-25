@@ -65,7 +65,7 @@ func (o requestOptions) RenderOpts(locale language.Tag) common.Options {
 			o.footerText = append(o.footerText, fmt.Sprintf("%s %s", logic.IntToRoman(vehicle.Tier), vehicle.Name(locale)))
 		}
 	}
-	return common.Options{VehicleIDs: o.VehicleIDs, FooterText: o.footerText}
+	return common.Options{Locale: locale, VehicleIDs: o.VehicleIDs, FooterText: o.footerText}
 }
 
 func (o requestOptions) PrepareOpts(printer func(string) string, locale language.Tag) []prepare.Option {

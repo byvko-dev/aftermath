@@ -4,13 +4,18 @@ import (
 	"context"
 	"errors"
 
+	"github.com/cufee/aftermath/internal/constants"
 	"github.com/cufee/aftermath/internal/database"
+	"github.com/cufee/aftermath/internal/products"
 	"github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	prepare "github.com/cufee/aftermath/internal/stats/prepare/replay/v1"
 	"github.com/cufee/aftermath/internal/stats/render"
+	"github.com/cufee/aftermath/internal/stats/render/remote"
 	replay "github.com/cufee/aftermath/internal/stats/render/replay/v1"
 	"github.com/cufee/aftermath/internal/stats/render/themes/spring2026"
+	renderv1 "github.com/cufee/aftermath/proto/aftermath/render/v1"
+	winterv1 "github.com/cufee/aftermath/proto/aftermath/render/winter/v1"
 )
 
 type Theme struct {
@@ -37,6 +42,19 @@ var Spring = Theme{ID: "spring2026", Renderer: spring2026.Theme()}
 
 var All = []Theme{Default, background, Spring}
 
+func init() {
+	if constants.RemoteRenderURL == "" {
+		return
+	}
+	All = append(All, Theme{
+		ID:        "winter",
+		ProductID: products.WinterTheme,
+		Renderer: remote.New(constants.RemoteRenderURL, &renderv1.Options{
+			Theme: &renderv1.Options_Winter{Winter: &winterv1.Theme{}},
+		}),
+	})
+}
+
 func Get(id string) (Theme, bool) {
 	for _, theme := range All {
 		if theme.ID == id {
@@ -44,6 +62,25 @@ func Get(id string) (Theme, bool) {
 		}
 	}
 	return Theme{}, false
+}
+
+// Available returns the themes a user can know about: free, for sale, or already owned.
+func Available(ctx context.Context, db database.Client, userID string) ([]Theme, error) {
+	var available []Theme
+	for _, theme := range All {
+		product, _ := products.Get(theme.ProductID)
+		if product.DiscordSKU == "" {
+			err := theme.checkAccess(ctx, db, userID)
+			if errors.Is(err, ErrLocked) {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+		available = append(available, theme)
+	}
+	return available, nil
 }
 
 var ErrLocked = errors.New("theme requires a product the user does not own")

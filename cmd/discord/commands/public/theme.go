@@ -1,7 +1,9 @@
 package public
 
 import (
+	"cmp"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/bwmarrin/discordgo"
@@ -15,26 +17,18 @@ import (
 	"github.com/cufee/aftermath/internal/stats/render/themes"
 )
 
-func buildThemeChoices() []builder.OptionChoice {
-	var choices []builder.OptionChoice
-	for _, theme := range themes.All {
-		choices = append(choices, builder.NewChoice(theme.ID, theme.ID))
-	}
-	return choices
+func themeName(ctx common.Context, theme themes.Theme) string {
+	return cmp.Or(ctx.Localize("command_theme_select_option_theme_choice_"+theme.ID+"_name"), theme.ID)
 }
 
-func themeListString(ctx common.Context, currentID string) string {
+func themeListString(ctx common.Context, available []themes.Theme, currentID string) string {
 	var lines []string
-	for _, theme := range themes.All {
-		name := ctx.Localize("command_theme_select_option_theme_choice_" + theme.ID + "_name")
-		if name == "" {
-			name = theme.ID
-		}
+	for _, theme := range available {
 		mark := "⬡ "
 		if theme.ID == currentID {
 			mark = "⬢ "
 		}
-		lines = append(lines, mark+name)
+		lines = append(lines, mark+themeName(ctx, theme))
 	}
 	return strings.Join(lines, "\n")
 }
@@ -50,7 +44,7 @@ func init() {
 					Params(builder.SetNameKey("command_theme_option_select_name"), builder.SetDescKey("command_theme_option_select_description")).
 					Options(
 						builder.NewOption("theme", discordgo.ApplicationCommandOptionString).
-							Choices(buildThemeChoices()...).
+							Autocomplete(). // the choices depend on the user
 							Required(),
 					),
 				builder.NewOption("clear", discordgo.ApplicationCommandOptionSubCommand).
@@ -59,19 +53,27 @@ func init() {
 			Handler(func(ctx common.Context) error {
 				subcommand, subOptions, _ := ctx.Options().Subcommand()
 				db, userID := ctx.Core().Database(), ctx.User().ID
+				available, err := themes.Available(ctx.Ctx(), db, userID)
+				if err != nil {
+					return ctx.Err(err, common.ApplicationError)
+				}
+
 				switch subcommand {
 				case "clear":
 					if err := db.SetUserTheme(ctx.Ctx(), userID, nil); err != nil {
 						return ctx.Err(err, common.ApplicationError)
 					}
-					return ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, "")).Send()
+					return ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, available, "")).Send()
 
 				case "select":
 					selected, _ := common.GetOption[string](subOptions, "theme")
-					theme, ok := themes.Get(selected)
-					if !ok {
+					i := slices.IndexFunc(available, func(t themes.Theme) bool {
+						return t.ID == selected || strings.EqualFold(themeName(ctx, t), strings.TrimSpace(selected))
+					})
+					if i < 0 {
 						return ctx.Reply().IsError(common.UserError).Send("command_theme_not_found")
 					}
+					theme := available[i]
 
 					hint, err := theme.Set(ctx.Ctx(), db, userID)
 					if errors.Is(err, themes.ErrLocked) {
@@ -85,7 +87,7 @@ func init() {
 					if err != nil {
 						return ctx.Err(err, common.ApplicationError)
 					}
-					reply := ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, theme.ID)).Hint(hint)
+					reply := ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, available, theme.ID)).Hint(hint)
 					if theme.ProductID != "" {
 						if _, verified := ctx.User().Connection(models.ConnectionTypeWargaming, new(true), nil); !verified {
 							reply = reply.Text("command_theme_verify_account")
@@ -97,4 +99,35 @@ func init() {
 				}
 			}),
 	)
+
+	commands.LoadedPublic.Add(
+		builder.NewCommand("autocomplete_theme").
+			ComponentType(func(s string) bool { return s == "autocomplete_theme_select_theme" }).
+			Handler(func(ctx common.Context) error {
+				available, err := themes.Available(ctx.Ctx(), ctx.Core().Database(), ctx.User().ID)
+				if err != nil {
+					return ctx.Err(err, common.ApplicationError)
+				}
+				_, subOptions, _ := ctx.Options().Subcommand()
+				typed, _ := common.GetOption[string](subOptions, "theme")
+				return ctx.Reply().Choices(themeChoices(ctx, available, typed)...).Send()
+			}),
+	)
+}
+
+// themeChoices returns the themes that match what the user typed, or all of them when nothing does.
+func themeChoices(ctx common.Context, available []themes.Theme, typed string) []*discordgo.ApplicationCommandOptionChoice {
+	typed = strings.ToLower(strings.TrimSpace(typed))
+	var all, matching []*discordgo.ApplicationCommandOptionChoice
+	for _, theme := range available {
+		choice := &discordgo.ApplicationCommandOptionChoice{Name: themeName(ctx, theme), Value: theme.ID}
+		all = append(all, choice)
+		if strings.Contains(strings.ToLower(choice.Name), typed) {
+			matching = append(matching, choice)
+		}
+	}
+	if len(matching) == 0 {
+		return all
+	}
+	return matching
 }

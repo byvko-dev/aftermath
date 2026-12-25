@@ -3,6 +3,8 @@ package products
 
 import (
 	"slices"
+
+	"github.com/cufee/aftermath/internal/constants"
 )
 
 type Product struct {
@@ -13,7 +15,12 @@ type Product struct {
 const WinterTheme = "theme-winter"
 
 func All() []Product {
-	return []Product{{ID: WinterTheme}}
+	winter := Product{ID: WinterTheme}
+	skus := constants.DiscordProductSKUs[WinterTheme]
+	if constants.RemoteRenderURL != "" && len(skus) > 0 {
+		winter.DiscordSKU = skus[0]
+	}
+	return []Product{winter}
 }
 
 func ForSale() []Product {

@@ -241,6 +241,7 @@ command_theme_select_option_theme_description: "Pick a theme to apply to your st
 command_theme_select_option_theme_choice_default_name: "Frosty Classic"
 command_theme_select_option_theme_choice_background_name: "Custom Background"
 command_theme_select_option_theme_choice_spring2026_name: "Sakura Flutter"
+command_theme_select_option_theme_choice_winter_name: "Operation Snowstorm"
 command_theme_option_clear_name: "clear"
 command_theme_option_clear_description: "Clear your selection and let Aftermath choose a theme automatically"
 command_theme_current_fmt: |-
@@ -253,7 +254,7 @@ command_theme_background_missing: "You do not have a background image yet. Uploa
 command_shop_name: "shop"
 command_shop_description: "Browse the Aftermath shop"
 command_shop_message: "Everything that is free today stays free. Purchases help keep Aftermath running."
-product_theme-winter_name: "Winter"
+product_theme-winter_name: "Operation Snowstorm"
 product_theme-winter_description: "an animated winter scene for your stats images"
 theme_highlighted_hint: "Woah! This image uses a seasonal theme! Use `/theme` to learn more."
 automod_unverified_user_message_deleted_fmt: |-

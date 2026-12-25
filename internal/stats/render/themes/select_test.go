@@ -185,6 +185,31 @@ func TestPaidThemes(t *testing.T) {
 	require.True(t, automatic)
 }
 
+func TestAvailable(t *testing.T) {
+	paid := Theme{ID: "paid", ProductID: products.WinterTheme}
+	all, skus, url := All, constants.DiscordProductSKUs, constants.RemoteRenderURL
+	t.Cleanup(func() { All, constants.DiscordProductSKUs, constants.RemoteRenderURL = all, skus, url })
+	constants.DiscordProductSKUs, constants.RemoteRenderURL = nil, "http://render"
+	All = []Theme{Default, paid, Spring}
+
+	available := func(userID string) []string {
+		t.Helper()
+		db := selectDB{entitled: map[string]models.UserEntitlements{"owner": {models.NewGrant("owner", paid.ProductID)}}}
+		themes, err := Available(t.Context(), db, userID)
+		require.NoError(t, err)
+		var ids []string
+		for _, theme := range themes {
+			ids = append(ids, theme.ID)
+		}
+		return ids
+	}
+	require.Equal(t, []string{Default.ID, Spring.ID}, available("viewer"))
+	require.Equal(t, []string{Default.ID, paid.ID, Spring.ID}, available("owner"))
+
+	constants.DiscordProductSKUs = map[string][]string{paid.ProductID: {"sku"}}
+	require.Equal(t, []string{Default.ID, paid.ID, Spring.ID}, available("viewer"))
+}
+
 func TestPaidThemesHaveProducts(t *testing.T) {
 	for _, theme := range All {
 		if theme.ProductID != "" {

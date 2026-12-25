@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/png"
 
+	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	"github.com/cufee/aftermath/internal/stats/prepare/period/v1"
@@ -19,16 +20,18 @@ type Renderer interface {
 }
 
 type Period struct {
-	Stats   fetch.AccountStatsOverPeriod
-	Cards   period.Cards
-	Options common.Options
+	Stats    fetch.AccountStatsOverPeriod
+	Cards    period.Cards
+	Glossary map[string]models.Vehicle
+	Options  common.Options
 }
 
 type Session struct {
-	Stats   fetch.AccountStatsOverPeriod
-	Career  fetch.AccountStatsOverPeriod
-	Cards   session.Cards
-	Options common.Options
+	Stats    fetch.AccountStatsOverPeriod
+	Career   fetch.AccountStatsOverPeriod
+	Cards    session.Cards
+	Glossary map[string]models.Vehicle
+	Options  common.Options
 }
 
 // Image is an encoded image, Ext is the file extension without a dot

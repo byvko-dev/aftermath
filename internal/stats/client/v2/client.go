@@ -6,6 +6,7 @@ import (
 
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/external/wargaming"
+	"github.com/cufee/aftermath/internal/log"
 	rendercommon "github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/client/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
@@ -42,11 +43,22 @@ func NewClient(fetch fetch.Client, database database.Client, wargaming wargaming
 	return &client{fetch, wargaming, database, locale}
 }
 
-func (c *client) imageOptions(ctx context.Context, accountID string, meta *common.Metadata, o common.RequestOptions) (themes.Theme, rendercommon.Options) {
+func (c *client) renderImage(ctx context.Context, accountID string, meta common.Metadata, o common.RequestOptions,
+	draw func(render.Renderer, rendercommon.Options) (render.Image, error),
+) (render.Image, common.Metadata, error) {
 	opts := o.Options()
 	stop := meta.Timer("themes#Select")
 	theme, highlighted := themes.Select(ctx, c.database, accountID, opts.RequesterID)
 	stop()
-	meta.HighlightedTheme = highlighted
-	return theme, opts.RenderOpts(c.locale)
+	options := opts.RenderOpts(c.locale)
+
+	stop = meta.Timer("render#Image")
+	image, err := draw(theme, options)
+	meta.HighlightedTheme = err == nil && highlighted
+	if err != nil && theme.ID != themes.Default.ID {
+		log.Err(err).Str("theme", theme.ID).Msg("failed to render stats image, using default theme")
+		image, err = draw(themes.Default, options)
+	}
+	stop()
+	return image, meta, err
 }

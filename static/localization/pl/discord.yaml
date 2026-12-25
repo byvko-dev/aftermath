@@ -241,6 +241,7 @@ command_theme_select_option_theme_description: "Wybierz motyw do zastosowania w 
 command_theme_select_option_theme_choice_default_name: "Frosty Classic"
 command_theme_select_option_theme_choice_background_name: "Własne tło"
 command_theme_select_option_theme_choice_spring2026_name: "Sakura Flutter"
+command_theme_select_option_theme_choice_winter_name: "Operation Snowstorm"
 command_theme_option_clear_name: "wyczyść"
 command_theme_option_clear_description: "Wyczyść wybór i pozwól Aftermath automatycznie wybrać motyw"
 command_theme_current_fmt: |-
@@ -253,7 +254,7 @@ command_theme_background_missing: "Nie masz jeszcze obrazu tła. Prześlij go za
 command_shop_name: "sklep"
 command_shop_description: "Przeglądaj sklep Aftermath"
 command_shop_message: "Wszystko, co jest dziś darmowe, pozostanie darmowe. Zakupy pomagają utrzymać Aftermath."
-product_theme-winter_name: "Zima"
+product_theme-winter_name: "Operation Snowstorm"
 product_theme-winter_description: "animowana zimowa sceneria na obrazach statystyk"
 theme_highlighted_hint: "O! Ten obraz używa sezonowego motywu! Użyj `/theme`, aby dowiedzieć się więcej."
 automod_unverified_user_message_deleted_fmt: |-
