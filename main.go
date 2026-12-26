@@ -183,7 +183,11 @@ func main() {
 	}
 
 	// will handle all GET routes with a wildcard
-	frontendHandlers, err := frontend.Handlers(liveCoreClient)
+	discordClient, err := rest.NewClient(constants.DiscordPrimaryToken, restObserver)
+	if err != nil {
+		log.Fatal().Err(err).Msg("rest#NewClient failed")
+	}
+	frontendHandlers, err := frontend.Handlers(liveCoreClient, discordClient)
 	if err != nil {
 		log.Fatal().Err(err).Msg("frontend#Handlers failed")
 	}

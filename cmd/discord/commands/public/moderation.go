@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/bwmarrin/discordgo"
 	"github.com/cufee/aftermath/cmd/discord/commands"
 	"github.com/cufee/aftermath/cmd/discord/commands/builder"
 	"github.com/cufee/aftermath/cmd/discord/common"
 	"github.com/cufee/aftermath/cmd/discord/middleware"
+	"github.com/cufee/aftermath/cmd/discord/moderation"
 	"github.com/cufee/aftermath/internal/constants"
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
@@ -17,40 +17,18 @@ import (
 	"github.com/cufee/aftermath/internal/stats/render/themes"
 )
 
-// The argument is the id of the moderation request.
-const (
-	approveImageID common.ComponentID = "moderation_image_approve_button"
-	declineImageID common.ComponentID = "moderation_image_decline_button"
-	banUploaderID  common.ComponentID = "moderation_image_feature_ban_button"
-)
-
 const (
 	actionApprove = "approve"
 	actionDecline = "decline"
 	actionBan     = "feature-ban"
 )
 
-// moderationContentID is where a request keeps the id of the submitted content.
-const moderationContentID = "content"
-
-// moderationMessage asks moderators to review an image.
-func moderationMessage(ctx common.Context, request models.ModerationRequest, file []byte) common.Reply {
-	return ctx.Reply().
-		Component(discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-			discordgo.Button{Style: discordgo.SuccessButton, Label: "Approved", CustomID: approveImageID.With(request.ID)},
-			discordgo.Button{Style: discordgo.PrimaryButton, Label: "Decline", CustomID: declineImageID.With(request.ID)},
-			discordgo.Button{Style: discordgo.DangerButton, Label: "Feature Ban", CustomID: banUploaderID.With(request.ID)},
-		}}).
-		Format("## New Moderation Request\n### *%s*\n**ID**: `%s`\n**User:** <@%s>\nPlease review the attached image and use the buttons below to take an action.\n- We should not allow any kind of NSFW or suggestive content - this includes an intent. If there is something ever remotely sus, decline it.\n- Some users will upload NSFW content or attempt to scribble over the image to bypass the filer. In such cases, we should issue a permanent feature ban.\n*A feature ban will disable all content uploading features of the user for %s.*", request.ReferenceID, request.ID, request.RequestorID, constants.DefaultFeatureBanDuration.String()).
-		File(file, request.ReferenceID+".png")
-}
-
 func init() {
 	commands.LoadedPublic.Add(
 		builder.NewCommand("moderation_image_action_button").
 			Middleware(middleware.RequirePermissions(permissions.ContentModerator, permissions.UseTextCommands)).
 			ComponentType(func(customID string) bool {
-				return approveImageID.Matches(customID) || declineImageID.Matches(customID) || banUploaderID.Matches(customID)
+				return moderation.ApproveImageID.Matches(customID) || moderation.DeclineImageID.Matches(customID) || moderation.BanUploaderID.Matches(customID)
 			}).
 			Handler(func(ctx common.Context) error {
 				data, ok := ctx.ComponentData()
@@ -68,11 +46,11 @@ func init() {
 
 				var action string
 				switch {
-				case approveImageID.Matches(data.CustomID):
+				case moderation.ApproveImageID.Matches(data.CustomID):
 					action = actionApprove
-				case declineImageID.Matches(data.CustomID):
+				case moderation.DeclineImageID.Matches(data.CustomID):
 					action = actionDecline
-				case banUploaderID.Matches(data.CustomID):
+				case moderation.BanUploaderID.Matches(data.CustomID):
 					action = actionBan
 				}
 				requestID := common.ComponentArg(data.CustomID, 0)
@@ -88,10 +66,7 @@ func init() {
 				if request.ActionStatus != models.ModerationStatusSubmitted {
 					return ctx.Reply().Hint("no action was performed").Send("This moderation request was already reviewed", "result: "+string(request.ActionStatus), fmt.Sprintf("moderator: <@%s>", *request.ModeratorID))
 				}
-				var contentID string
-				if id, ok := request.Data[moderationContentID].(string); ok {
-					contentID = id
-				}
+				contentID := moderation.ContentID(request)
 				if contentID == "" {
 					return ctx.Reply().Hint("no action was performed").Send("Failed to get content id from request")
 				}

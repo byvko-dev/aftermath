@@ -1,0 +1,231 @@
+package themes
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/cufee/aftermath/cmd/frontend/handler"
+	"github.com/cufee/aftermath/internal/constants"
+	"github.com/cufee/aftermath/internal/database"
+	"github.com/cufee/aftermath/internal/database/models"
+	"github.com/cufee/aftermath/internal/external/images"
+	"github.com/cufee/aftermath/internal/permissions"
+	"github.com/cufee/aftermath/internal/stats/render/themes"
+)
+
+type choiceProps struct {
+	path     string
+	pictures string
+	title    string
+	choices  []themes.Choice
+	current  string
+}
+
+func newChoice(ctx *handler.Context, user *models.User, theme themes.Theme, setting themes.ChoiceSetting) (templ.Component, error) {
+	text, err := settingTexts(setting)
+	if err != nil {
+		return nil, err
+	}
+	choices, err := setting.Choices(ctx.Context)
+	if err != nil {
+		return nil, err
+	}
+	current, err := ctx.Database().GetUserContentByType(ctx.Context, user.ID, setting.Key())
+	if err != nil && !database.IsNotFound(err) {
+		return nil, err
+	}
+	return choice(choiceProps{
+		path:     settingPath(theme, setting),
+		pictures: picturesPath + "/" + string(setting.Key()),
+		title:    text(textTitle),
+		choices:  choices,
+		current:  string(current.Value),
+	}), nil
+}
+
+templ choice(props choiceProps) {
+	<form hx-put={ props.path + "/" } hx-trigger="change" hx-target="#theme-preview" hx-swap="outerHTML" class="flex flex-col gap-3">
+		<h2 class="text-xl font-bold text-white">{ props.title }</h2>
+		<div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+			for _, option := range props.choices {
+				<label class="relative cursor-pointer rounded-md overflow-hidden bg-base-200 hover:bg-base-300 transition-colors ring-2 ring-transparent has-[:checked]:ring-[oklch(var(--p))] has-[:focus-visible]:ring-white">
+					<input type="radio" name="value" value={ option.Value } checked?={ option.Value == props.current } class="sr-only"/>
+					<div class="aspect-[7/5] bg-base-300">
+						<img src={ props.pictures + "/" + option.Value + ".webp" } class="w-full h-full object-cover" alt=""/>
+					</div>
+					<span class="block px-3 py-2 text-sm font-bold">{ option.Name }</span>
+				</label>
+			}
+		</div>
+	</form>
+}
+
+// Image is an image setting. The state depends on what the user did last.
+type Image struct {
+	theme   themes.Theme
+	setting themes.ImageSetting
+	title   string
+	hint    string
+
+	exists    bool
+	canUpload bool // false when a moderator took this away
+	canRemove bool
+	inReview  bool
+	retryAt   time.Time
+
+	UploadID string // an upload that can be submitted for review
+	Error    string
+}
+
+func NewImage(ctx *handler.Context, user *models.User, theme themes.Theme, setting themes.ImageSetting) (Image, error) {
+	image := Image{
+		theme:     theme,
+		setting:   setting,
+		canUpload: user.HasPermission(permissions.CreatePersonalContent, permissions.UpdatePersonalContent),
+		canRemove: user.HasPermission(permissions.RemovePersonalContent),
+	}
+	text, err := settingTexts(setting)
+	if err != nil {
+		return Image{}, err
+	}
+	image.title, image.hint = text(textTitle), text(textHint)
+
+	image.exists, err = ctx.Database().HasUserContent(ctx.Context, user.ID, setting.Key())
+	if err != nil {
+		return Image{}, err
+	}
+
+	var tooSoon themes.UploadTooSoonError
+	err = themes.CheckUpload(ctx.Context, ctx.Database(), user.ID, setting)
+	switch {
+	case errors.Is(err, themes.ErrUploadPending):
+		image.inReview = true
+	case errors.As(err, &tooSoon):
+		image.retryAt = tooSoon.RetryAt
+	case err != nil:
+		return Image{}, err
+	}
+	return image, nil
+}
+
+templ (i Image) section() {
+	<div id={ i.id() } class="flex flex-col gap-3">
+		<div class="flex flex-row items-center justify-between gap-2">
+			<h2 class="text-xl font-bold text-white">{ i.title }</h2>
+			if i.exists && i.canRemove {
+				<button
+					type="button"
+					hx-delete={ settingPath(i.theme, i.setting) + "/" }
+					hx-target={ "#" + i.id() }
+					hx-swap="outerHTML"
+					class="btn btn-sm btn-neutral"
+				>Remove</button>
+			}
+		</div>
+		<p class="text-base-content/80">{ i.hint }</p>
+		if i.Error != "" {
+			<p role="alert" class="text-error">{ i.Error }</p>
+		}
+		switch {
+			case !i.canUpload:
+				<p class="text-base-content/60">You cannot upload images at the moment.</p>
+			case i.inReview:
+				<p class="font-bold">Your image is waiting for review. Aftermath will message you on Discord.</p>
+			case i.UploadID != "":
+				<form
+					hx-post={ settingPath(i.theme, i.setting) + "/submit/" }
+					hx-target={ "#" + i.id() }
+					hx-swap="outerHTML"
+					hx-disabled-elt="find button"
+					class="flex flex-col gap-3"
+				>
+					<input type="hidden" name="upload" value={ i.UploadID }/>
+					<p>This is only a preview. A moderator has to approve your image before it shows up on your stats.</p>
+					<button type="submit" class="btn btn-primary self-start">Submit for review</button>
+				</form>
+				@i.picker("Choose another image")
+			case !i.retryAt.IsZero():
+				<p class="text-base-content/60">You can upload another image { waitText(time.Until(i.retryAt)) }.</p>
+			default:
+				if i.exists {
+					@i.picker("Replace your image")
+				} else {
+					@i.picker("Choose an image")
+				}
+		}
+	</div>
+}
+
+templ (i Image) picker(label string) {
+	<form
+		hx-post={ settingPath(i.theme, i.setting) + "/upload/" }
+		hx-encoding="multipart/form-data"
+		hx-trigger="change"
+		hx-target={ "#" + i.id() }
+		hx-swap="outerHTML"
+		class="flex flex-col gap-1"
+	>
+		<label class="flex flex-col gap-1">
+			<span class="text-sm">{ label }</span>
+			<input
+				type="file"
+				name="image"
+				accept="image/png,image/jpeg"
+				required
+				onchange={ limitFileSize(constants.ImageUploadMaxSize, tooLargeText()) }
+				class="file-input file-input-bordered w-full"
+			/>
+		</label>
+		<span class="text-sm text-base-content/60">JPEG or PNG, up to { fmt.Sprint(constants.ImageUploadMaxSize / 1_000_000) } MB</span>
+	</form>
+}
+
+// limitFileSize stops the form from uploading a file the server would not accept.
+script limitFileSize(max int64, message string) {
+	const file = event.target.files[0];
+	event.target.setCustomValidity(file && file.size > max ? message : "");
+	event.target.reportValidity();
+}
+
+func tooLargeText() string {
+	return fmt.Sprintf("This image is larger than %d MB.", constants.ImageUploadMaxSize/1_000_000)
+}
+
+func (i Image) id() string {
+	return "setting-" + string(i.setting.Key())
+}
+
+// ImageResponse shows the new state of a setting, and the card that goes with it.
+templ ImageResponse(i Image) {
+	@i.section()
+	@swapPreview(i.theme, i.setting, i.UploadID)
+}
+
+func waitText(wait time.Duration) string {
+	hours := int(wait.Round(time.Hour).Hours())
+	switch {
+	case hours < 1:
+		return "in less than an hour"
+	case hours == 1:
+		return "in an hour"
+	default:
+		return fmt.Sprintf("in %d hours", hours)
+	}
+}
+
+// UploadErrorText explains why an image was not accepted.
+func UploadErrorText(err error) (string, bool) {
+	switch {
+	case errors.Is(err, handler.ErrFileTooLarge):
+		return tooLargeText(), true
+	case errors.Is(err, images.ErrUnsupportedImageFormat):
+		return "This file is not a JPEG or PNG image.", true
+	case errors.Is(err, images.ErrInvalidImage):
+		return "Aftermath was not able to read this image. Try a different one.", true
+	case database.IsNotFound(err):
+		return "This preview has expired. Choose your image again.", true
+	default:
+		return "", false
+	}
+}

@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -90,6 +91,26 @@ func (ctx *Context) FormValues() (url.Values, error) {
 	}
 	ctx.formParsed = true
 	return ctx.r.Form, nil
+}
+
+/*
+Reads a file from a multipart form. Returns ErrFileTooLarge when it has more than maxSize bytes
+*/
+func (ctx *Context) File(key string, maxSize int64) ([]byte, error) {
+	// a little more than the limit is accepted, a cut connection would not tell the user what is wrong
+	ctx.r.Body = http.MaxBytesReader(ctx.w, ctx.r.Body, maxSize*4)
+	file, header, err := ctx.r.FormFile(key)
+	if tooLarge := new(http.MaxBytesError); errors.As(err, &tooLarge) {
+		return nil, ErrFileTooLarge
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	if header.Size > maxSize {
+		return nil, ErrFileTooLarge
+	}
+	return io.ReadAll(file)
 }
 func (ctx *Context) Path(key string) string {
 	return ctx.r.PathValue(key)
@@ -220,6 +241,12 @@ func (ctx *Context) JSON(data any) error {
 		ctx.w.Write(fmt.Appendf(nil, `{"error":"%s"}`, err.Error()))
 	}
 	return nil
+}
+
+func (ctx *Context) Data(contentType string, data []byte) error {
+	ctx.w.Header().Set("Content-Type", contentType)
+	_, err := ctx.w.Write(data)
+	return err
 }
 
 func (ctx *Context) Redirect(path string, code int) error {

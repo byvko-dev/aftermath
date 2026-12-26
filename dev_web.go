@@ -48,7 +48,7 @@ func main() {
 	pubsub := realtime.NewClient()
 
 	coreClient := core.NewClient(tests.StaticTestingFetch(), nil, tests.StaticTestingDatabase(), pubsub)
-	handlers, err := frontend.Handlers(coreClient)
+	handlers, err := frontend.Handlers(coreClient, nil) // images cannot be submitted for review
 	if err != nil {
 		panic(err)
 	}
