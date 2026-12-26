@@ -27,10 +27,10 @@ type overviewCardStyle struct {
 	styleBlock func(block prepare.StatsBlock[session.BlockData, string]) blockStyle
 }
 
-func newOverviewCardStyle(theme common.Theme) overviewCardStyle {
+func newOverviewCardStyle(theme common.CardStyle) overviewCardStyle {
 	return overviewCardStyle{
 		styleBlock: newStyleOverviewBlock(theme),
-		card: common.ApplyTheme(style.Style{
+		card: theme.Card(style.Style{
 			Debug: debugOverviewCards,
 
 			Direction:      style.DirectionHorizontal,
@@ -44,7 +44,7 @@ func newOverviewCardStyle(theme common.Theme) overviewCardStyle {
 
 			GrowHorizontal: true,
 			Gap:            15,
-		}, theme.Card),
+		}),
 	}
 }
 
@@ -86,7 +86,7 @@ func (overviewCardStyle) column(column session.OverviewColumn) style.Style {
 	}
 }
 
-func newStyleOverviewBlock(theme common.Theme) func(prepare.StatsBlock[session.BlockData, string]) blockStyle {
+func newStyleOverviewBlock(theme common.CardStyle) func(prepare.StatsBlock[session.BlockData, string]) blockStyle {
 	return func(block prepare.StatsBlock[session.BlockData, string]) blockStyle {
 		defaultStyle := blockStyle{
 			wrapper: style.Style{},
@@ -99,14 +99,16 @@ func newStyleOverviewBlock(theme common.Theme) func(prepare.StatsBlock[session.B
 				AlignItems:     style.AlignItemsCenter,
 				JustifyContent: style.JustifyContentCenter,
 			},
-			value: common.ApplyTheme(style.Style{
+			value: style.Style{
 				Debug: debugOverviewCards,
 				Font:  common.FontLarge(),
-			}, theme.TextPrimary()),
-			label: common.ApplyTheme(style.Style{
+				Color: theme.TextPrimary,
+			},
+			label: style.Style{
 				Font:       common.FontSmall(),
 				PaddingTop: -5,
-			}, theme.TextAlt()),
+				Color:      theme.TextAlt,
+			},
 		}
 
 		switch block.Tag {
@@ -130,15 +132,17 @@ func newStyleOverviewBlock(theme common.Theme) func(prepare.StatsBlock[session.B
 					JustifyContent: style.JustifyContentEnd,
 					Gap:            0,
 				},
-				value: common.ApplyTheme(style.Style{
+				value: style.Style{
 					Debug:      debugOverviewCards,
 					PaddingTop: -6,
 					Font:       common.FontXL(),
-				}, theme.TextPrimary()),
-				label: common.ApplyTheme(style.Style{
+					Color:      theme.TextPrimary,
+				},
+				label: style.Style{
 					Font:       common.FontSmall(),
 					PaddingTop: -6,
-				}, theme.TextAlt()),
+					Color:      theme.TextAlt,
+				},
 			}
 		default:
 			return defaultStyle

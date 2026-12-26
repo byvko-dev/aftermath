@@ -1,9 +1,11 @@
 package images
 
 import (
+	"bytes"
 	"context"
-
 	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
 	"net/http"
 	"net/url"
@@ -20,7 +22,8 @@ var ErrUnsupportedImageFormat = errors.New("unsupported image format")
 
 var remoteImageClient = http.DefaultClient
 
-func SafeLoadFromURL(ctx context.Context, url *url.URL, maxSize int64) (image.Image, error) {
+// SafeLoadFromURL returns a JPEG or PNG file.
+func SafeLoadFromURL(ctx context.Context, url *url.URL, maxSize int64) ([]byte, error) {
 	req, err := http.NewRequest("GET", url.String(), nil)
 	if err != nil {
 		return nil, ErrInvalidImage
@@ -49,7 +52,11 @@ func SafeLoadFromURL(ctx context.Context, url *url.URL, maxSize int64) (image.Im
 		return nil, errors.Wrap(ErrInvalidImage, "image too large")
 	}
 
-	img, format, err := image.Decode(io.LimitReader(res.Body, maxSize))
+	file, err := io.ReadAll(io.LimitReader(res.Body, maxSize))
+	if err != nil {
+		return nil, err
+	}
+	_, format, err := image.DecodeConfig(bytes.NewReader(file))
 	if err != nil {
 		if errors.Is(err, image.ErrFormat) {
 			return nil, ErrUnsupportedImageFormat
@@ -61,5 +68,5 @@ func SafeLoadFromURL(ctx context.Context, url *url.URL, maxSize int64) (image.Im
 		return nil, ErrUnsupportedImageFormat
 	}
 
-	return img, nil
+	return file, nil
 }

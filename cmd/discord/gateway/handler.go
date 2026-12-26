@@ -11,6 +11,17 @@ import (
 	"github.com/cufee/aftermath/internal/log"
 )
 
+// Tracked runs a handler only while this replica holds the gateway lease. Shutdown waits for it to finish.
+func Tracked[T any](client *gatewayClient, handler func(e *T)) func(s *discordgo.Session, e *T) {
+	return func(_ *discordgo.Session, e *T) {
+		if !client.beginEvent() {
+			return
+		}
+		defer client.core.Background().Done()
+		handler(e)
+	}
+}
+
 func ToGatewayHandler[T any](client *gatewayClient, handler common.EventHandler[T]) func(s *discordgo.Session, e *T) {
 	return func(s *discordgo.Session, e *T) {
 		if !client.beginEvent() {

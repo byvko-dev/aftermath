@@ -1,7 +1,6 @@
 package public
 
 import (
-	"bytes"
 	"net/url"
 	"strings"
 
@@ -66,12 +65,7 @@ func init() {
 					return ctx.Err(err, common.ApplicationError)
 				}
 
-				var buf bytes.Buffer
-				err = image.PNG(&buf)
-				if err != nil {
-					return ctx.Err(err, common.ApplicationError)
-				}
-				return ctx.Reply().WithAds().Hint(hintMessage).File(buf.Bytes(), "replay_command_by_aftermath.png").Send()
+				return ctx.Reply().WithAds().Hint(hintMessage).File(image.Data, "replay_command_by_aftermath."+image.Ext).Send()
 			}),
 	)
 

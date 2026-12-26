@@ -109,13 +109,8 @@ templ index(connections []components.ConnectionWithAccount, defaultConnID string
 				</div>
 			}
 		</div>
-		<div class="flex flex-row flex-wrap items-center justify-center gap-2">
-			<span class="text-2xl font-bold text-center">
-				Custom Widgets { fmt.Sprintf("%d/%d", len(widgets),widgetsLimit) }
-			</span>
-			<span class="badge badge-outline badge-info font-bold">
-				BETA
-			</span>
+		<div class="text-2xl font-bold text-center">
+			Custom Widgets (Beta) { fmt.Sprintf("%d/%d", len(widgets),widgetsLimit) }
 		</div>
 		<div class="flex flex-col md:flex-row md:flex-wrap gap-2 w-full">
 			for _, widget:= range widgets {

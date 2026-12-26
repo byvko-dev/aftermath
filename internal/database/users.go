@@ -14,9 +14,7 @@ import (
 
 type userOpts struct {
 	get struct {
-		content       bool
-		connections   bool
-		subscriptions bool
+		connections bool
 	}
 	insert struct {
 		username        *string
@@ -40,16 +38,6 @@ type UserQueryOption func(*userOpts)
 func WithConnections() UserQueryOption {
 	return func(ugo *userOpts) {
 		ugo.get.connections = true
-	}
-}
-func WithSubscriptions() UserQueryOption {
-	return func(ugo *userOpts) {
-		ugo.get.subscriptions = true
-	}
-}
-func WithContent() UserQueryOption {
-	return func(ugo *userOpts) {
-		ugo.get.content = true
 	}
 }
 
@@ -101,14 +89,19 @@ func (c *client) GetOrCreateUserByID(ctx context.Context, id string, opts ...Use
 	stmt := t.User.
 		INSERT(t.User.AllColumns).
 		MODEL(user).
+		ON_CONFLICT(t.User.ID).DO_NOTHING().
 		RETURNING(t.User.AllColumns)
 
 	err = c.query(ctx, stmt, &user)
+	if IsNotFound(err) {
+		// created by another request
+		return c.GetUserByID(ctx, id, opts...)
+	}
 	if err != nil {
 		return models.User{}, err
 	}
 
-	return models.ToUser(&user, nil, nil, nil, nil), nil
+	return models.ToUser(&user, nil, nil), nil
 }
 
 /*
@@ -121,17 +114,9 @@ func (c *client) GetUserByID(ctx context.Context, id string, opts ...UserQueryOp
 	var from s.ReadableTable = t.User.LEFT_JOIN(t.UserRestriction, t.UserRestriction.UserID.EQ(t.User.ID))
 	projections := []s.Projection{t.UserRestriction.AllColumns}
 
-	if options.get.subscriptions {
-		from = from.LEFT_JOIN(t.UserSubscription, t.UserSubscription.UserID.EQ(t.User.ID))
-		projections = append(projections, t.UserSubscription.AllColumns)
-	}
 	if options.get.connections {
 		from = from.LEFT_JOIN(t.UserConnection, t.UserConnection.UserID.EQ(t.User.ID))
 		projections = append(projections, t.UserConnection.AllColumns)
-	}
-	if options.get.content {
-		from = from.LEFT_JOIN(t.UserContent, t.UserContent.UserID.EQ(t.User.ID))
-		projections = append(projections, t.UserContent.AllColumns)
 	}
 
 	stmt := s.
@@ -142,17 +127,14 @@ func (c *client) GetUserByID(ctx context.Context, id string, opts ...UserQueryOp
 	var record struct {
 		m.User
 		Restrictions []m.UserRestriction
-
-		Content       []m.UserContent
-		Connections   []m.UserConnection
-		Subscriptions []m.UserSubscription
+		Connections  []m.UserConnection
 	}
 	err := c.query(ctx, stmt, &record)
 	if err != nil {
 		return models.User{}, err
 	}
 
-	return models.ToUser(&record.User, record.Connections, record.Subscriptions, record.Content, record.Restrictions), nil
+	return models.ToUser(&record.User, record.Connections, record.Restrictions), nil
 }
 
 func (c *client) UpdateUserAutomodVerified(ctx context.Context, id string, verified bool) error {
@@ -171,7 +153,7 @@ func (c *client) UpdateUserAutomodVerified(ctx context.Context, id string, verif
 type connectionOpts struct {
 	get struct {
 		kind      *models.ConnectionType
-		reference string
+		reference *string
 		verified  *bool
 		selected  *bool
 	}
@@ -209,7 +191,7 @@ func ConnectionSelected(selected bool) ConnectionQueryOption {
 
 func ConnectionReferenceID(reference string) ConnectionQueryOption {
 	return func(ugo *connectionOpts) {
-		ugo.get.reference = reference
+		ugo.get.reference = &reference
 	}
 }
 
@@ -227,17 +209,25 @@ func (c *client) GetUserConnection(ctx context.Context, id string) (models.UserC
 	return models.ToUserConnection(&record), nil
 }
 
-func (c *client) SetReferenceConnectionsUnverified(ctx context.Context, referenceID string) error {
-	stmt := t.UserConnection.
-		UPDATE(t.UserConnection.Verified).
-		WHERE(t.UserConnection.ReferenceID.EQ(s.String(referenceID))).
-		SET(t.UserConnection.Verified.SET(s.Bool(false)))
+// SetReferenceConnectionVerified makes the user the only verified owner of a reference, it returns ErrNotFound if they are not linked to it
+func (c *client) SetReferenceConnectionVerified(ctx context.Context, kind models.ConnectionType, referenceID, userID string) error {
+	reference := s.AND(t.UserConnection.Type.EQ(s.String(string(kind))), t.UserConnection.ReferenceID.EQ(s.String(referenceID)))
+	return c.withTx(ctx, func(tx *transaction) error {
+		_, err := tx.exec(ctx, t.UserConnection.
+			UPDATE(t.UserConnection.Verified).
+			WHERE(reference).
+			SET(t.UserConnection.Verified.SET(s.Bool(false))))
+		if err != nil {
+			return err
+		}
 
-	_, err := c.exec(ctx, stmt)
-	if err != nil {
-		return err
-	}
-	return nil
+		var updated m.UserConnection
+		return tx.query(ctx, t.UserConnection.
+			UPDATE(t.UserConnection.Verified).
+			WHERE(s.AND(reference, t.UserConnection.UserID.EQ(s.String(userID)))).
+			SET(t.UserConnection.Verified.SET(s.Bool(true))).
+			RETURNING(t.UserConnection.ID), &updated)
+	})
 }
 
 func (c *client) FindUserConnections(ctx context.Context, opts ...ConnectionQueryOption) ([]models.UserConnection, error) {
@@ -256,8 +246,8 @@ func (c *client) FindUserConnections(ctx context.Context, opts ...ConnectionQuer
 	if options.get.selected != nil {
 		where = append(where, t.UserConnection.Selected.EQ(s.Bool(*options.get.selected)))
 	}
-	if options.get.reference != "" {
-		where = append(where, t.UserConnection.ReferenceID.EQ(s.String(options.get.reference)))
+	if options.get.reference != nil {
+		where = append(where, t.UserConnection.ReferenceID.EQ(s.String(*options.get.reference)))
 	}
 
 	stmt := t.UserConnection.
@@ -293,13 +283,13 @@ func (c *client) CreateUserConnection(ctx context.Context, connection models.Use
 	return models.ToUserConnection(&model), err
 }
 
+// UpdateUserConnection does not change verification, use SetReferenceConnectionVerified for that
 func (c *client) UpdateUserConnection(ctx context.Context, id string, connection models.UserConnection) (models.UserConnection, error) {
 	model := connection.Model()
 	stmt := t.UserConnection.
 		UPDATE(
 			t.UserConnection.UpdatedAt,
 			t.UserConnection.Type,
-			t.UserConnection.Verified,
 			t.UserConnection.Selected,
 			t.UserConnection.ReferenceID,
 			t.UserConnection.Permissions,
@@ -348,19 +338,38 @@ func (c *client) GetUserContent(ctx context.Context, id string) (models.UserCont
 	}
 
 	return models.ToUserContent(&record), nil
-
 }
 
-func (c *client) GetUserContentFromRef(ctx context.Context, referenceID string, kind models.UserContentType) (models.UserContent, error) {
-	stmt := t.UserContent.
-		SELECT(t.UserContent.AllColumns).
-		WHERE(s.AND(
-			t.UserContent.Type.EQ(s.String(string(kind))),
-			t.UserContent.ReferenceID.EQ(s.String(referenceID)),
-		))
+func userContentByType(userID string, kind models.UserContentType) s.BoolExpression {
+	return s.AND(
+		t.UserContent.UserID.EQ(s.String(userID)),
+		t.UserContent.Type.EQ(s.String(string(kind))),
+	)
+}
 
+func (c *client) GetUserContentByType(ctx context.Context, userID string, kind models.UserContentType) (models.UserContent, error) {
+	stmt := t.UserContent.SELECT(t.UserContent.AllColumns).WHERE(userContentByType(userID, kind))
+	var record m.UserContent
+	if err := c.query(ctx, stmt, &record); err != nil {
+		return models.UserContent{}, err
+	}
+	return models.ToUserContent(&record), nil
+}
+
+func (c *client) HasUserContent(ctx context.Context, userID string, kind models.UserContentType) (bool, error) {
+	stmt := t.UserContent.SELECT(t.UserContent.ID).WHERE(userContentByType(userID, kind))
 	var record m.UserContent
 	err := c.query(ctx, stmt, &record)
+	if IsNotFound(err) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// ReplaceUserContent saves content under a new id, replacing any content of the same type the user has
+func (c *client) ReplaceUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
+	var record m.UserContent
+	err := c.query(ctx, replaceUserContent(content), &record)
 	if err != nil {
 		return models.UserContent{}, err
 	}
@@ -368,101 +377,56 @@ func (c *client) GetUserContentFromRef(ctx context.Context, referenceID string, 
 	return models.ToUserContent(&record), nil
 }
 
-func (c *client) CreateUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
-	model := content.Model()
-	stmt := t.UserContent.
+func replaceUserContent(content models.UserContent) s.InsertStatement {
+	content.ID = ""
+	return t.UserContent.
 		INSERT(t.UserContent.AllColumns).
-		MODEL(model).
-		RETURNING(t.UserContent.AllColumns)
-
-	err := c.query(ctx, stmt, &model)
-	if err != nil {
-		return models.UserContent{}, err
-	}
-
-	return models.ToUserContent(&model), nil
-}
-
-func (c *client) UpdateUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
-	model := content.Model()
-	stmt := t.UserContent.
-		UPDATE(
-			t.UserContent.UpdatedAt,
-			t.UserContent.Type,
-			t.UserContent.Value,
-			t.UserContent.Metadata,
-		).
-		MODEL(model).
-		WHERE(t.UserContent.ID.EQ(s.String(content.ID))).
-		RETURNING(t.UserContent.AllColumns)
-
-	err := c.query(ctx, stmt, &model)
-	if err != nil {
-		return models.UserContent{}, err
-	}
-
-	return models.ToUserContent(&model), nil
-}
-
-func (c *client) UpsertUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error) {
-	model := content.Model()
-	stmt := t.UserContent.
-		INSERT(t.UserContent.AllColumns).
-		MODEL(model).
-		ON_CONFLICT(t.UserContent.ID).
+		MODEL(content.Model()).
+		ON_CONFLICT(t.UserContent.Type, t.UserContent.UserID).
 		DO_UPDATE(s.SET(
-			t.UserContent.Value.SET(t.UserContent.Value),
-			t.UserContent.Metadata.SET(t.UserContent.Metadata),
-			t.UserContent.Type.SET(t.UserContent.EXCLUDED.Type),
+			t.UserContent.ID.SET(t.UserContent.EXCLUDED.ID),
+			t.UserContent.CreatedAt.SET(t.UserContent.EXCLUDED.CreatedAt),
 			t.UserContent.UpdatedAt.SET(t.UserContent.EXCLUDED.UpdatedAt),
+			t.UserContent.ReferenceID.SET(t.UserContent.EXCLUDED.ReferenceID),
+			t.UserContent.Value.SET(t.UserContent.EXCLUDED.Value),
+			t.UserContent.Metadata.SET(t.UserContent.EXCLUDED.Metadata),
 		)).
 		RETURNING(t.UserContent.AllColumns)
-
-	err := c.query(ctx, stmt, &model)
-	if err != nil {
-		return models.UserContent{}, err
-	}
-
-	return models.ToUserContent(&model), nil
 }
 
-func (c *client) DeleteUserContent(ctx context.Context, id string) error {
-	_, err := c.exec(ctx, t.UserContent.DELETE().WHERE(t.UserContent.ID.EQ(s.String(id))))
+func (c *client) DeleteUserContent(ctx context.Context, userID string, kind models.UserContentType) (bool, error) {
+	result, err := c.exec(ctx, t.UserContent.DELETE().WHERE(userContentByType(userID, kind)))
+	if err != nil {
+		return false, err
+	}
+	n, err := result.RowsAffected()
+	return n > 0, err
+}
+
+// SetUserTheme changes the selection without replacing saved theme settings.
+// A nil themeID clears the preference.
+func (c *client) SetUserTheme(ctx context.Context, userID string, themeID *string) error {
+	if themeID == nil {
+		_, err := c.DeleteUserContent(ctx, userID, models.UserContentTypeThemePreference)
+		return err
+	}
+	_, err := c.exec(ctx, setUserTheme(userID, *themeID))
 	return err
 }
 
-func (c *client) CreateUserSubscription(ctx context.Context, subscription models.UserSubscription) (models.UserSubscription, error) {
-	model := subscription.Model()
-	stmt := t.UserSubscription.
-		INSERT(t.UserSubscription.AllColumns).
-		MODEL(model).
-		RETURNING(t.UserSubscription.AllColumns)
-
-	err := c.query(ctx, stmt, &model)
-	if err != nil {
-		return models.UserSubscription{}, err
+func setUserTheme(userID, themeID string) s.InsertStatement {
+	preference := models.UserContent{
+		Type:        models.UserContentTypeThemePreference,
+		UserID:      userID,
+		ReferenceID: userID,
+		Value:       []byte(themeID),
 	}
-
-	return models.ToUserSubscription(&model), nil
-}
-
-func (c *client) UpdateUserSubscription(ctx context.Context, id string, subscription models.UserSubscription) (models.UserSubscription, error) {
-	model := subscription.Model()
-	stmt := t.UserSubscription.
-		UPDATE(t.UserSubscription.AllColumns.Except(
-			t.UserSubscription.ID,
-			t.UserSubscription.Type,
-			t.UserSubscription.UserID,
-			t.UserSubscription.CreatedAt,
-		)).
-		MODEL(model).
-		WHERE(t.UserSubscription.ID.EQ(s.String(id))).
-		RETURNING(t.UserSubscription.AllColumns)
-
-	err := c.query(ctx, stmt, &model)
-	if err != nil {
-		return models.UserSubscription{}, err
-	}
-
-	return models.ToUserSubscription(&model), nil
+	return t.UserContent.
+		INSERT(t.UserContent.AllColumns).
+		MODEL(preference.Model()).
+		ON_CONFLICT(t.UserContent.Type, t.UserContent.UserID).
+		DO_UPDATE(s.SET(
+			t.UserContent.Value.SET(t.UserContent.EXCLUDED.Value),
+			t.UserContent.UpdatedAt.SET(t.UserContent.EXCLUDED.UpdatedAt),
+		))
 }

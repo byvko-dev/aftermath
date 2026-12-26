@@ -2,9 +2,7 @@ package period
 
 import (
 	"errors"
-	"strconv"
 
-	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/log"
 	"github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
@@ -12,16 +10,14 @@ import (
 	"github.com/cufee/aftermath/internal/stats/prepare/period/v1"
 	"github.com/cufee/facepaint"
 	"github.com/cufee/facepaint/style"
-	"github.com/nao1215/imaging"
 )
 
-func generateCards(stats fetch.AccountStatsOverPeriod, cards period.Cards, _ []models.UserSubscription, opts common.Options) (*facepaint.Block, error) {
+func Layout(stats fetch.AccountStatsOverPeriod, cards period.Cards, theme common.CardStyle, opts common.Options) (*facepaint.Block, error) {
 	if len(cards.Overview.Blocks) == 0 && len(cards.Highlights) == 0 {
 		log.Error().Msg("player cards slice is 0 length, this should not happen")
 		return nil, errors.New("no cards provided")
 	}
 
-	theme := opts.Theme
 	hlStyle := common.NewHighlightCardStyle(theme)
 	styledUnratedOverviewCard := newUnratedOverviewCardStyle(theme)
 	styledRatingOverviewCard := newRatingOverviewCardStyle(theme)
@@ -113,37 +109,5 @@ func generateCards(stats fetch.AccountStatsOverPeriod, cards period.Cards, _ []m
 		statsCards = append(statsCards, newHighlightCard(hlStyle, card, highlightBlockWidth))
 	}
 
-	if len(statsCards) == 0 {
-		return nil, errors.New("no cards to render")
-	}
-
-	footer := common.NewFooterBlock(stats.PeriodStart, stats.PeriodEnd, opts)
-	cardsFrame := facepaint.NewBlocksContent(style.NewStyle(style.Parent(styledCardsFrame)), statsCards...)
-
-	if opts.Background != nil {
-		bgDims := cardsFrame.Dimensions()
-		seed, _ := strconv.Atoi(stats.Account.ID)
-		opts.Background = imaging.Fill(opts.Background, bgDims.Width, bgDims.Height, imaging.Center, imaging.Lanczos)
-		if !opts.BackgroundIsCustom {
-			opts.Background = common.AddWN8BackgroundBranding(opts.Background, stats.RegularBattles.Vehicles, seed)
-		}
-
-		bgStyle := common.CardsBackgroundStyleForTheme(theme)
-		var layers []*facepaint.Block
-		layers = append(layers, facepaint.MustNewImageContent(bgStyle, opts.Background))
-		if theme.BackgroundOverlay != nil {
-			if overlay := theme.BackgroundOverlay(opts.Background.Bounds(), seed); overlay != nil {
-				layers = append(layers, facepaint.MustNewImageContent(bgStyle, overlay))
-			}
-		}
-		layers = append(layers, cardsFrame)
-		cardsFrame = facepaint.NewBlocksContent(style.NewStyle(), layers...)
-	}
-
-	var frameCards []*facepaint.Block
-	frameCards = append(frameCards, cardsFrame)
-	frameCards = append(frameCards, footer)
-
-	frameStyle := common.FinalFrameStyle(theme)
-	return facepaint.NewBlocksContent(style.NewStyle(style.Parent(frameStyle)), frameCards...), nil
+	return facepaint.NewBlocksContent(style.NewStyle(style.Parent(styledCardsFrame)), statsCards...), nil
 }

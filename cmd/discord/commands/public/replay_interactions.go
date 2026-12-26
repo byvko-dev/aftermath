@@ -1,12 +1,10 @@
 package public
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/bwmarrin/discordgo"
@@ -18,8 +16,7 @@ import (
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/log"
 	stats "github.com/cufee/aftermath/internal/stats/client/common"
-	"github.com/cufee/aftermath/internal/stats/fetch/v1/replay"
-	"github.com/cufee/aftermath/internal/utils"
+	"github.com/cufee/aftermath/internal/stats/render"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -54,11 +51,6 @@ var ReplayFileHandler = common.EventHandler[discordgo.MessageCreate]{
 		}
 		return nil
 	},
-}
-
-type imageWithIndex struct {
-	stats.Image
-	index int
 }
 
 var ReplayInteractionHandler = common.EventHandler[discordgo.MessageReactionAdd]{
@@ -122,67 +114,37 @@ var ReplayInteractionHandler = common.EventHandler[discordgo.MessageReactionAdd]
 			attachments = append(attachments, attachment.URL)
 		}
 
-		images := make(chan imageWithIndex, len(attachments))
-		var group errgroup.Group
+		reply := ctx.Reply()
+		if len(attachments) > 5 {
+			attachments = attachments[:5] // only process up to 5 files
+			reply = reply.Hint("replay_errors_too_many_files")
+		}
 
-		// only process up to 5 files
-		for i, url := range utils.Batch(attachments, 5)[0] {
+		images := make([]render.Image, len(attachments))
+		var group errgroup.Group
+		for i, url := range attachments {
 			group.Go(func() error {
 				c, cancel := context.WithTimeout(context.Background(), time.Second*15)
 				defer cancel()
 
 				image, _, err := ctx.Core().Stats(ctx.Locale()).ReplayImage(c, url, stats.WithWN8())
-				if err != nil {
-					return err
-				}
-				images <- imageWithIndex{image, i}
-				return nil
+				images[i] = image
+				return err
 			})
 		}
-		err = group.Wait()
-		close(images)
-
-		if errors.Is(err, replay.ErrInvalidReplayFile) || len(images) == 0 {
-			return ctx.Reply().IsError(common.UserError).Send("replay_errors_all_attachments_invalid")
-		}
-
-		reply := ctx.Reply()
-		if len(attachments) > 5 {
-			reply = reply.Hint("replay_errors_too_many_files")
-		}
-		if err != nil {
+		if err = group.Wait(); err != nil {
 			reply = reply.Hint("replay_errors_some_attachments_invalid")
 		}
 
-		var files = make([]rest.File, len(images))
-		var filesMx sync.Mutex
-
-		for img := range images {
-			group.Go(func() error {
-				var buf bytes.Buffer
-				file := rest.File{Name: fmt.Sprintf("replay_command_by_aftermath_%d.png", img.index)}
-				err := img.PNG(&buf)
-				if err != nil {
-					return err
-				}
-				file.Data = buf.Bytes()
-
-				filesMx.Lock()
-				files[img.index] = file
-				defer filesMx.Unlock()
-				return nil
-			})
-		}
-		err = group.Wait()
-		if err != nil {
-			return ctx.Reply().IsError(common.UserError).Send("replay_errors_all_attachments_invalid")
-		}
-
-		for _, file := range files {
-			if file.Data == nil {
-				continue
+		var rendered bool
+		for i, image := range images {
+			if image.Data != nil {
+				reply = reply.File(image.Data, fmt.Sprintf("replay_command_by_aftermath_%d.%s", i, image.Ext))
+				rendered = true
 			}
-			reply = reply.File(file.Data, file.Name)
+		}
+		if !rendered {
+			return ctx.Reply().IsError(common.UserError).Send("replay_errors_all_attachments_invalid")
 		}
 		return reply.WithAds().Reference(event.MessageID, event.ChannelID, event.GuildID).Format("-# <@%s> used a replay reaction", ctx.User().ID).Send()
 	}),

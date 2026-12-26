@@ -1,10 +1,6 @@
 background_error_invalid_attachment_image: "A imagem que você enviou não é valida. Tenha certeza de que o arquivo é uma imagem em formato PNG ou JPEG."
 background_error_invalid_attachment_vague: "O arquivo anexado não é uma imagem valida."
 background_error_missing_attachment: "Você deve anexar uma imagem ou um link para ter um fundo personalizado."
-background_error_payment_required: |-
-  Esse recurso é exclusivo de assinantes.
-
-  Você pode ter uma assinatura pelo comando `/subscribe` ou  usar `/fancy` para escolher um fundo.
 blitz_stars_error_service_down: "Algumas estatísticas da sua carreira dependem do BlitzStars, que no momento está indisponível. Entretanto, a maioria dos outros comandos, incluindo o de sessões, ainda funcionam."
 buttons_add_aftermath_to_your_server: "Instale o Aftermath"
 buttons_have_a_question_question: "Tem Dúvidas?"
@@ -19,10 +15,10 @@ command_career_help_message: |-
   ## Veja as Estatísticas da sua Conta!
   Para começar, coloque o seu nome e um servidor, mencione outro usuário ou vincule uma conta usando `/links add`!
 command_career_name: "carreira"
-command_fancy_description: "Veja suas imagens de fundo personalizado"
-command_fancy_help_message: |-
-  ## Tenha um fundo personalizado!
-  Para começar, anexe uma imagem ou um link para uma imagem ao enviar o comando!
+command_fancy_description: "Os fundos personalizados agora estão em /theme customize"
+command_fancy_moved_fmt: |-
+  ## Os fundos personalizados mudaram de lugar!
+  Use `/theme customize` e escolha **%s** para enviar, trocar ou remover sua imagem de fundo.
 command_fancy_name: "chique"
 command_help_description: "Veja informações úteis sobre o bot"
 command_help_name: "ajuda"
@@ -51,14 +47,6 @@ command_my_description: "Ver estatísticas das suas contas vinculadas"
 command_my_name: "minha"
 command_my_session_description: "Ver estatísticas de sessão para sua conta vinculada"
 command_my_session_name: "sessão"
-command_option_fancy_file_description: "Um arquivo de imagem JPEG ou PNG"
-command_option_fancy_file_name: "arquivo"
-command_option_fancy_link_description: "Link para uma imagem JPEG ou PNG"
-command_option_fancy_link_name: "link"
-command_option_fancy_remove_desc: "Remova um plano de fundo personalizado que você enviou anteriormente"
-command_option_fancy_remove_name: "remover"
-command_option_fancy_upload_desc: "Envie um novo fundo personalizado para suas estatísticas"
-command_option_fancy_upload_name: "enviar"
 command_option_links_add_desc: "Vincular uma nova conta Blitz"
 command_option_links_add_name: "adicionar"
 command_option_links_fav_desc: "Marque sua conta vinculada como principal para o Aftermath verificar"
@@ -102,7 +90,7 @@ commands_help_message_fmt: |-
   ### ○ /links verify
   Verifique sua conta Wargaming para desbloquear recursos adicionais.
   ## :frame_photo: Adicione um toque de estilo
-  ### ○ /fancy
+  ### ○ /theme customize
   Envie uma imagem de fundo personalizada para as estatísticas da sua sessão. Seu estilo único ficará visível para todos que visualizarem suas estatísticas.
   ## :desktop: Se exiba na transmissão
   ### ○ /widget
@@ -117,7 +105,6 @@ commands_help_refresh_times_fmt: |-
   Ásia: <t:%d:t> (<t:%d:R>)
 commands_replay_description: "Analise o seu replay e veja as estatísticas de cada jogador"
 commands_replay_name: "replay"
-commands_subscribe_action_button: "Inscrever-se"
 commands_widget_description: "Obtenha um widget de transmissão para sua conta"
 commands_widget_message_fmt: |-
   ## [Aqui está o link do seu widget!](%s)
@@ -129,9 +116,6 @@ common_error_discord_outage: "Parece que o Discord está com problemas temporár
 common_error_missing_permissions_dm: "O Aftermath não pode te enviar uma mensagem direta."
 common_error_missing_permissions_dm_mention_fmt: "Olá %s, o Aftermath não pode lhe enviar uma mensagem direta."
 common_error_missing_permissions_images: "O Aftermath não tem permissões para enviar imagens neste canal. Certifique-se de que o bot tenha a permissão **Attach Files** ativada."
-common_error_payment_required: |-
-  Este recurso é exclusivo de assinantes.
-  Você pode ter uma assinatura pelo comando `/subscribe`.
 common_error_service_outage: "O Aftermath está em manutenção e temporariamente indisponível. Tente novamente em alguns instantes."
 common_error_unhandled_not_reported: |-
   Algo inesperado aconteceu e seu comando falhou.
@@ -171,35 +155,16 @@ discord_error_invalid_interaction_fmt: |
   As respostas do Aftermath podem demorar, mas faremos o possível para que tudo funcione!
 error_command_auction_still_refreshing: "O Aftermath ainda está tentando atualizar as ofertas atuais do leilão. Tente novamente em alguns minutos."
 errors_help_missing_dm_permissions_fmt: "Olá %s, o Aftermath não conseguiu enviar uma mensagem direta para você. Tente usar `/help`."
-fancy_error_too_many_options_non_blocking: "Ao usar este comando, você só precisa fornecer uma imagem ou um link. A imagem terá prioridade se ambos forem fornecidos."
 fancy_errors_invalid_format: "A imagem que você forneceu não está no formato JPEG ou PNG. Este comando não suporta outros tipos de formatos."
 fancy_errors_invalid_image: |-
   A imagem que você forneceu pode estar corrompida ou ser muito grande.
   _O tamanho máximo de imagem recomendado é 1000px por 1000px._
 fancy_errors_invalid_link: "A imagem que você forneceu é inválida, o Aftermath não conseguiu visualizá-la."
-fancy_errors_missing_attachment: "Você precisa fornecer um link ou anexar um arquivo de imagem."
 fancy_errors_pending_request_exists: "Você tem uma solicitação de moderação pendente. Aguarde até que a imagem enviada anteriormente seja aprovada ou rejeitada."
 fancy_errors_preview_expired: "Esta prévia expirou. Crie uma nova para envia-la à moderação."
-fancy_errors_upload_timeout_fmt: |-
-  Parece que você enviou uma imagem de fundo personalizada recentemente.
-  Você poderá usar este comando novamente <t:%d:R>.
-fancy_hint_image_transformation: "As imagens enviadas para o Aftermath por meio deste comando serão reduzidas e desfocadas. Elas também precisarão de moderação manual."
-fancy_moderation_request_approved: |-
-  ## :tada: **Seu plano de fundo personalizado foi definido!** :tada:
-  A imagem que você enviou foi aprovada por um moderador e agora está definida como seu plano de fundo de estatísticas. Outros usuários só verão este plano de fundo se sua conta vinculada padrão for verificada.
-fancy_moderation_request_declined: |-
-  **Sua solicitação recente de moderação de imagem foi recusada**
-  Parece que a imagem que você enviou não atendeu aos padrões de segurança. Seu plano de fundo não será atualizado.
 fancy_moderation_request_declined_and_banned_fmt: |-
   **Sua solicitação recente de moderação de imagem foi recusada**
   Parece que você tentou enviar uma imagem que viola os Termos de Serviço do Aftermath. Como resultado, sua conta ficará suspensa de enviar conteúdo personalizado até <t:%d:D>. Esta decisão é final e não pode ser apelada.
-fancy_preview_msg: |-
-  ## Aqui está uma prévia da sua imagem!
-  Use os botões abaixo para envia-la à moderação.
-fancy_remove_completed: "Sua imagem de fundo personalizada foi removida."
-fancy_remove_not_found: |-
-  ## Você não possui uma imagem de fundo personalizada enviada
-  Para começar, use `/fancy upload`.
 fancy_submitted_msg: |-
   **Sua solicitação foi enviada**
   Você receberá uma Mensagem Direta quando ela for analisada - nenhuma outra ação é necessária.
@@ -247,15 +212,70 @@ command_theme_option_select_description: "Escolha um tema para aplicar às suas 
 command_theme_select_option_theme_name: "tema"
 command_theme_select_option_theme_description: "Escolha um tema para aplicar às suas estatísticas"
 command_theme_select_option_theme_choice_default_name: "Frosty Classic"
+command_theme_select_option_theme_choice_background_name: "Fundo personalizado"
 command_theme_select_option_theme_choice_spring2026_name: "Sakura Flutter"
+command_theme_select_option_theme_choice_winter_name: "Operation Snowstorm"
+command_theme_option_customize_name: "personalizar"
+command_theme_option_customize_description: "Deixe um tema com a sua cara"
+command_theme_customize_option_theme_name: "tema"
+command_theme_customize_option_theme_description: "Escolha um tema para personalizar"
+command_theme_customize_option_file_name: "arquivo"
+command_theme_customize_option_file_description: "Uma imagem JPEG ou PNG, para temas que usam uma"
+command_theme_customize_option_link_name: "link"
+command_theme_customize_option_link_description: "Link para uma imagem JPEG ou PNG, para temas que usam uma"
 command_theme_option_clear_name: "limpar"
-command_theme_option_clear_description: "Remova seu tema atual e volte ao padrão"
-command_theme_set_success_fmt: "Seu tema foi atualizado para **%s**! Ele será aplicado na sua próxima imagem de estatísticas."
-command_theme_reset_success: "Seu tema foi redefinido para o padrão."
+command_theme_option_clear_description: "Limpe sua seleção e deixe o Aftermath escolher o tema automaticamente"
 command_theme_current_fmt: |-
   **Tema Atualizado!**
   %s
 command_theme_not_found: "Este tema não existe. Selecione um tema entre as opções disponíveis."
+command_theme_locked: "Você ainda não tem este tema."
+command_theme_verify_account: "Outras pessoas só verão este tema em contas que você verificou. Use `/links verify` para verificar sua conta do Blitz."
+command_theme_customize_hint: "Deixe este tema com a sua cara usando `/theme customize`."
+command_theme_customize_title_fmt: "## %s"
+command_theme_customize_nothing_fmt: "Ainda não há nada para personalizar em **%s**."
+command_theme_customize_not_selected: "Este tema não está selecionado. Use `/theme select` para vê-lo nas suas imagens de estatísticas."
+command_shop_name: "loja"
+command_shop_description: "Veja os itens da loja do Aftermath"
+command_shop_message: "Tudo o que é grátis hoje continua grátis. As compras ajudam a manter o Aftermath."
+product_theme-winter_name: "Operation Snowstorm"
+product_theme-winter_description: "uma cena de inverno animada nas suas imagens de estatísticas"
+theme_setting_personal-background-image_approved: |-
+  ## :tada: **Seu plano de fundo personalizado foi definido!** :tada:
+  Um moderador aprovou sua imagem. O tema Fundo personalizado foi selecionado. Outras pessoas verão a imagem ao consultar as estatísticas das suas contas verificadas.
+theme_setting_personal-background-image_current: "Sua imagem de fundo está definida. Use `/theme customize` com um arquivo ou link para trocá-la."
+theme_setting_personal-background-image_declined: |-
+  **Sua solicitação recente de moderação de imagem foi recusada**
+  Parece que a imagem que você enviou não atendeu aos padrões de segurança. Seu plano de fundo não será atualizado.
+theme_setting_personal-background-image_missing: "Você ainda não tem uma imagem de fundo. Use `/theme customize` com um arquivo ou link para enviar uma."
+theme_setting_personal-background-image_preview: |-
+  ## Aqui está uma prévia da sua imagem!
+  Use os botões abaixo para envia-la à moderação.
+theme_setting_personal-background-image_preview_hint: "As imagens enviadas para o Aftermath por meio deste comando serão reduzidas e desfocadas. Elas também precisarão de moderação manual."
+theme_setting_personal-background-image_remove: "Remover fundo"
+theme_setting_personal-background-image_removed: "Sua imagem de fundo personalizada foi removida."
+theme_setting_personal-background-image_timeout_fmt: |-
+  Parece que você enviou uma imagem de fundo personalizada recentemente.
+  Você poderá usar este comando novamente <t:%d:R>.
+theme_setting_winter-camo-image_approved: |-
+  ## :tada: **Sua camuflagem está pronta!** :tada:
+  Um moderador aprovou sua imagem. Seu tanque no tema Operation Snowstorm agora usa essa camuflagem.
+theme_setting_winter-camo-image_current: "Seu tanque usa sua própria camuflagem. Use `/theme customize` com um arquivo ou link para trocá-la."
+theme_setting_winter-camo-image_declined: |-
+  **Sua solicitação recente de moderação de imagem foi recusada**
+  Parece que a imagem que você enviou não atendeu aos padrões de segurança. Sua camuflagem não será atualizada.
+theme_setting_winter-camo-image_missing: "Você ainda não tem sua própria camuflagem. Use `/theme customize` com um arquivo ou link para enviar uma."
+theme_setting_winter-camo-image_preview: |-
+  ## Aqui está seu tanque com esta camuflagem!
+  Use o botão abaixo para enviá-la à moderação.
+theme_setting_winter-camo-image_preview_hint: "A imagem se repete por todo o tanque e suas cores são suavizadas para parecerem tinta. Ela também precisará de moderação manual."
+theme_setting_winter-camo-image_remove: "Remover camuflagem"
+theme_setting_winter-camo-image_removed: "Sua camuflagem foi removida."
+theme_setting_winter-camo-image_timeout_fmt: |-
+  Parece que você enviou uma camuflagem personalizada recentemente.
+  Você poderá enviar outra <t:%d:R>.
+theme_setting_winter-tank_placeholder: "Escolha seu tanque"
+theme_setting_winter-tank_saved_fmt: "**%s** agora é o tanque das suas imagens de estatísticas."
 theme_highlighted_hint: "Uau! Esta imagem usa um tema sazonal! Use `/theme` para saber mais."
 automod_unverified_user_message_deleted_fmt: |-
   Olá <@%s>, sua mensagem foi removida porque sua conta ainda não foi verificada.

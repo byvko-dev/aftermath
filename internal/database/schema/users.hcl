@@ -117,6 +117,11 @@ table "user_connection" {
     unique  = true
     columns = [column.reference_id, column.user_id, column.type]
   }
+  index "user_connection_verified_reference_id_type_idx" {
+    unique  = true
+    columns = [column.reference_id, column.type]
+    where   = "verified"
+  }
 }
 
 table "user_subscription" {
@@ -449,5 +454,66 @@ table "widget_settings" {
   }
   index "widget_settings_id" {
     columns = [column.id]
+  }
+}
+
+table "user_entitlement" {
+  schema = schema.main
+  column "id" {
+    null = false
+    type = text
+  }
+  column "created_at" {
+    null = false
+    type = timestamptz
+  }
+  column "updated_at" {
+    null = false
+    type = timestamptz
+  }
+  column "product_id" {
+    null = false
+    type = text
+  }
+  column "source" {
+    null = false
+    type = text
+  }
+  column "external_id" {
+    null = false
+    type = text
+  }
+  column "expires_at" {
+    null = true
+    type = timestamptz
+  }
+  column "revoked_at" {
+    null = true
+    type = timestamptz
+  }
+  column "metadata" {
+    null = false
+    type = bytea
+    default = ""
+  }
+  column "user_id" {
+    null = false
+    type = text
+  }
+  primary_key {
+    columns = [column.id]
+  }
+  foreign_key "user_entitlement_user_id_fk" {
+    columns     = [column.user_id]
+    ref_columns = [table.user.column.id]
+    on_update   = NO_ACTION
+    on_delete   = NO_ACTION
+  }
+  index "user_entitlement_user_id_idx" {
+    columns = [column.user_id]
+  }
+  index "user_entitlement_source_external_id_idx" {
+    unique  = true
+    columns = [column.source, column.external_id]
   }
 }

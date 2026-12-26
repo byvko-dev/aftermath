@@ -7,14 +7,15 @@ import (
 
 	"github.com/bwmarrin/discordgo"
 	"github.com/cufee/aftermath/cmd/core"
+	"github.com/cufee/aftermath/cmd/discord/commands/builder"
 	"github.com/cufee/aftermath/cmd/discord/common"
 	"github.com/cufee/aftermath/cmd/discord/rest"
 	"github.com/cufee/aftermath/internal/database"
-	"github.com/cufee/aftermath/internal/retry"
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/external/averages"
 	"github.com/cufee/aftermath/internal/localization"
 	"github.com/cufee/aftermath/internal/log"
+	"github.com/cufee/aftermath/internal/retry"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	"github.com/guregu/null/v6"
 	"github.com/pkg/errors"
@@ -34,14 +35,15 @@ type routeContext struct {
 
 	rest        *rest.Client
 	interaction discordgo.Interaction
+	ephemeral   bool
 
 	adsRequested bool
 
 	errorType common.Error
 }
 
-func newContext(ctx context.Context, interaction discordgo.Interaction, rest *rest.Client, client core.Client) (common.Context, error) {
-	c := &routeContext{Context: ctx, locale: language.English, core: client, rest: rest, interaction: interaction}
+func newContext(ctx context.Context, interaction discordgo.Interaction, command builder.Command, rest *rest.Client, client core.Client) (common.Context, error) {
+	c := &routeContext{Context: ctx, locale: language.English, core: client, rest: rest, interaction: interaction, ephemeral: command.Ephemeral}
 
 	if interaction.User != nil {
 		c.member = *interaction.User
@@ -54,7 +56,7 @@ func newContext(ctx context.Context, interaction discordgo.Interaction, rest *re
 		return nil, errors.New("failed to get a valid discord user id")
 	}
 
-	user, err := client.Database().GetOrCreateUserByID(ctx, c.member.ID, database.WithConnections(), database.WithSubscriptions(), database.WithContent())
+	user, err := client.Database().GetOrCreateUserByID(ctx, c.member.ID, database.WithConnections())
 	if err != nil {
 		return nil, err
 	}
@@ -153,6 +155,10 @@ func (c *routeContext) InteractionResponse(reply common.Reply) (discordgo.Messag
 		if errors.Is(err, rest.ErrUnknownInteraction) || errors.Is(err, rest.ErrUnknownWebhook) {
 			// Discord did not propagate the ack, this happens on low usage discord servers sometimes
 			message := data.Message()
+			if c.ephemeral {
+				// channel messages are public, do not post a private reply there
+				message, files = discordgo.MessageSend{}, nil
+			}
 			errorMessage := fmt.Sprintf(c.localize("discord_error_invalid_interaction_fmt"), c.Member().ID)
 			message.Content = errorMessage + message.Content
 			fallbackCtx, cancel := context.WithTimeout(context.Background(), time.Second*3)

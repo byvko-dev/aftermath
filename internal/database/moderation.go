@@ -95,6 +95,57 @@ func (c *client) UpdateModerationRequest(ctx context.Context, request models.Mod
 	return models.ToModerationRequest(&model), nil
 }
 
+// ResolveModerationRequest saves the decision about a submitted request, it returns ErrNotFound if the request was already reviewed
+//   - publish replaces the current user content of the same type, the submission has to exist
+//   - the submission is always deleted
+func (c *client) ResolveModerationRequest(ctx context.Context, request models.ModerationRequest, submissionID string, publish *models.UserContent, restriction *models.UserRestriction) error {
+	return c.withTx(ctx, func(tx *transaction) error {
+		stmt := t.ModerationRequest.
+			UPDATE(t.ModerationRequest.AllColumns.Except(
+				t.ModerationRequest.ID,
+				t.ModerationRequest.CreatedAt,
+				t.ModerationRequest.RequestorID,
+				t.ModerationRequest.ReferenceID,
+			)).
+			MODEL(request.Model()).
+			WHERE(s.AND(
+				t.ModerationRequest.ID.EQ(s.String(request.ID)),
+				t.ModerationRequest.ActionStatus.EQ(s.String(string(models.ModerationStatusSubmitted))),
+			)).
+			RETURNING(t.ModerationRequest.ID)
+		var updated m.ModerationRequest
+		if err := tx.query(ctx, stmt, &updated); err != nil {
+			return err
+		}
+
+		var submission m.UserContent
+		err := tx.query(ctx, t.UserContent.DELETE().WHERE(s.AND(
+			t.UserContent.ID.EQ(s.String(submissionID)),
+			t.UserContent.UserID.EQ(s.String(request.RequestorID)),
+			t.UserContent.Type.EQ(s.String(string(models.UserContentTypeInModeration))),
+		)).RETURNING(t.UserContent.ID), &submission)
+		if err != nil && (publish != nil || !IsNotFound(err)) {
+			return err
+		}
+		if publish != nil {
+			if _, err := tx.exec(ctx, replaceUserContent(*publish)); err != nil {
+				return err
+			}
+			if publish.Type == models.UserContentTypePersonalBackground {
+				if _, err := tx.exec(ctx, setUserTheme(publish.UserID, models.BackgroundThemeID)); err != nil {
+					return err
+				}
+			}
+		}
+		if restriction != nil {
+			if _, err := tx.exec(ctx, t.UserRestriction.INSERT(t.UserRestriction.AllColumns).MODEL(restriction.Model())); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 func (c *client) GetUserRestriction(ctx context.Context, id string) (models.UserRestriction, error) {
 	var record m.UserRestriction
 	err := c.query(ctx, t.UserRestriction.SELECT(t.UserRestriction.AllColumns).WHERE(t.UserRestriction.ID.EQ(s.String(id))), &record)

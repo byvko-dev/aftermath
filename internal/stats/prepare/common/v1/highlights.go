@@ -18,14 +18,14 @@ var (
 	HighlightWN8          = Highlight{TagWN8, []Tag{TagBattles, TagAvgDamage, TagWN8}, "label_highlight_wn8", false}
 )
 
-type highlightedVehicle struct {
+type HighlightedVehicle struct {
 	Highlight Highlight
 	Vehicle   frame.VehicleStatsFrame
 	Value     frame.Value
 }
 
-func GetHighlightedVehicles(highlights []Highlight, vehicles map[string]frame.VehicleStatsFrame, minBattles int) ([]highlightedVehicle, error) {
-	leadersMap := make(map[string]highlightedVehicle)
+func GetHighlightedVehicles(highlights []Highlight, vehicles map[string]frame.VehicleStatsFrame, minBattles int) ([]HighlightedVehicle, error) {
+	leadersMap := make(map[string]HighlightedVehicle)
 	for _, vehicle := range vehicles {
 		for _, highlight := range highlights {
 			if int(vehicle.Battles.Float()) < minBattles && !highlight.ignoreMinBattles {
@@ -49,7 +49,7 @@ func GetHighlightedVehicles(highlights []Highlight, vehicles map[string]frame.Ve
 	}
 
 	nominateVehicles := make(map[string]struct{})
-	var highlightedVehicles []highlightedVehicle
+	var highlightedVehicles []HighlightedVehicle
 	for _, highlight := range highlights {
 		leader, leaderExists := leadersMap[highlight.Label]
 		if !leaderExists {

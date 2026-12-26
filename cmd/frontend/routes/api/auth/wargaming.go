@@ -76,13 +76,6 @@ var WargamingRedirect handler.Endpoint = func(ctx *handler.Context) error {
 		return ctx.Redirect("/error?message=this verification link has expired", http.StatusTemporaryRedirect)
 	}
 
-	// Mark all other connection to this account as not verified
-	err = ctx.Database().SetReferenceConnectionsUnverified(ctx.Context, accountID)
-	if err != nil && !database.IsNotFound(err) {
-		log.Err(err).Msg("failed to claim connection verification status")
-		return ctx.Err(err, "failed to update user connection")
-	}
-
 	var found bool
 	for _, conn := range user.Connections {
 		if conn.Type != models.ConnectionTypeWargaming {
@@ -90,8 +83,7 @@ var WargamingRedirect handler.Endpoint = func(ctx *handler.Context) error {
 		}
 
 		conn.Selected = conn.ReferenceID == accountID
-		if conn.ReferenceID == accountID {
-			conn.Verified = true
+		if conn.Selected {
 			found = true
 		}
 
@@ -105,13 +97,19 @@ var WargamingRedirect handler.Endpoint = func(ctx *handler.Context) error {
 			Type:        models.ConnectionTypeWargaming,
 			UserID:      user.ID,
 			ReferenceID: accountID,
-			Verified:    true,
 			Selected:    true,
 		}
 		_, err := ctx.Database().UpsertUserConnection(ctx.Context, conn)
 		if err != nil {
 			return ctx.Err(err, "failed to update user connection")
 		}
+	}
+
+	// Anyone else linked to this account is no longer verified
+	err = ctx.Database().SetReferenceConnectionVerified(ctx.Context, models.ConnectionTypeWargaming, accountID, user.ID)
+	if err != nil {
+		log.Err(err).Msg("failed to claim connection verification status")
+		return ctx.Err(err, "failed to update user connection")
 	}
 
 	go func(fetch fetch.Client, id string) {

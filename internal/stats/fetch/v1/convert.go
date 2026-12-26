@@ -52,7 +52,7 @@ func WargamingToStats(realm types.Realm, accountData types.ExtendedAccount, clan
 		PeriodStart:    timestampToTime(accountData.CreatedAt),
 	}
 	// An account can be blank with no last battle played
-	if stats.LastBattleTime.IsZero() {
+	if accountData.LastBattleTime == 0 {
 		stats.PeriodEnd = stats.PeriodStart
 	}
 

@@ -4,11 +4,9 @@ import (
 	"context"
 	"fmt"
 	"testing"
-	"time"
 
 	"github.com/cufee/aftermath/internal/database/gen/public/table"
 	"github.com/cufee/aftermath/internal/database/models"
-	"github.com/cufee/aftermath/internal/permissions"
 	"github.com/matryer/is"
 )
 
@@ -25,8 +23,6 @@ func TestUsers(t *testing.T) {
 	defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserContent.TableName(), user.ID))
 	client.db.Exec(fmt.Sprintf("DELETE FROM %sWHERE user_id = '%s';", table.UserConnection.TableName(), user.ID))
 	defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserConnection.TableName(), user.ID))
-	client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserSubscription.TableName(), user.ID))
-	defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserSubscription.TableName(), user.ID))
 
 	t.Run("create and get user connections", func(t *testing.T) {
 		is := is.New(t)
@@ -94,74 +90,82 @@ func TestUsers(t *testing.T) {
 			is.True(!found.Selected && !found.Verified)
 		}
 		{
-			err := client.SetReferenceConnectionsUnverified(context.Background(), verified.ReferenceID)
+			other, err := client.GetOrCreateUserByID(context.Background(), "user-TestUsers-other")
+			is.NoErr(err)
+			client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserConnection.TableName(), other.ID))
+			defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserConnection.TableName(), other.ID))
+			claimed, err := client.CreateUserConnection(context.Background(), models.UserConnection{Type: models.ConnectionTypeWargaming, UserID: other.ID, ReferenceID: verified.ReferenceID})
 			is.NoErr(err)
 
-			updated, err := client.GetUserConnection(context.Background(), verified.ID)
+			err = client.SetReferenceConnectionVerified(context.Background(), models.ConnectionTypeWargaming, verified.ReferenceID, other.ID)
 			is.NoErr(err)
-			is.True(updated.Verified == false)
-		}
-		{
-			err := client.SetReferenceConnectionsUnverified(context.Background(), regular.ReferenceID)
+			claimed, err = client.GetUserConnection(context.Background(), claimed.ID)
 			is.NoErr(err)
+			is.True(claimed.Verified)
 
-			updated, err := client.GetUserConnection(context.Background(), regular.ID)
+			// an update based on an old read does not restore the verification
+			updated, err := client.UpdateUserConnection(context.Background(), verified.ID, verifiedInserted)
 			is.NoErr(err)
-			is.True(updated.Verified == false)
+			is.True(!updated.Verified)
 		}
 		{
-			err := client.SetReferenceConnectionsUnverified(context.Background(), "invalid-ref")
+			// a blank reference does not match every connection
+			found, err := client.FindUserConnections(context.Background(), ConnectionType(models.ConnectionTypeWargaming), ConnectionReferenceID(""))
 			is.NoErr(err)
+			is.Equal(len(found), 0)
+		}
+		{
+			// the last owner stays verified when a user who is not linked tries to claim the account
+			err := client.SetReferenceConnectionVerified(context.Background(), models.ConnectionTypeWargaming, selected.ReferenceID, user.ID)
+			is.NoErr(err)
+			err = client.SetReferenceConnectionVerified(context.Background(), models.ConnectionTypeWargaming, selected.ReferenceID, "not-linked")
+			is.True(IsNotFound(err))
+			owner, err := client.GetUserConnection(context.Background(), selected.ID)
+			is.NoErr(err)
+			is.True(owner.Verified)
 		}
 	})
 
-	t.Run("create and get user subscription", func(t *testing.T) {
+	t.Run("replace and remove one type of user content", func(t *testing.T) {
 		is := is.New(t)
-
-		data := models.UserSubscription{
-			ID:          "id-1",
-			Type:        models.SubscriptionTypePlus,
-			UserID:      user.ID,
-			ExpiresAt:   time.Now().Add(time.Hour),
-			ReferenceID: "r-1",
-			Permissions: permissions.SubscriptionAftermathPlus,
-		}
-		inserted, err := client.CreateUserSubscription(context.Background(), data)
-		is.NoErr(err)
-		is.True(inserted.ID == data.ID)
-		is.True(inserted.Permissions.Has(data.Permissions))
-
-		data.ExpiresAt = time.Now().Add(time.Hour * -1)
-		updated, err := client.UpdateUserSubscription(context.Background(), data.ID, data)
-		is.NoErr(err)
-		is.True(updated.ExpiresAt.Before(time.Now()))
-
-		localUser, err := client.GetOrCreateUserByID(context.Background(), user.ID, WithSubscriptions())
+		ctx := t.Context()
+		kind := models.UserContentTypePersonalBackground
+		inserted, err := client.ReplaceUserContent(ctx, models.UserContent{
+			UserID: user.ID, Type: kind, ReferenceID: "ref-1", Value: []byte("approved"),
+		})
 		is.NoErr(err)
 
-		_, ok := localUser.Subscription(models.SubscriptionTypePlus)
-		is.True(!ok)
-	})
-
-	t.Run("create and get user content", func(t *testing.T) {
-		is := is.New(t)
-
-		data := models.UserContent{
-			ID:          "id-1",
-			Type:        models.UserContentTypePersonalBackground,
-			UserID:      user.ID,
-			ReferenceID: "ref-1",
-			Value:       []byte("value-1"),
-		}
-		inserted, err := client.CreateUserContent(context.Background(), data)
+		// A new submission replaces the preview without changing the approved image.
+		data := models.UserContent{UserID: user.ID, Type: models.UserContentTypeInModeration, ReferenceID: user.ID, Value: []byte("upload-1")}
+		first, err := client.ReplaceUserContent(ctx, data)
 		is.NoErr(err)
-		is.True(string(inserted.Value) == string(data.Value))
-		is.True(inserted.ReferenceID == data.ReferenceID)
-
-		data.Meta = map[string]any{"test": "test"}
-		updated, err := client.UpdateUserContent(context.Background(), data)
+		data.Value = []byte("upload-2")
+		second, err := client.ReplaceUserContent(ctx, data)
 		is.NoErr(err)
-		is.True(updated.Meta["test"] == "test")
+		is.True(first.ID != second.ID)
+		is.Equal(string(second.Value), "upload-2")
+		_, err = client.GetUserContent(ctx, first.ID)
+		is.True(IsNotFound(err))
+
+		// Use the owner even when the content has a different reference.
+		upload, err := client.GetUserContentByType(ctx, user.ID, kind)
+		is.NoErr(err)
+		is.Equal(upload.ID, inserted.ID)
+		is.Equal(string(upload.Value), "approved")
+		exists, err := client.HasUserContent(ctx, user.ID, kind)
+		is.NoErr(err)
+		is.True(exists)
+		removed, err := client.DeleteUserContent(ctx, user.ID, kind)
+		is.NoErr(err)
+		is.True(removed)
+		exists, err = client.HasUserContent(ctx, user.ID, kind)
+		is.NoErr(err)
+		is.True(!exists)
+		removed, err = client.DeleteUserContent(ctx, user.ID, kind)
+		is.NoErr(err)
+		is.True(!removed)
+		_, err = client.GetUserContent(ctx, second.ID)
+		is.NoErr(err)
 	})
 
 	t.Run("update automod_verified", func(t *testing.T) {

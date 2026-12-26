@@ -9,6 +9,8 @@ import (
 	"github.com/lucsky/cuid"
 )
 
+const BackgroundThemeID = "background"
+
 type UserContentType string
 
 const (
@@ -16,6 +18,8 @@ const (
 	UserContentTypeClanBackground     = UserContentType("clan-background-image")
 	UserContentTypePersonalBackground = UserContentType("personal-background-image")
 	UserContentTypeThemePreference    = UserContentType("theme-preference")
+	UserContentTypeWinterTank         = UserContentType("winter-tank")
+	UserContentTypeWinterCamo         = UserContentType("winter-camo-image")
 )
 
 func (t UserContentType) Valid() bool {

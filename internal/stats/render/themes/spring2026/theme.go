@@ -1,70 +1,30 @@
 package spring2026
 
 import (
+	"image"
 	"image/color"
 
 	"github.com/cufee/aftermath/internal/render/common"
-	"github.com/cufee/facepaint"
-	"github.com/cufee/facepaint/style"
+	"github.com/cufee/aftermath/internal/stats/fetch/v1"
+	"github.com/cufee/aftermath/internal/stats/render"
+	"github.com/nao1215/imaging"
 )
 
-var (
-	cardColor       = color.NRGBA{30, 10, 20, 180}
-	clanTagColor    = color.NRGBA{60, 25, 40, 120}
-	textPrimary     = color.NRGBA{255, 240, 245, 255}
-	textSecondary   = color.NRGBA{220, 190, 200, 255}
-	textAlt         = color.NRGBA{170, 140, 155, 255}
-	footerCardColor = color.NRGBA{30, 10, 20, 180}
-)
-
-func Theme() common.Theme {
-	noBlur := 0.0
-	return common.Theme{
-		Background:     backgroundImage,
-		BackgroundBlur: &noBlur,
-		Frame: style.NewStyle(func(s *style.Style) {
-			s.PaddingLeft = 15
-			s.PaddingRight = 15
-			s.PaddingTop = 15
-			s.PaddingBottom = 15
-		}),
-		Card: style.NewStyle(
-			style.SetBorderRadius(common.BorderRadiusLG),
-			func(s *style.Style) {
-				s.BackgroundColor = cardColor
-				s.Backdrop = []style.Effect{&facepaint.Blur{Sigma: 10}}
-			},
-		),
-		ClanTag: style.NewStyle(
-			style.SetBorderRadius(common.BorderRadiusMD),
-			func(s *style.Style) {
-				s.BackgroundColor = clanTagColor
-			},
-		),
-		Footer: style.NewStyle(
-			style.SetBorderRadius(common.BorderRadiusSM),
-			func(s *style.Style) {
-				s.BackgroundColor = footerCardColor
-				s.Color = textAlt
-				s.Font = common.FontSmall()
-			},
-		),
-		TextPrimary: func() style.StyleOptions {
-			return style.NewStyle(func(s *style.Style) {
-				s.Color = textPrimary
-			})
+func Theme() render.Cards {
+	return render.Cards{
+		Background: func(size image.Point, _ fetch.AccountStatsOverPeriod) []image.Image {
+			bg := imaging.Fill(backgroundImage, size.X, size.Y, imaging.Center, imaging.Lanczos)
+			return []image.Image{bg, vignette(bg.Bounds())}
 		},
-		TextSecondary: func() style.StyleOptions {
-			return style.NewStyle(func(s *style.Style) {
-				s.Color = textSecondary
-			})
+		Foreground: makeForegroundOverlay(processedPetals),
+		Style: common.CardStyle{
+			FramePadding:  15,
+			CardBlur:      10,
+			CardColor:     color.NRGBA{30, 10, 20, 180},
+			ClanTagColor:  color.NRGBA{60, 25, 40, 120},
+			TextPrimary:   color.NRGBA{255, 240, 245, 255},
+			TextSecondary: color.NRGBA{220, 190, 200, 255},
+			TextAlt:       color.NRGBA{170, 140, 155, 255},
 		},
-		TextAlt: func() style.StyleOptions {
-			return style.NewStyle(func(s *style.Style) {
-				s.Color = textAlt
-			})
-		},
-		BackgroundOverlay: makeBackgroundOverlay(),
-		ForegroundOverlay: makeForegroundOverlay(processedPetals),
 	}
 }

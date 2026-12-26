@@ -104,5 +104,70 @@ func TestModerationRequest(t *testing.T) {
 			is.True(*updated.ModeratorID == *inserted.ModeratorID)
 		}
 	})
+	t.Run("resolve a moderation request", func(t *testing.T) {
+		is := is.New(t)
+		ctx := context.Background()
+		defer client.db.Exec(fmt.Sprintf("DELETE FROM %s WHERE user_id = '%s';", table.UserContent.TableName(), user.ID))
 
+		submission, err := client.ReplaceUserContent(ctx, models.UserContent{Type: models.UserContentTypeInModeration, UserID: user.ID, ReferenceID: user.ID, Value: []byte("new")})
+		is.NoErr(err)
+		request, err := client.CreateModerationRequest(ctx, models.ModerationRequest{ReferenceID: "ref-4", RequestorID: user.ID, ActionStatus: models.ModerationStatusSubmitted})
+		is.NoErr(err)
+
+		approved, declined := request, request
+		approved.ActionStatus, approved.ModeratorID = models.ModerationStatusApproved, &user.ID
+		declined.ActionStatus = models.ModerationStatusDeclined
+		publish := submission
+		publish.Type = models.UserContentTypePersonalBackground
+
+		preference, err := client.ReplaceUserContent(ctx, models.UserContent{
+			Type: models.UserContentTypeThemePreference, UserID: user.ID, ReferenceID: user.ID,
+			Value: []byte("spring2026"), Meta: map[string]any{"setting": "keep"},
+		})
+		is.NoErr(err)
+
+		// two moderators can review the same request, only the first decision is saved
+		is.NoErr(client.ResolveModerationRequest(ctx, declined, submission.ID, nil, nil))
+		err = client.ResolveModerationRequest(ctx, approved, submission.ID, &publish, nil)
+		is.True(IsNotFound(err))
+		_, err = client.GetUserContentByType(ctx, user.ID, models.UserContentTypePersonalBackground)
+		is.True(IsNotFound(err))
+		_, err = client.GetUserContent(ctx, submission.ID)
+		is.True(IsNotFound(err))
+
+		request, err = client.CreateModerationRequest(ctx, models.ModerationRequest{ReferenceID: "ref-5", RequestorID: user.ID, ActionStatus: models.ModerationStatusSubmitted})
+		is.NoErr(err)
+		request.ActionStatus, request.ModeratorID = models.ModerationStatusApproved, &user.ID
+		is.True(IsNotFound(client.ResolveModerationRequest(ctx, request, submission.ID, &publish, nil))) // declined in another request
+		unchanged, err := client.GetUserContent(ctx, preference.ID)
+		is.NoErr(err)
+		is.Equal(string(unchanged.Value), "spring2026")
+
+		submission, err = client.ReplaceUserContent(ctx, submission)
+		is.NoErr(err)
+		is.NoErr(client.ResolveModerationRequest(ctx, request, submission.ID, &publish, nil))
+		published, err := client.GetUserContentByType(ctx, user.ID, models.UserContentTypePersonalBackground)
+		is.NoErr(err)
+		is.Equal(string(published.Value), "new")
+		selected, err := client.GetUserContent(ctx, preference.ID)
+		is.NoErr(err)
+		is.Equal(string(selected.Value), models.BackgroundThemeID)
+		is.Equal(selected.Meta["setting"], "keep")
+
+		// Choosing a different theme keeps the approved upload.
+		is.NoErr(client.SetUserTheme(ctx, user.ID, new("default")))
+		selected, err = client.GetUserContent(ctx, preference.ID)
+		is.NoErr(err)
+		is.Equal(string(selected.Value), "default")
+		is.Equal(selected.Meta["setting"], "keep")
+		is.NoErr(client.SetUserTheme(ctx, user.ID, nil))
+		_, err = client.GetUserContentByType(ctx, user.ID, models.UserContentTypeThemePreference)
+		is.True(IsNotFound(err))
+		_, err = client.GetUserContent(ctx, published.ID)
+		is.NoErr(err)
+		saved, err := client.GetModerationRequest(ctx, request.ID)
+		is.NoErr(err)
+		is.Equal(saved.ActionStatus, models.ModerationStatusApproved)
+		is.Equal(*saved.ModeratorID, user.ID)
+	})
 }

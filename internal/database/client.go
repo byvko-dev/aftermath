@@ -64,7 +64,7 @@ type UsersClient interface {
 	UpdateUserConnection(ctx context.Context, id string, connection models.UserConnection) (models.UserConnection, error)
 	UpsertUserConnection(ctx context.Context, connection models.UserConnection) (models.UserConnection, error)
 	DeleteUserConnection(ctx context.Context, userID, connectionID string) error
-	SetReferenceConnectionsUnverified(ctx context.Context, referenceID string) error
+	SetReferenceConnectionVerified(ctx context.Context, kind models.ConnectionType, referenceID, userID string) error
 
 	GetWidgetSettings(ctx context.Context, settingsID string) (models.WidgetOptions, error)
 	GetUserWidgetSettings(ctx context.Context, userID string, referenceID []string) ([]models.WidgetOptions, error)
@@ -72,14 +72,16 @@ type UsersClient interface {
 	CreateWidgetSettings(ctx context.Context, userID string, settings models.WidgetOptions) (models.WidgetOptions, error)
 
 	GetUserContent(ctx context.Context, id string) (models.UserContent, error)
-	GetUserContentFromRef(ctx context.Context, referenceID string, kind models.UserContentType) (models.UserContent, error)
-	CreateUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error)
-	UpdateUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error)
-	UpsertUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error)
-	DeleteUserContent(ctx context.Context, id string) error
+	GetUserContentByType(ctx context.Context, userID string, kind models.UserContentType) (models.UserContent, error)
+	HasUserContent(ctx context.Context, userID string, kind models.UserContentType) (bool, error)
+	ReplaceUserContent(ctx context.Context, content models.UserContent) (models.UserContent, error)
+	DeleteUserContent(ctx context.Context, userID string, kind models.UserContentType) (bool, error)
+	SetUserTheme(ctx context.Context, userID string, themeID *string) error
 
-	CreateUserSubscription(ctx context.Context, subscription models.UserSubscription) (models.UserSubscription, error)
-	UpdateUserSubscription(ctx context.Context, id string, subscription models.UserSubscription) (models.UserSubscription, error)
+	GetUserEntitlements(ctx context.Context, userID string) (models.UserEntitlements, error)
+	RevokeUserEntitlement(ctx context.Context, source models.EntitlementSource, externalID string) error
+	SyncUserEntitlements(ctx context.Context, entitlements []models.UserEntitlement) error
+	UpsertUserEntitlement(ctx context.Context, entitlement models.UserEntitlement) (models.UserEntitlement, error)
 
 	UpdateUserAutomodVerified(ctx context.Context, id string, verified bool) error
 }
@@ -133,6 +135,7 @@ type ModerationClient interface {
 	FindUserModerationRequests(ctx context.Context, userID string, referenceIDs []string, status []models.ModerationStatus, since time.Time) ([]models.ModerationRequest, error)
 	CreateModerationRequest(ctx context.Context, request models.ModerationRequest) (models.ModerationRequest, error)
 	UpdateModerationRequest(ctx context.Context, request models.ModerationRequest) (models.ModerationRequest, error)
+	ResolveModerationRequest(ctx context.Context, request models.ModerationRequest, submissionID string, publish *models.UserContent, restriction *models.UserRestriction) error
 
 	GetUserRestriction(ctx context.Context, id string) (models.UserRestriction, error)
 	GetUserRestrictions(ctx context.Context, userID string) ([]models.UserRestriction, error)

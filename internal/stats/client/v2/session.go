@@ -3,19 +3,17 @@ package client
 import (
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"time"
 
 	"github.com/cufee/aftermath/internal/database"
-	"github.com/cufee/aftermath/internal/glossary"
 	"github.com/cufee/aftermath/internal/localization"
-	"github.com/cufee/aftermath/internal/logic"
+	rendercommon "github.com/cufee/aftermath/internal/render/common"
 	"github.com/cufee/aftermath/internal/stats/client/common"
 	"github.com/cufee/aftermath/internal/stats/fetch/v1"
 	prepare "github.com/cufee/aftermath/internal/stats/prepare/common/v1"
 	"github.com/cufee/aftermath/internal/stats/prepare/session/v1"
-	render "github.com/cufee/aftermath/internal/stats/render/session/v2"
+	"github.com/cufee/aftermath/internal/stats/render"
 	"golang.org/x/text/language"
 )
 
@@ -83,6 +81,7 @@ func (c *client) SessionCards(ctx context.Context, accountId string, from time.T
 		return session.Cards{}, meta, err
 	}
 	stop()
+	meta.Glossary = glossary
 
 	stop = meta.Timer("prepare#NewCards")
 
@@ -95,34 +94,15 @@ func (c *client) SessionCards(ctx context.Context, accountId string, from time.T
 	return cards, meta, nil
 }
 
-func (c *client) SessionImage(ctx context.Context, accountId string, from time.Time, o ...common.RequestOption) (common.Image, common.Metadata, error) {
-	opts := common.RequestOptions(o).Options()
-
+func (c *client) SessionImage(ctx context.Context, accountId string, from time.Time, o ...common.RequestOption) (render.Image, common.Metadata, error) {
 	cards, meta, err := c.SessionCards(ctx, accountId, from, o...)
 	if err != nil {
-		return nil, meta, err
+		return render.Image{}, meta, err
 	}
 
-	printer, err := localization.NewPrinterWithFallback("stats", c.locale, language.English)
-	if err != nil {
-		return nil, meta, err
-	}
-
-	if len(opts.VehicleIDs) == 1 {
-		for _, id := range opts.VehicleIDs {
-			vehicle, _ := glossary.GetVehicleFromCache(c.locale, id)
-			common.WithFooterText(fmt.Sprintf("%s %s", logic.IntToRoman(vehicle.Tier), vehicle.Name(c.locale)))(&opts)
-		}
-	}
-
-	stop := meta.Timer("render#CardsToImage")
-	image, err := render.CardsToImage(meta.Stats["session"], meta.Stats["career"], cards, opts.Subscriptions, opts.RenderOpts(printer)...)
-	stop()
-	if err != nil {
-		return nil, meta, err
-	}
-
-	return &imageImp{image}, meta, err
+	return c.renderImage(ctx, accountId, meta, o, func(theme render.Renderer, opts rendercommon.Options) (render.Image, error) {
+		return theme.Session(ctx, render.Session{Stats: meta.Stats["session"], Career: meta.Stats["career"], Cards: cards, Glossary: meta.Glossary, Options: opts})
+	})
 }
 
 func (c *client) EmptySessionCards(ctx context.Context, accountId string) (session.Cards, common.Metadata, error) {

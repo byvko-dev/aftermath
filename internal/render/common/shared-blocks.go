@@ -8,7 +8,7 @@ import (
 	"github.com/cufee/facepaint/style"
 )
 
-func NewPlayerNameBlock(account models.Account, theme Theme) *facepaint.Block {
+func NewPlayerNameBlock(account models.Account, theme CardStyle) *facepaint.Block {
 	var blocks []*facepaint.Block
 
 	var clanTagBlock *facepaint.Block
@@ -37,24 +37,26 @@ func NewPlayerNameBlock(account models.Account, theme Theme) *facepaint.Block {
 	return facepaint.NewBlocksContent(wrapperStl.Options(), blocks...)
 }
 
-func NewFooterBlock(periodStart, periodEnd time.Time, opts Options) *facepaint.Block {
-	stl := FooterPillStyle(opts.Theme)
+func NewFooterBlock(periodStart, periodEnd time.Time, theme CardStyle, opts Options) *facepaint.Block {
+	stl := FooterPillStyle(theme)
 	var footer []*facepaint.Block
 	for _, text := range opts.FooterText {
 		footer = append(footer, facepaint.MustNewTextContent(stl.Options(), text))
 	}
 
-	sessionTo := periodEnd.Format("Jan 2, 2006")
-	sessionFromFormat := "Jan 2, 2006"
-	if periodStart.Year() == periodEnd.Year() {
-		sessionFromFormat = "Jan 2"
-	}
-	sessionFrom := periodStart.Format(sessionFromFormat)
-	if periodStart.IsZero() || sessionFrom == sessionTo {
-		footer = append(footer, facepaint.MustNewTextContent(stl.Options(), sessionTo))
-	} else {
-		footer = append(footer, facepaint.MustNewTextContent(stl.Options(), sessionFrom+" - "+sessionTo))
-	}
+	footer = append(footer, facepaint.MustNewTextContent(stl.Options(), FormatPeriod(periodStart, periodEnd)))
 
 	return facepaint.NewBlocksContent(FooterWrapperLayout.Options(), footer...)
+}
+
+func FormatPeriod(start, end time.Time) string {
+	const layout = "Jan 2, 2006"
+	to := end.Format(layout)
+	if start.IsZero() || start.Format(layout) == to {
+		return to
+	}
+	if start.Year() == end.Year() {
+		return start.Format("Jan 2") + " - " + to
+	}
+	return start.Format(layout) + " - " + to
 }

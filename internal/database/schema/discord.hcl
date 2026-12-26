@@ -100,9 +100,6 @@ table "discord_interaction" {
     on_update   = NO_ACTION
     on_delete   = CASCADE
   }
-  index "discord_interaction_id_idx" {
-    columns = [column.id]
-  }
   index "discord_interaction_user_id_idx" {
     columns = [column.user_id]
   }
@@ -111,9 +108,6 @@ table "discord_interaction" {
   }
   index "discord_interaction_created_at_idx" {
     columns = [column.created_at]
-  }
-  index "discord_interaction_user_id_type_created_at_idx" {
-    columns = [column.user_id, column.type, column.created_at]
   }
   index "discord_interaction_channel_id_type_created_at_idx" {
     columns = [column.channel_id, column.type, column.created_at]
