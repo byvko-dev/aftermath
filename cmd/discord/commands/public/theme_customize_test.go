@@ -20,14 +20,13 @@ func TestSettingTexts(t *testing.T) {
 	all := []themes.Theme{themes.Winter("http://render")}
 	for _, theme := range append(all, themes.All...) {
 		for _, setting := range theme.Settings() {
-			texts := imageSettingTexts
-			if _, ok := setting.(themes.ChoiceSetting); ok {
-				texts = choiceSettingTexts
+			if _, ok := setting.(themes.ImageSetting); !ok {
+				continue
 			}
 			for _, locale := range []language.Tag{language.English, language.Polish, language.BrazilianPortuguese} {
 				localize, err := localization.NewPrinter("discord", locale)
 				require.NoError(t, err)
-				for _, text := range texts {
+				for _, text := range imageSettingTexts {
 					key := text.key(setting.Key())
 					require.NotEqual(t, key, localize(key), locale)
 					require.NotEmpty(t, localize(key), locale)
@@ -49,13 +48,4 @@ func TestPaidThemesStayHidden(t *testing.T) {
 			require.NotContains(t, strings.ToLower(string(data)), word, command.Name)
 		}
 	}
-}
-
-func TestMenuOptions(t *testing.T) {
-	options := menuOptions([]themes.Choice{{Value: "a", Name: "First"}, {Value: "b", Name: "Second"}}, "b")
-	require.Equal(t, "First", options[0].Label)
-	require.False(t, options[0].Default)
-	require.Equal(t, "b", options[1].Value)
-	require.True(t, options[1].Default)
-	require.Len(t, menuOptions(make([]themes.Choice, 40), ""), 25)
 }

@@ -72,7 +72,7 @@ func TestSubmitImage(t *testing.T) {
 	db := &testDatabase{upload: models.UserContent{ID: "upload", UserID: "user", Type: models.UserContentTypeInModeration, Value: file.Bytes()}}
 	discord := &testMessenger{err: errors.New("discord is down")}
 	submit := func(userID, uploadID string) error {
-		_, err := SubmitImage(t.Context(), db, discord, userID, setting, uploadID, "a test")
+		_, err := SubmitImage(t.Context(), db, discord, userID, setting, uploadID)
 		return err
 	}
 
