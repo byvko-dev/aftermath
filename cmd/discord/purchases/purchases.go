@@ -13,6 +13,7 @@ import (
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/log"
+	"github.com/cufee/aftermath/internal/permissions"
 	"github.com/cufee/aftermath/internal/products"
 )
 
@@ -96,15 +97,21 @@ func savePage(ctx context.Context, db database.Client, page []discordgo.Entitlem
 		last = max(last, id)
 
 		productID, ok := productIDs[e.SKUID]
+		if ok && e.Type == discordgo.EntitlementTypeTestModePurchase {
+			ok, err = canTestPurchases(ctx, db, e.UserID)
+			if err != nil {
+				return 0, 0, err
+			}
+		}
 		if !ok && e.Deleted {
-			// the SKU could have been removed after this purchase
+			// the SKU or the permission to test could have been removed after this purchase
 			if err := db.RevokeUserEntitlement(ctx, models.EntitlementSourceDiscord, e.ID); err != nil {
 				return 0, 0, err
 			}
 		}
 		if !ok || e.UserID == "" || e.GuildID != "" {
 			if !e.Deleted {
-				log.Error().Str("entitlement", e.ID).Str("sku", e.SKUID).Str("user", e.UserID).Str("guild", e.GuildID).Msg("discord purchase was skipped, it has an unknown SKU or belongs to a server")
+				log.Error().Str("entitlement", e.ID).Str("sku", e.SKUID).Str("user", e.UserID).Str("guild", e.GuildID).Int("purchase_type", int(e.Type)).Msg("discord purchase was skipped, it has an unknown SKU, belongs to a server, or is a test by someone who cannot grant products")
 			}
 			continue
 		}
@@ -123,6 +130,19 @@ func savePage(ctx context.Context, db database.Client, page []discordgo.Entitlem
 		entitlements = append(entitlements, entitlement)
 	}
 	return first, last, db.SyncUserEntitlements(ctx, entitlements)
+}
+
+// canTestPurchases returns true for users who can grant products for free anyway, test purchases are not charged.
+//   - Discord documents them as made by developers of the app, but does not say that it refuses everyone else
+func canTestPurchases(ctx context.Context, db database.Client, userID string) (bool, error) {
+	user, err := db.GetUserByID(ctx, userID)
+	if database.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return user.HasPermission(permissions.CreateUserSubscription, permissions.ExtendUserSubscription), nil
 }
 
 func formatID(id uint64) string {
