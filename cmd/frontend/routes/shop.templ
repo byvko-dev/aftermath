@@ -97,21 +97,7 @@ templ shop(props shopProps) {
 			@shopPicture("/assets/shop/shot.webp", "A Tiger firing at night.")
 			@shopPicture("/assets/shop/mini-duel.webp", "The duel from above, like a tabletop diorama.")
 		</section>
-		<section class="flex flex-col gap-8 items-center">
-			<h2 class="text-3xl md:text-4xl font-bold text-white text-center">Ready in a minute</h2>
-			<ol class="grid md:grid-cols-3 gap-4 w-full">
-				@shopStep("1", "Get it on Discord") {
-					Buy it once and it stays yours.
-				}
-				@shopStep("2", "Turn it on") {
-					Use <code>/theme select</code> and choose Operation Snowstorm.
-				}
-				@shopStep("3", "Make it yours") {
-					Pick your tank and your camo with <code>/theme customize</code>.
-				}
-			</ol>
-			@shopBuy(props)
-		</section>
+		@shopBuy(props)
 		<section class="card bg-base-200">
 			<div class="card-body items-center text-center gap-4 md:py-12">
 				<h2 class="text-2xl md:text-3xl font-bold text-white text-balance">Thank you for supporting Aftermath!</h2>
@@ -161,16 +147,4 @@ templ shopPoint(title string) {
 
 templ shopPicture(path, alt string) {
 	<img src={ path } loading="lazy" width="900" height="506" class="w-full h-auto rounded-sm" alt={ alt }/>
-}
-
-templ shopStep(number, title string) {
-	<li class="card bg-base-200">
-		<div class="card-body">
-			<span class="text-4xl font-extrabold text-primary">{ number }</span>
-			<h3 class="card-title text-white">{ title }</h3>
-			<p>
-				{ children... }
-			</p>
-		</div>
-	</li>
 }
