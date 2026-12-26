@@ -9,13 +9,14 @@ import (
 
 type Product struct {
 	ID         string // saved on entitlements, do not change
+	Slug       string // in the address of its page on the website
 	DiscordSKU string // empty when the product is off sale
 }
 
 const WinterTheme = "theme-winter"
 
 func All() []Product {
-	winter := Product{ID: WinterTheme}
+	winter := Product{ID: WinterTheme, Slug: "operation-snowstorm"}
 	skus := constants.DiscordProductSKUs[WinterTheme]
 	if constants.RemoteRenderURL != "" && len(skus) > 0 {
 		winter.DiscordSKU = skus[0]

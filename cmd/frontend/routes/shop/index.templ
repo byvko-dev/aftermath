@@ -1,0 +1,107 @@
+package shop
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/cufee/aftermath/cmd/frontend/handler"
+	"github.com/cufee/aftermath/cmd/frontend/layouts"
+	"github.com/cufee/aftermath/internal/constants"
+	"github.com/cufee/aftermath/internal/database/models"
+	"github.com/cufee/aftermath/internal/localization"
+	"github.com/cufee/aftermath/internal/log"
+	"github.com/cufee/aftermath/internal/products"
+	"golang.org/x/text/language"
+)
+
+type listing struct {
+	name        string
+	description string
+	path        string
+	banner      string
+	owned       bool
+}
+
+// Index lists everything that is for sale.
+var Index handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Component, error) {
+	available := products.ForSale()
+	if len(available) == 0 {
+		return nil, nil, ctx.Redirect("/", http.StatusTemporaryRedirect)
+	}
+	entitlements, err := userEntitlements(ctx)
+	if err != nil {
+		return nil, nil, ctx.Error("failed to load your purchases")
+	}
+
+	// names and descriptions are shared with the bot
+	localize, err := localization.NewPrinterWithFallback("discord", language.English, language.English)
+	if err != nil {
+		return nil, nil, ctx.Err(err, "failed to load product names")
+	}
+	var listings []listing
+	for _, product := range available {
+		listings = append(listings, listing{
+			name:        localize("product_" + product.ID + "_name"),
+			description: localize("product_" + product.ID + "_description"),
+			path:        "/shop/" + product.Slug,
+			banner:      assetsPath(product) + "/hero.webp",
+			owned:       entitlements.Owns(product.ID),
+		})
+	}
+	return layouts.Main, index(localize("command_shop_message"), listings), nil
+}
+
+// userEntitlements returns nothing for visitors who are not logged in.
+func userEntitlements(ctx *handler.Context) (models.UserEntitlements, error) {
+	user, err := ctx.SessionUser()
+	if errors.Is(err, handler.ErrSessionNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		log.Err(err).Msg("failed to get a user for the shop")
+		return nil, err
+	}
+	entitlements, err := ctx.Database().GetUserEntitlements(ctx.Context, user.ID)
+	if err != nil {
+		log.Err(err).Str("user", user.ID).Msg("failed to get entitlements for the shop")
+		return nil, err
+	}
+	return entitlements, nil
+}
+
+// assetsPath is where the pictures of a product are. Every product has a hero.webp, 17:6.
+func assetsPath(product products.Product) string {
+	return "/assets/shop/" + product.Slug
+}
+
+templ index(message string, listings []listing) {
+	<title>Shop - { constants.FrontendAppName }</title>
+	<div class="flex flex-col gap-10 pb-12">
+		<div class="flex flex-col gap-2 items-center text-center pt-4">
+			<h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-white">Shop</h1>
+			<p class="text-lg text-base-content/80 max-w-2xl text-balance">{ message }</p>
+		</div>
+		<div class="flex flex-row flex-wrap justify-center gap-6">
+			for _, item := range listings {
+				@listingCard(item)
+			}
+		</div>
+	</div>
+}
+
+templ listingCard(item listing) {
+	<a href={ templ.URL(item.path) } class="card bg-base-200 hover:bg-base-300 transition-colors w-full max-w-3xl overflow-hidden rounded-md">
+		<img src={ item.banner } width="2040" height="720" class="w-full h-auto" alt=""/>
+		<div class="card-body flex-row flex-wrap items-center justify-between gap-4">
+			<div class="flex flex-col gap-1">
+				<h2 class="text-2xl font-bold text-white">{ item.name }</h2>
+				<p class="text-base-content/80 first-letter:uppercase">{ item.description }</p>
+			</div>
+			if item.owned {
+				<span class="font-bold text-success">Owned</span>
+			} else {
+				<span class="btn btn-primary">Take a look</span>
+			}
+		</div>
+	</a>
+}
