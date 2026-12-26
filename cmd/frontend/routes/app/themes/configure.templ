@@ -120,11 +120,12 @@ templ swapPreview(theme themes.Theme, setting themes.Setting, uploadID string) {
 }
 
 templ card(theme themes.Theme, query url.Values) {
-	<div class="relative w-full aspect-[11/10] max-h-[40vh] lg:max-h-none flex items-center justify-center">
+	// it keeps room for the card until that is loaded, their sizes differ
+	<div class="relative w-full has-[.loading]:aspect-[11/10] max-h-[40vh] lg:max-h-none flex items-center justify-center">
 		<span class="absolute loading loading-spinner loading-lg text-base-content/40"></span>
 		<img
 			src={ cardPath(theme, query, time.Now()) }
-			class="relative w-full h-full object-contain object-top"
+			class="relative w-full h-auto max-h-[40vh] lg:max-h-none object-contain"
 			alt=""
 			onload="this.previousElementSibling.remove()"
 			onerror="this.previousElementSibling.remove(); this.replaceWith('The preview is not available right now')"

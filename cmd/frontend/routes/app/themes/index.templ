@@ -59,16 +59,10 @@ templ index(list []listed, selected string) {
 			<h1 class="text-4xl font-extrabold tracking-tight text-white">Themes</h1>
 			<p class="text-lg text-base-content/80">Pick how your stats images look.</p>
 		</div>
-		<form hx-put={ apiPath + "/selected/" } hx-trigger="change" hx-swap="none" class="flex flex-col gap-4">
-			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-				for _, item := range list {
-					@themeCard(item, item.theme.ID == selected)
-				}
-			</div>
-			<label class="relative cursor-pointer rounded-md bg-base-200 hover:bg-base-300 transition-colors p-4 text-center ring-2 ring-transparent has-[:checked]:ring-[oklch(var(--p))] has-[:focus-visible]:ring-white">
-				<input type="radio" name="theme" value="" checked?={ selected == "" } class="sr-only"/>
-				Let Aftermath choose
-			</label>
+		<form hx-put={ apiPath + "/selected/" } hx-trigger="change" hx-swap="none" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+			for _, item := range list {
+				@themeCard(item, item.theme.ID == selected)
+			}
 		</form>
 	</div>
 }

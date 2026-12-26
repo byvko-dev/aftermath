@@ -103,10 +103,6 @@ func (db *themesDB) DeleteUserContent(_ context.Context, id string, kind models.
 }
 
 func (db *themesDB) SetUserTheme(ctx context.Context, id string, theme *string) error {
-	if theme == nil {
-		_, err := db.DeleteUserContent(ctx, id, models.UserContentTypeThemePreference)
-		return err
-	}
 	_, err := db.ReplaceUserContent(ctx, models.UserContent{UserID: id, Type: models.UserContentTypeThemePreference, Value: []byte(*theme)})
 	return err
 }
@@ -248,9 +244,6 @@ func TestSelectTheme(t *testing.T) {
 	// there is nothing to draw without an image yet
 	require.Equal(t, "/app/themes/background", pick("owner", "background").Header().Get("Location"))
 	require.Equal(t, "background", site.value("owner", selected))
-
-	pick("owner", "")
-	require.Empty(t, site.value("owner", selected))
 }
 
 func TestChooseSetting(t *testing.T) {

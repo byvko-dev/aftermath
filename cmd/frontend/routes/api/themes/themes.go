@@ -20,7 +20,7 @@ import (
 	"golang.org/x/text/language"
 )
 
-// Select changes the theme of a user, an empty one lets Aftermath choose.
+// Select changes the theme of a user.
 var Select handler.Endpoint = func(ctx *handler.Context) error {
 	user, err := ctx.SessionUser()
 	if err != nil {
@@ -30,14 +30,6 @@ var Select handler.Endpoint = func(ctx *handler.Context) error {
 	if err != nil {
 		return ctx.Err(err, "invalid form data")
 	}
-	if id == "" {
-		if err := ctx.Database().SetUserTheme(ctx.Context, user.ID, nil); err != nil {
-			log.Err(err).Str("user", user.ID).Msg("failed to clear a theme")
-			return ctx.Error("failed to save your theme")
-		}
-		return nil
-	}
-
 	theme, ok := themes.Get(id)
 	if !ok {
 		return ctx.Error("theme not found")
