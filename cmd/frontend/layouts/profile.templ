@@ -1,0 +1,46 @@
+package layouts
+
+import (
+	"strings"
+
+	"github.com/cufee/aftermath/cmd/frontend/handler"
+)
+
+type section struct {
+	name string
+	path string
+}
+
+var profileSections = []section{
+	{"Accounts", "/app"},
+	{"Themes", "/app/themes"},
+	{"Widgets", "/app/widgets"},
+}
+
+// Profile is the main layout with links to the sections of a profile.
+var Profile handler.Layout = func(ctx *handler.Context, children ...templ.Component) (templ.Component, error) {
+	return Main(ctx, append([]templ.Component{profileTabs(currentSection(ctx.URL().Path))}, children...)...)
+}
+
+// currentSection returns the section with the longest path that leads to this page.
+func currentSection(path string) section {
+	var current section
+	for _, s := range profileSections {
+		if len(s.path) > len(current.path) && strings.HasPrefix(path+"/", s.path+"/") {
+			current = s
+		}
+	}
+	return current
+}
+
+templ profileTabs(current section) {
+	<nav hx-boost="true" aria-label="Profile" class="flex flex-row justify-center gap-6 mb-6 border-b border-base-content/10">
+		for _, s := range profileSections {
+			if s == current {
+				<a href={ templ.URL(s.path) } aria-current="page" class="-mb-px px-1 py-3 border-b-2 border-primary font-bold text-white">{ s.name }</a>
+			} else {
+				<a href={ templ.URL(s.path) } class="px-1 py-3 text-base-content/60 hover:text-white transition-colors">{ s.name }</a>
+			}
+		}
+	</nav>
+}

@@ -73,10 +73,11 @@ func Handlers(core core.Client, discord moderation.Messenger) ([]server.Handler,
 	widget.GET("/account/{accountId}/live/json", w.LiveWidgetJSON, middleware.AllowOrigin("*"))
 	widget.GET("/custom/{widgetId}/live", w.CustomLiveWidget)
 	widget.GET("/custom/{widgetId}/live/json", w.CustomLiveWidgetJSON, middleware.AllowOrigin("*"))
-	widget.GET("/custom", handler.Redirect("/app/widget", http.StatusMovedPermanently))
+	widget.GET("/custom", handler.Redirect("/app/widgets", http.StatusMovedPermanently))
 
 	app := srv.Group("/app", middleware.SessionCheck, middleware.CatchPanic)
 	app.GET("/", a.Index)
+	app.GET("/widgets", widgets.Index)
 	app.GET("/widgets/new", widgets.NewCustom)
 	app.GET("/widgets/{widgetId}", widgets.EditSettings)
 	app.GET("/themes", themes.Index)

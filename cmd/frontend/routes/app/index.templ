@@ -1,144 +1,32 @@
 package app
 
 import (
-	"fmt"
-	components "github.com/cufee/aftermath/cmd/frontend/components/connections"
-	wc "github.com/cufee/aftermath/cmd/frontend/components/widget"
+	"net/http"
+
+	"github.com/cufee/aftermath/cmd/frontend/components/connections"
 	"github.com/cufee/aftermath/cmd/frontend/handler"
 	"github.com/cufee/aftermath/cmd/frontend/layouts"
-	"github.com/cufee/aftermath/cmd/frontend/routes/app/themes"
 	"github.com/cufee/aftermath/internal/constants"
 	"github.com/cufee/aftermath/internal/database"
-	"github.com/cufee/aftermath/internal/database/models"
-	"github.com/cufee/aftermath/internal/log"
-	"net/http"
-	"slices"
 )
 
+// Index is the first section of a profile, the linked accounts.
 var Index handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Component, error) {
 	user, err := ctx.SessionUser(database.WithConnections())
 	if err != nil {
 		return nil, nil, ctx.Redirect("/login", http.StatusTemporaryRedirect)
 	}
-
-	var ids []string
-	var widgets []wc.WidgetWithAccount
-	settings, err := ctx.Database().GetUserWidgetSettings(ctx.Context, user.ID, nil)
-	if err != nil && !database.IsNotFound(err) {
-		return nil, nil, ctx.Err(err, "failed to get widgets")
-	}
-	for _, widget := range settings {
-		widgets = append(widgets, wc.WidgetWithAccount{WidgetOptions: widget})
-		if !slices.Contains(ids, widget.AccountID) {
-			ids = append(ids, widget.AccountID)
-		}
-	}
-
-	var connections []components.ConnectionWithAccount
-	var accountToConnection = make(map[string]models.UserConnection)
-	for _, conn := range user.Connections {
-		if conn.Type != models.ConnectionTypeWargaming {
-			continue
-		}
-
-		accountToConnection[conn.ReferenceID] = conn
-		if !slices.Contains(ids, conn.ReferenceID) {
-			ids = append(ids, conn.ReferenceID)
-		}
-	}
-	if len(ids) > 0 {
-		accounts, err := ctx.Database().GetAccounts(ctx.Context, ids)
-		if err != nil {
-			return nil, nil, ctx.Err(err, "failed to get account information")
-		}
-		for _, acc := range accounts {
-			// a widget can be for an account that is not linked
-			if conn, ok := accountToConnection[acc.ID]; ok {
-				connections = append(connections, components.ConnectionWithAccount{UserConnection: conn, Account: acc})
-			}
-			for i, widget := range widgets {
-				if widget.AccountID != acc.ID {
-					continue
-				}
-				widget.Account = acc
-				widgets[i] = widget
-			}
-		}
-	}
-	theme, err := themes.Current(ctx, user.ID)
+	linked, err := connections.Linked(ctx.Context, ctx.Database(), user.Connections)
 	if err != nil {
-		log.Err(err).Str("user", user.ID).Msg("failed to get the current theme")
-		return nil, nil, ctx.Error("failed to load your theme")
+		return nil, nil, ctx.Err(err, "failed to get account information")
 	}
-
-	defaultConn, _ := user.Connection(models.ConnectionTypeWargaming, nil, new(true))
-	return layouts.Main, index(connections, defaultConn.ID, widgets, theme), nil
+	return layouts.Profile, index(linked), nil
 }
 
-const accountsLimit = 3
-
-templ index(connections []components.ConnectionWithAccount, defaultConnID string, widgets []wc.WidgetWithAccount, theme templ.Component) {
-	<title>Profile - { constants.FrontendAppName }</title>
-	<div class="flex flex-col gap-10 pt-4 pb-12">
-		@section("Linked Accounts", fmt.Sprintf("%d/%d", len(connections), accountsLimit)) {
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-				for _, connection := range connections {
-					@components.ConnectionCard(connection, defaultConnID)
-				}
-				if len(connections) < accountsLimit {
-					@linkAccount()
-				}
-			</div>
-		}
-		@section("Theme", "") {
-			@theme
-		}
-		@section("Custom Widgets", fmt.Sprintf("%d/%d", len(widgets), constants.WidgetAccountLimit)) {
-			<div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
-				for _, widget := range widgets {
-					@wc.WidgetCard(widget)
-				}
-				if len(widgets) < constants.WidgetAccountLimit {
-					<a hx-boost="true" href="/app/widgets/new" class={ addClass, "min-h-14" }>Create a new widget</a>
-				}
-			</div>
-		}
+templ index(linked []connections.ConnectionWithAccount) {
+	<title>Accounts - { constants.FrontendAppName }</title>
+	<div class="flex flex-col gap-8 pb-12">
+		<p class="text-lg text-center text-base-content/80">Your favorite is the one Aftermath shows when you don't pick a player.</p>
+		@connections.Accounts(linked)
 	</div>
-}
-
-// addClass is for the place where the next card goes.
-const addClass = "no-animation btn btn-ghost h-full w-full rounded-md border-2 border-dashed border-base-300 hover:border-base-content/20"
-
-templ section(title, count string) {
-	<section class="flex flex-col gap-3">
-		<h2 class="text-xl font-bold text-white">
-			{ title }
-			if count != "" {
-				<span class="text-base font-normal text-base-content/60">{ count }</span>
-			}
-		</h2>
-		{ children... }
-	</section>
-}
-
-templ linkAccount() {
-	<div class="dropdown dropdown-hover w-full">
-		<button tabindex="0" class={ addClass, "min-h-14" }>Link a new account</button>
-		<ul hx-boost="false" tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-[1] p-2 shadow w-full gap-1">
-			@linkRealm("North America", "na")
-			@linkRealm("Europe", "eu")
-			@linkRealm("Asia", "as")
-		</ul>
-	</div>
-}
-
-templ linkRealm(name, realm string) {
-	<li>
-		<a class="bg-base-200 flex flex-row align-center justify-between gap-1" href={ templ.URL("/api/p/auth/wargaming/login/" + realm) }>
-			<span>{ name }</span>
-			<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-3">
-				<path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"></path>
-			</svg>
-		</a>
-	</li>
 }

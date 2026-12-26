@@ -8,7 +8,7 @@ import (
 )
 
 var NewCustom handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Component, error) {
-	return layouts.Main, NewWidgetPage(widget.WidgetWithAccount{WidgetOptions: models.WidgetOptions{Style: models.DefaultWidgetStyle}}, nil), nil
+	return layouts.Profile, NewWidgetPage(widget.WidgetWithAccount{WidgetOptions: models.WidgetOptions{Style: models.DefaultWidgetStyle}}, nil), nil
 }
 
 templ NewWidgetPage(options widget.WidgetWithAccount, errors map[string]string) {
