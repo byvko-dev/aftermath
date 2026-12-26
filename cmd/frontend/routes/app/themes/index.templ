@@ -49,16 +49,13 @@ var Index handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Compo
 		}
 		list = append(list, item)
 	}
-	return layouts.Main, index(list, selected), nil
+	return layouts.Profile, index(list, selected), nil
 }
 
 templ index(list []listed, selected string) {
 	<title>Themes - { constants.FrontendAppName }</title>
 	<div class="flex flex-col gap-8 pb-12">
-		<div class="flex flex-col gap-2 items-center text-center pt-4">
-			<h1 class="text-4xl font-extrabold tracking-tight text-white">Themes</h1>
-			<p class="text-lg text-base-content/80">Pick how your stats images look.</p>
-		</div>
+		<p class="text-lg text-center text-base-content/80">Pick how your stats images look.</p>
 		<form hx-put={ apiPath + "/selected/" } hx-trigger="change" hx-swap="none" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 			for _, item := range list {
 				@themeCard(item, item.theme.ID == selected)

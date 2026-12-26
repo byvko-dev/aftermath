@@ -1,0 +1,59 @@
+package connections
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/cufee/aftermath/internal/database"
+	"github.com/cufee/aftermath/internal/database/models"
+)
+
+const accountsLimit = 3
+
+// Linked returns the Blitz accounts among the connections, sorted by name.
+func Linked(ctx context.Context, db database.AccountsClient, connections []models.UserConnection) ([]ConnectionWithAccount, error) {
+	byAccount := make(map[string]models.UserConnection)
+	var ids []string
+	for _, connection := range connections {
+		if connection.Type == models.ConnectionTypeWargaming {
+			byAccount[connection.ReferenceID] = connection
+			ids = append(ids, connection.ReferenceID)
+		}
+	}
+	accounts, err := db.GetAccounts(ctx, ids)
+	if err != nil && !database.IsNotFound(err) {
+		return nil, err
+	}
+	var linked []ConnectionWithAccount
+	for _, account := range accounts {
+		linked = append(linked, ConnectionWithAccount{UserConnection: byAccount[account.ID], Account: account})
+	}
+	slices.SortFunc(linked, func(a, b ConnectionWithAccount) int {
+		return strings.Compare(strings.ToLower(a.Account.Nickname), strings.ToLower(b.Account.Nickname))
+	})
+	return linked, nil
+}
+
+// Accounts lists the linked accounts. Changing one of them replaces the whole list.
+templ Accounts(linked []ConnectionWithAccount) {
+	<div id="linked-accounts" class="flex flex-col gap-2 w-full max-w-2xl mx-auto">
+		for _, connection := range linked {
+			@ConnectionCard(connection)
+		}
+		<div class="flex flex-col items-center gap-2 pt-4">
+			if len(linked) < accountsLimit {
+				<div class="dropdown">
+					<button tabindex="0" class="btn btn-primary">Link a New Account</button>
+					<ul tabindex="0" class="dropdown-content menu z-[1] mt-2 p-2 gap-1 w-full shadow bg-base-200 rounded-box">
+						<li><a href="/api/p/auth/wargaming/login/na">North America</a></li>
+						<li><a href="/api/p/auth/wargaming/login/eu">Europe</a></li>
+						<li><a href="/api/p/auth/wargaming/login/as">Asia</a></li>
+					</ul>
+				</div>
+			}
+			<span class="text-sm text-base-content/60">{ fmt.Sprintf("%d of %d linked", len(linked), accountsLimit) }</span>
+		</div>
+	</div>
+}

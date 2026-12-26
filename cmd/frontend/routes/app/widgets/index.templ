@@ -1,0 +1,65 @@
+package widgets
+
+import (
+	"fmt"
+	"net/http"
+	"slices"
+
+	"github.com/cufee/aftermath/cmd/frontend/components/widget"
+	"github.com/cufee/aftermath/cmd/frontend/handler"
+	"github.com/cufee/aftermath/cmd/frontend/layouts"
+	"github.com/cufee/aftermath/internal/constants"
+	"github.com/cufee/aftermath/internal/database"
+	"github.com/cufee/aftermath/internal/database/models"
+)
+
+// Index lists the widgets of a user, the oldest first.
+var Index handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Component, error) {
+	user, err := ctx.SessionUser()
+	if err != nil {
+		return nil, nil, ctx.Redirect("/login", http.StatusTemporaryRedirect)
+	}
+
+	settings, err := ctx.Database().GetUserWidgetSettings(ctx.Context, user.ID, nil)
+	if err != nil && !database.IsNotFound(err) {
+		return nil, nil, ctx.Err(err, "failed to get widgets")
+	}
+	slices.SortFunc(settings, func(a, b models.WidgetOptions) int { return a.CreatedAt.Compare(b.CreatedAt) })
+
+	var ids []string
+	for _, options := range settings {
+		ids = append(ids, options.AccountID)
+	}
+	accounts, err := ctx.Database().GetAccounts(ctx.Context, ids)
+	if err != nil && !database.IsNotFound(err) {
+		return nil, nil, ctx.Err(err, "failed to get account information")
+	}
+	byID := make(map[string]models.Account)
+	for _, account := range accounts {
+		byID[account.ID] = account
+	}
+
+	var list []widget.WidgetWithAccount
+	for _, options := range settings {
+		list = append(list, widget.WidgetWithAccount{WidgetOptions: options, Account: byID[options.AccountID]})
+	}
+	return layouts.Profile, index(list), nil
+}
+
+templ index(list []widget.WidgetWithAccount) {
+	<title>Widgets - { constants.FrontendAppName }</title>
+	<div class="flex flex-col gap-8 pb-12">
+		<p class="text-lg text-center text-base-content/80">Show your live stats on stream.</p>
+		<div class="flex flex-col gap-2 w-full max-w-2xl mx-auto">
+			for _, item := range list {
+				@widget.WidgetCard(item)
+			}
+			<div class="flex flex-col items-center gap-2 pt-4">
+				if len(list) < constants.WidgetAccountLimit {
+					<a hx-boost="true" href="/app/widgets/new" class="btn btn-primary">Create a New Widget</a>
+				}
+				<span class="text-sm text-base-content/60">{ fmt.Sprintf("%d of %d created", len(list), constants.WidgetAccountLimit) }</span>
+			</div>
+		</div>
+	</div>
+}

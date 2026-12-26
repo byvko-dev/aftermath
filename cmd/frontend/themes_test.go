@@ -11,6 +11,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -50,6 +52,35 @@ type themesDB struct {
 	owned    map[string]string
 	content  map[string]map[models.UserContentType]models.UserContent
 	requests map[string][]models.ModerationRequest
+
+	connections []models.UserConnection
+	widgets     []models.WidgetOptions
+}
+
+func (db *themesDB) GetUserWidgetSettings(context.Context, string, []string) ([]models.WidgetOptions, error) {
+	return db.widgets, nil
+}
+
+func (db *themesDB) GetAccounts(_ context.Context, ids []string) ([]models.Account, error) {
+	var accounts []models.Account
+	for _, id := range ids {
+		accounts = append(accounts, models.Account{ID: id, Nickname: "account-" + id})
+	}
+	return accounts, nil
+}
+
+func (db *themesDB) UpdateUserConnection(_ context.Context, id string, connection models.UserConnection) (models.UserConnection, error) {
+	for i := range db.connections {
+		if db.connections[i].ID == id {
+			db.connections[i] = connection
+		}
+	}
+	return connection, nil
+}
+
+func (db *themesDB) DeleteUserConnection(_ context.Context, _, id string) error {
+	db.connections = slices.DeleteFunc(slices.Clone(db.connections), func(c models.UserConnection) bool { return c.ID == id })
+	return nil
 }
 
 func (db *themesDB) FindSession(_ context.Context, id string) (models.Session, error) {
@@ -57,7 +88,7 @@ func (db *themesDB) FindSession(_ context.Context, id string) (models.Session, e
 }
 
 func (db *themesDB) GetUserByID(_ context.Context, id string, _ ...database.UserQueryOption) (models.User, error) {
-	return models.User{ID: id, Permissions: db.users[id]}, nil
+	return models.User{ID: id, Permissions: db.users[id], Connections: slices.Clone(db.connections)}, nil
 }
 
 func (db *themesDB) GetUserEntitlements(_ context.Context, id string) (models.UserEntitlements, error) {
@@ -244,6 +275,69 @@ func TestSelectTheme(t *testing.T) {
 	// there is nothing to draw without an image yet
 	require.Equal(t, "/app/themes/background", pick("owner", "background").Header().Get("Location"))
 	require.Equal(t, "background", site.value("owner", selected))
+}
+
+func threeAccounts() []models.UserConnection {
+	var accounts []models.UserConnection
+	for i, account := range []string{"first", "second", "third"} {
+		accounts = append(accounts, models.UserConnection{ID: strconv.Itoa(i + 1), Type: models.ConnectionTypeWargaming, ReferenceID: account, Permissions: permissions.User, Selected: i == 0})
+	}
+	return accounts
+}
+
+func TestProfile(t *testing.T) {
+	site := newThemesSite(t)
+	site.db.connections = threeAccounts()
+	site.db.widgets = []models.WidgetOptions{{ID: "widget", AccountID: "not-linked", Title: "A widget"}, {ID: "untitled", AccountID: "first"}}
+	page := func(path string) string { return site.get("owner", path).Body.String() }
+
+	accounts := page("/app/")
+	require.Contains(t, accounts, "account-first")
+	require.NotContains(t, accounts, "account-not-linked")
+	require.Contains(t, accounts, "3 of 3 linked")
+	require.NotContains(t, accounts, "Link a New Account")
+
+	widgets := page("/app/widgets/")
+	require.Contains(t, widgets, "A widget")
+	require.Contains(t, widgets, "account-first")
+	require.Contains(t, widgets, "2 of 3 created")
+	require.Contains(t, widgets, "Create a New Widget")
+
+	for path, section := range map[string]string{"/app/": "Accounts", "/app/themes/": "Themes", "/app/themes/painted/": "Themes", "/app/widgets/": "Widgets", "/app/widgets/new/": "Widgets"} {
+		require.Regexp(t, `aria-current="page"[^>]*>`+section+`</a>`, page(path), path)
+		require.Equal(t, 1, strings.Count(page(path), "aria-current"), path)
+	}
+}
+
+func TestLinkedAccounts(t *testing.T) {
+	site := newThemesSite(t)
+	site.db.connections = threeAccounts()
+	send := func(method, path string) *httptest.ResponseRecorder {
+		return site.do("owner", httptest.NewRequest(method, "/api/s/connections/"+path, nil))
+	}
+	favorites := func() (ids []string) {
+		for _, connection := range site.db.connections {
+			if connection.Selected {
+				ids = append(ids, connection.ID)
+			}
+		}
+		return ids
+	}
+
+	// the whole list comes back, others can be favorites no more
+	for _, id := range []string{"2", "3"} {
+		list := send(http.MethodPatch, id+"/default/").Body.String()
+		require.Equal(t, []string{id}, favorites())
+		require.Equal(t, 2, strings.Count(list, "Favorite"))
+		require.NotContains(t, list, "/"+id+"/default/")
+	}
+	send(http.MethodPatch, "of-someone-else/default/")
+	require.Equal(t, []string{"3"}, favorites())
+
+	list := send(http.MethodDelete, "1/").Body.String()
+	require.NotContains(t, list, "account-first")
+	require.Contains(t, list, "2 of 3 linked")
+	require.Contains(t, list, "Link a New Account")
 }
 
 func TestChooseSetting(t *testing.T) {
