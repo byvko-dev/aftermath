@@ -44,7 +44,7 @@ templ navbar(props navbarProps) {
 				if !props.authenticated {
 					<li><a href="/login" hx-boost="false" class={ logic.StringIfElse("btn active", "btn", props.path == "/login") }>Login</a></li>
 				} else {
-					<li><a href="/app" class={ logic.StringIfElse("btn active", "btn", props.path == "/app") }>Profile</a></li>
+					<li><a href="/app" class={ logic.StringIfElse("btn active", "btn", strings.HasPrefix(props.path, "/app")) }>Profile</a></li>
 				}
 			</ul>
 			<ul class="navbar-end menu menu-horizontal px-1 gap-1 md:hidden">
@@ -77,7 +77,7 @@ templ navbar(props navbarProps) {
 							if !props.authenticated {
 								<li><a href="/login" hx-boost="false" onclick="htmx.trigger('body','htmx:beforeSend');" class={ "btn btn-primary" + logic.StringIfElse(" active", "", props.path == "/login") }>Login</a></li>
 							} else {
-								<li><a href="/app" class={ logic.StringIfElse("btn active", "btn", props.path == "/app") }>Profile</a></li>
+								<li><a href="/app" class={ logic.StringIfElse("btn active", "btn", strings.HasPrefix(props.path, "/app")) }>Profile</a></li>
 							}
 						</ul>
 					</div>

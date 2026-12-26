@@ -207,7 +207,7 @@ func SubmitImage(discord moderation.Messenger) handler.Partial {
 			if err != nil {
 				return "", err
 			}
-			_, err = moderation.SubmitImage(ctx.Context, ctx.Database(), discord, user.ID, setting, upload, "the website")
+			_, err = moderation.SubmitImage(ctx.Context, ctx.Database(), discord, user.ID, setting, upload)
 			return "", err
 		})
 	}

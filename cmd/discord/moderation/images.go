@@ -38,9 +38,9 @@ type Messenger interface {
 	CreateMessage(ctx context.Context, channelID string, data discordgo.MessageSend, files []rest.File) (discordgo.Message, error)
 }
 
-// SubmitImage asks moderators to review an upload for a theme setting. The origin tells them where it was submitted.
+// SubmitImage asks moderators to review an upload for a theme setting.
 // It returns the errors of themes.CheckUpload, and a not found error when the upload was replaced.
-func SubmitImage(ctx context.Context, db database.Client, discord Messenger, userID string, setting themes.ImageSetting, uploadID, origin string) (models.ModerationRequest, error) {
+func SubmitImage(ctx context.Context, db database.Client, discord Messenger, userID string, setting themes.ImageSetting, uploadID string) (models.ModerationRequest, error) {
 	if err := themes.CheckUpload(ctx, db, userID, setting); err != nil {
 		return models.ModerationRequest{}, err
 	}
@@ -60,7 +60,7 @@ func SubmitImage(ctx context.Context, db database.Client, discord Messenger, use
 	request, err := db.CreateModerationRequest(ctx, models.ModerationRequest{
 		RequestorID:    userID,
 		ReferenceID:    string(setting.Key()),
-		RequestContext: "image submitted from " + origin,
+		RequestContext: "image submitted on the website",
 		ActionStatus:   models.ModerationStatusSubmitted,
 		Data:           map[string]any{contentID: upload.ID},
 	})

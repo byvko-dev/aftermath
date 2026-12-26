@@ -17,12 +17,7 @@ import (
 	"github.com/cufee/aftermath/internal/stats/render/themes"
 )
 
-// Options of /theme.
-const (
-	optionTheme = "theme"
-	optionFile  = "file"
-	optionLink  = "link"
-)
+const optionTheme = "theme"
 
 func themeName(ctx common.Context, theme themes.Theme) string {
 	return cmp.Or(ctx.Localize("command_theme_select_option_theme_choice_"+theme.ID+"_name"), theme.ID)
@@ -58,10 +53,7 @@ func init() {
 					Params(builder.SetNameKey("command_theme_option_customize_name"), builder.SetDescKey("command_theme_option_customize_description")).
 					Options(
 						builder.NewOption(optionTheme, discordgo.ApplicationCommandOptionString).
-							Autocomplete().
-							Required(),
-						builder.NewOption(optionFile, discordgo.ApplicationCommandOptionAttachment),
-						builder.NewOption(optionLink, discordgo.ApplicationCommandOptionString),
+							Autocomplete(),
 					),
 				builder.NewOption("clear", discordgo.ApplicationCommandOptionSubCommand).
 					Params(builder.SetNameKey("command_theme_option_clear_name"), builder.SetDescKey("command_theme_option_clear_description")),
@@ -82,6 +74,9 @@ func init() {
 					return ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, available, "")).Send()
 
 				case "customize":
+					if ctx.Options().Value(optionTheme) == nil {
+						return ctx.Reply().Component(themesButton(ctx)).Send("command_theme_customize_message")
+					}
 					theme, ok := pickedTheme(ctx, available)
 					if !ok {
 						return ctx.Reply().IsError(common.UserError).Send("command_theme_not_found")
@@ -89,7 +84,10 @@ func init() {
 					if ok, err := requireTheme(ctx, theme); !ok {
 						return err
 					}
-					return customizeTheme(ctx, theme)
+					if len(theme.Settings()) == 0 {
+						return ctx.Reply().Format("command_theme_customize_nothing_fmt", themeName(ctx, theme)).Send()
+					}
+					return ctx.Reply().Component(customizeButton(ctx, theme)).Format("command_theme_customize_message_fmt", themeName(ctx, theme)).Send()
 
 				case "select":
 					theme, ok := pickedTheme(ctx, available)
@@ -103,13 +101,13 @@ func init() {
 					if err != nil {
 						return ctx.Err(err, common.ApplicationError)
 					}
-					var hint string
+					reply := ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, available, theme.ID))
 					if missing != nil {
-						hint = textMissing.key(missing.Key())
-					} else if len(theme.Settings()) > 0 {
-						hint = "command_theme_customize_hint"
+						reply = reply.Hint(textMissing.key(missing.Key()))
 					}
-					reply := ctx.Reply().Format("command_theme_current_fmt", themeListString(ctx, available, theme.ID)).Hint(hint)
+					if len(theme.Settings()) > 0 {
+						reply = reply.Component(customizeButton(ctx, theme))
+					}
 					if theme.ProductID != "" {
 						if _, verified := ctx.User().Connection(models.ConnectionTypeWargaming, new(true), nil); !verified {
 							reply = reply.Text("command_theme_verify_account")

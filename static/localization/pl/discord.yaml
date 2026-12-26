@@ -3,10 +3,10 @@ background_error_invalid_attachment_vague: "Załączony plik nie jest prawidłow
 background_error_missing_attachment: "Aby przesłać niestandardowe tło, musisz dołączyć obraz lub podać link."
 blitz_stars_error_service_down: "Niektóre statystyki twojej kariery opierają się na BlitzStars, który jest obecnie niedostępny. Jednak większość innych poleceń, w tym sesje, nadal działa."
 buttons_add_aftermath_to_your_server: "Zainstaluj Aftermath"
+buttons_customize: "Dostosuj"
 buttons_have_a_question_question: "Masz pytanie?"
 buttons_join_primary_guild: "Dołącz do Aftermath Official"
 buttons_need_help_question: "Potrzebujesz pomocy?"
-buttons_submit: "Wyślij"
 command_auction_description: "Zobacz aktualną aukcję Blitz"
 command_auction_name: "aukcja"
 command_auction_result_fmt: "### Zaktualizowano <t:%d:R>"
@@ -15,10 +15,10 @@ command_career_help_message: |-
   ## Zobacz statystyki kariery dla swojego konta!
   Aby rozpocząć, podaj pseudonim i serwer, wspomnij o innym użytkowniku lub połącz konto za pomocą `/links add`!
 command_career_name: "kariera"
-command_fancy_description: "Własne tła są teraz w /theme customize"
-command_fancy_moved_fmt: |-
+command_fancy_description: "Własne tła są teraz na stronie Aftermath"
+command_fancy_moved: |-
   ## Własne tła są teraz gdzie indziej!
-  Użyj `/theme customize` i wybierz **%s**, aby przesłać, zmienić lub usunąć swój obraz tła.
+  Prześlij, zmień lub usuń swój obraz tła na naszej stronie.
 command_fancy_name: "wymyślny"
 command_help_description: "Uzyskaj przydatne informacje o bocie"
 command_help_name: "pomoc"
@@ -155,21 +155,9 @@ discord_error_invalid_interaction_fmt: |
   Odpowiedzi na Aftermatch mogą być opóźnione, ale zrobimy co w naszej mocy, żeby wszystko działało!
 error_command_auction_still_refreshing: "Aftermath nadal pracuje nad odświeżeniem bieżących ofert aukcyjnych. Prosimy spróbować ponownie za kilka minut."
 errors_help_missing_dm_permissions_fmt: "Hej %s, Aftermath nie jest w stanie wysłać Ci bezpośredniej wiadomości. Spróbuj zamiast tego użyć `/help`."
-fancy_errors_invalid_format: "Obraz, który podałeś, nie jest w formacie JPEG lub PNG. To polecenie nie obsługuje innych formatów plików."
-fancy_errors_invalid_image: |-
-  Dostarczony obraz może być uszkodzony lub jest za duży.
-  _Maksymalny zalecany rozmiar obrazu to 1000px x 1000px._
-fancy_errors_invalid_link: "Dostarczony obraz jest nieprawidłowy. Aftermath nie mógł go wyświetlić."
-fancy_errors_pending_request_exists: "Masz oczekującą prośbę o moderację. Poczekaj, aż Twój poprzednio przesłany obraz zostanie zatwierdzony lub odrzucony."
-fancy_errors_preview_expired: "Ten podgląd wygasł. Utwórz nowy, aby przesłać go do moderacji."
 fancy_moderation_request_declined_and_banned_fmt: |-
   **Twoja ostatnia prośba o moderację obrazu została odrzucona**
   Wygląda na to, że próbowałeś przesłać obraz, który jest niezgodny z Warunkami korzystania z usługi Aftermath. W rezultacie Twoje konto zostanie ograniczone do przesyłania niestandardowych treści do <t:%d:D>. Ta decyzja jest ostateczna i nie można się od niej odwołać.
-fancy_submitted_msg: |-
-  **Twoje żądanie zostało wysłane**
-  Po jego rozpatrzeniu otrzymasz wiadomość bezpośrednią — nie jest wymagane żadne dalsze działanie.
-
-  _Upewnij się, że Twoje wiadomości bezpośrednie są otwarte._
 links_error_connection_not_found: "Twoje połączone konto nie jest już dostępne. Spróbuj dodać nowe za pomocą `/links add`."
 links_error_connection_not_found_selected: "Wybrane przez Ciebie konto nie jest już dostępne"
 links_error_no_account_selected: "Wygląda na to, że nie wybrałeś konta z podanych opcji. Wybierz jedno z kont wyświetlanych podczas pisania."
@@ -216,13 +204,9 @@ command_theme_select_option_theme_choice_background_name: "Własne tło"
 command_theme_select_option_theme_choice_spring2026_name: "Sakura Flutter"
 command_theme_select_option_theme_choice_winter_name: "Operation Snowstorm"
 command_theme_option_customize_name: "dostosuj"
-command_theme_option_customize_description: "Dostosuj motyw do siebie"
+command_theme_option_customize_description: "Dostosuj motyw do siebie na naszej stronie"
 command_theme_customize_option_theme_name: "motyw"
 command_theme_customize_option_theme_description: "Wybierz motyw, który chcesz dostosować"
-command_theme_customize_option_file_name: "plik"
-command_theme_customize_option_file_description: "Obraz JPEG lub PNG, dla motywów, które go używają"
-command_theme_customize_option_link_name: "link"
-command_theme_customize_option_link_description: "Link do obrazu JPEG lub PNG, dla motywów, które go używają"
 command_theme_option_clear_name: "wyczyść"
 command_theme_option_clear_description: "Wyczyść wybór i pozwól Aftermath automatycznie wybrać motyw"
 command_theme_current_fmt: |-
@@ -231,10 +215,9 @@ command_theme_current_fmt: |-
 command_theme_not_found: "Ten motyw nie istnieje. Wybierz motyw z dostępnych opcji."
 command_theme_locked: "Nie posiadasz jeszcze tego motywu."
 command_theme_verify_account: "Inni zobaczą ten motyw tylko na zweryfikowanych przez Ciebie kontach. Użyj `/links verify`, aby zweryfikować swoje konto Blitz."
-command_theme_customize_hint: "Dostosuj ten motyw do siebie za pomocą `/theme customize`."
-command_theme_customize_title_fmt: "## %s"
 command_theme_customize_nothing_fmt: "W motywie **%s** nie ma jeszcze nic do dostosowania."
-command_theme_customize_not_selected: "Ten motyw nie jest wybrany. Użyj `/theme select`, aby zobaczyć go na swoich obrazach statystyk."
+command_theme_customize_message: "Wybierz motyw i dostosuj go do siebie na naszej stronie."
+command_theme_customize_message_fmt: "Dostosuj motyw **%s** do siebie na naszej stronie."
 command_shop_name: "sklep"
 command_shop_description: "Przeglądaj sklep Aftermath"
 command_shop_message: "Wszystko, co jest dziś darmowe, pozostanie darmowe. Zakupy pomagają utrzymać Aftermath."
@@ -243,39 +226,17 @@ product_theme-winter_description: "animowana zimowa sceneria na obrazach statyst
 theme_setting_personal-background-image_approved: |-
   ## :tada: **Twoje niestandardowe tło jest ustawione!** :tada:
   Moderator zatwierdził Twój obraz. Wybrany motyw to teraz Własne tło. Inni zobaczą je, gdy sprawdzą statystyki Twoich zweryfikowanych kont.
-theme_setting_personal-background-image_current: "Twój obraz tła jest ustawiony. Użyj `/theme customize` z plikiem lub linkiem, aby go zmienić."
 theme_setting_personal-background-image_declined: |-
   **Twoja ostatnia prośba o moderację obrazu została odrzucona**
   Wygląda na to, że przesłany przez Ciebie obraz nie spełnia standardów bezpieczeństwa. Twoje tło nie zostanie zaktualizowane.
-theme_setting_personal-background-image_missing: "Nie masz jeszcze obrazu tła. Użyj `/theme customize` z plikiem lub linkiem, aby go przesłać."
-theme_setting_personal-background-image_preview: |-
-  ## Oto podgląd Twojego obrazu!
-  Użyj poniższych przycisków, aby przesłać go do moderacji.
-theme_setting_personal-background-image_preview_hint: "Obrazy przesłane do Aftermath za pomocą tego polecenia zostaną zmniejszone i rozmyte. Będą również wymagały ręcznej moderacji."
-theme_setting_personal-background-image_remove: "Usuń tło"
-theme_setting_personal-background-image_removed: "Twój niestandardowy obraz tła został usunięty."
-theme_setting_personal-background-image_timeout_fmt: |-
-  Wygląda na to, że niedawno przesłałeś niestandardowy obraz tła.
-  Będziesz mógł ponownie użyć tego polecenia <t:%d:R>.
+theme_setting_personal-background-image_missing: "Nie masz jeszcze obrazu tła."
 theme_setting_winter-camo-image_approved: |-
   ## :tada: **Twój kamuflaż jest gotowy!** :tada:
   Moderator zatwierdził Twój obraz. Twój czołg w motywie Operation Snowstorm ma teraz ten kamuflaż.
-theme_setting_winter-camo-image_current: "Twój czołg ma Twój własny kamuflaż. Użyj `/theme customize` z plikiem lub linkiem, aby go zmienić."
 theme_setting_winter-camo-image_declined: |-
   **Twoja ostatnia prośba o moderację obrazu została odrzucona**
   Wygląda na to, że przesłany przez Ciebie obraz nie spełnia standardów bezpieczeństwa. Twój kamuflaż nie zostanie zaktualizowany.
-theme_setting_winter-camo-image_missing: "Nie masz jeszcze własnego kamuflażu. Użyj `/theme customize` z plikiem lub linkiem, aby go przesłać."
-theme_setting_winter-camo-image_preview: |-
-  ## Oto Twój czołg w tym kamuflażu!
-  Użyj poniższego przycisku, aby przesłać go do moderacji.
-theme_setting_winter-camo-image_preview_hint: "Obraz powtarza się na całym czołgu, a jego kolory są stonowane, aby wyglądały jak farba. Będzie też wymagał ręcznej moderacji."
-theme_setting_winter-camo-image_remove: "Usuń kamuflaż"
-theme_setting_winter-camo-image_removed: "Twój kamuflaż został usunięty."
-theme_setting_winter-camo-image_timeout_fmt: |-
-  Wygląda na to, że niedawno przesłałeś własny kamuflaż.
-  Kolejny będziesz mógł przesłać <t:%d:R>.
-theme_setting_winter-tank_placeholder: "Wybierz swój czołg"
-theme_setting_winter-tank_saved_fmt: "Czołg na Twoich obrazach statystyk to teraz **%s**."
+theme_setting_winter-camo-image_missing: "Nie masz jeszcze własnego kamuflażu."
 theme_highlighted_hint: "O! Ten obraz używa sezonowego motywu! Użyj `/theme`, aby dowiedzieć się więcej."
 automod_unverified_user_message_deleted_fmt: |-
   Hej <@%s>, Twoja wiadomość została usunięta, ponieważ Twoje konto nie zostało jeszcze zweryfikowane.
