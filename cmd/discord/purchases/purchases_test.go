@@ -2,6 +2,7 @@ package purchases
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"maps"
 	"slices"
@@ -13,6 +14,7 @@ import (
 	"github.com/cufee/aftermath/internal/constants"
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
+	"github.com/cufee/aftermath/internal/permissions"
 	"github.com/cufee/aftermath/internal/products"
 	"github.com/matryer/is"
 )
@@ -44,6 +46,15 @@ type testDatabase struct {
 	database.Client
 	saved   map[string]models.UserEntitlement
 	revoked map[string]bool
+	users   map[string]permissions.Permissions
+}
+
+func (db testDatabase) GetUserByID(_ context.Context, id string, _ ...database.UserQueryOption) (models.User, error) {
+	p, ok := db.users[id]
+	if !ok {
+		return models.User{}, sql.ErrNoRows
+	}
+	return models.User{ID: id, Permissions: p}, nil
 }
 
 func (db testDatabase) RevokeUserEntitlement(_ context.Context, _ models.EntitlementSource, externalID string) error {
@@ -88,6 +99,31 @@ func TestSyncAll(t *testing.T) {
 			is.Equal(db.revoked, map[string]bool{"10": true}) // refund for a replaced SKU
 		})
 	}
+}
+
+func TestTestModePurchases(t *testing.T) {
+	skus := constants.DiscordProductSKUs
+	defer func() { constants.DiscordProductSKUs = skus }()
+	constants.DiscordProductSKUs = map[string][]string{products.WinterTheme: {"sku-1"}}
+
+	is := is.New(t)
+	db := testDatabase{saved: make(map[string]models.UserEntitlement), revoked: make(map[string]bool), users: map[string]permissions.Permissions{
+		"admin": permissions.GlobalAdmin,
+		"user":  permissions.User,
+	}}
+	test := func(id, userID string, deleted bool) discordgo.Entitlement {
+		return discordgo.Entitlement{ID: id, SKUID: "sku-1", UserID: userID, Type: discordgo.EntitlementTypeTestModePurchase, Deleted: deleted}
+	}
+	is.NoErr(SyncAll(context.Background(), db, testClient{entitlements: []discordgo.Entitlement{
+		test("1", "admin", false),
+		test("2", "user", false),
+		test("3", "never-used-the-bot", false),
+		test("4", "user", true),
+		{ID: "5", SKUID: "sku-1", UserID: "user", Type: discordgo.EntitlementTypePurchase},
+	}}))
+	is.Equal(slices.Sorted(maps.Keys(db.saved)), []string{"1", "5"})
+	is.True(db.saved["1"].Active())
+	is.Equal(db.revoked, map[string]bool{"4": true}) // could have been saved while the user had the permission
 }
 
 func TestHandleEvent(t *testing.T) {
