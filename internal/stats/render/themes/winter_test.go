@@ -102,7 +102,7 @@ func TestWinterSettings(t *testing.T) {
 	require.Equal(t, "is7", draw().GetTankId())
 
 	// the preview has the saved tank and the new camo, but does not save it
-	_, err := winter.Preview(t.Context(), db, "owner", winterCamo{}, []byte("new"), render.Session{})
+	_, err := winter.Preview(t.Context(), db, "owner", Values{winterCamo{}.Key(): []byte("new")}, render.Session{})
 	require.NoError(t, err)
 	require.Equal(t, "is7", service.options.GetWinter().GetTankId())
 	require.Equal(t, []byte("new"), service.options.GetWinter().GetCamoImage())

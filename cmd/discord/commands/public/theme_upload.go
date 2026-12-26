@@ -1,7 +1,6 @@
 package public
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"errors"
@@ -13,16 +12,14 @@ import (
 	"github.com/cufee/aftermath/cmd/discord/commands/builder"
 	"github.com/cufee/aftermath/cmd/discord/common"
 	"github.com/cufee/aftermath/cmd/discord/middleware"
+	"github.com/cufee/aftermath/cmd/discord/moderation"
 	"github.com/cufee/aftermath/internal/constants"
 	"github.com/cufee/aftermath/internal/database"
-	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/external/images"
 	"github.com/cufee/aftermath/internal/log"
-	"github.com/cufee/aftermath/internal/logic"
 	"github.com/cufee/aftermath/internal/permissions"
 	"github.com/cufee/aftermath/internal/stats/render"
 	"github.com/cufee/aftermath/internal/stats/render/themes"
-	"github.com/nao1215/imaging"
 )
 
 // uploadedImageURL is empty when the command was sent without an image.
@@ -42,8 +39,8 @@ func uploadSetting(ctx common.Context, theme themes.Theme, setting themes.ImageS
 	if !ctx.User().HasPermission(permissions.CreatePersonalContent, permissions.UpdatePersonalContent) {
 		return ctx.Reply().Send("common_error_command_missing_permissions")
 	}
-	if ok, err := requireNoRecentUpload(ctx, setting); !ok {
-		return err
+	if err := themes.CheckUpload(ctx.Ctx(), ctx.Core().Database(), ctx.User().ID, setting); err != nil {
+		return submitError(ctx, setting, err)
 	}
 
 	link, err := url.Parse(imageURL)
@@ -70,18 +67,12 @@ func uploadSetting(ctx common.Context, theme themes.Theme, setting themes.ImageS
 	if err != nil {
 		return ctx.Err(err, common.ApplicationError)
 	}
-	preview, err := theme.Preview(ctx.Ctx(), ctx.Core().Database(), ctx.User().ID, setting, value, example)
+	preview, err := theme.Preview(ctx.Ctx(), ctx.Core().Database(), ctx.User().ID, themes.Values{setting.Key(): value}, example)
 	if err != nil {
 		return ctx.Err(err, common.ApplicationError)
 	}
 
-	// each upload gets a new id, a moderator should only approve the image they were shown
-	submission, err := ctx.Core().Database().ReplaceUserContent(ctx.Ctx(), models.UserContent{
-		Type:        models.UserContentTypeInModeration,
-		UserID:      ctx.User().ID,
-		ReferenceID: ctx.User().ID,
-		Value:       value,
-	})
+	uploadID, err := themes.SaveUpload(ctx.Ctx(), ctx.Core().Database(), ctx.User().ID, value)
 	if err != nil {
 		return ctx.Err(err, common.ApplicationError)
 	}
@@ -95,7 +86,7 @@ func uploadSetting(ctx common.Context, theme themes.Theme, setting themes.ImageS
 				Name:     "check",
 				Animated: true,
 			},
-			CustomID: submitSettingID.With(string(setting.Key()), submission.ID),
+			CustomID: submitSettingID.With(string(setting.Key()), uploadID),
 		},
 		common.ButtonJoinPrimaryGuild(ctx.Localize("buttons_have_a_question_question")),
 	}}
@@ -129,36 +120,19 @@ func uploadErrorReply(ctx common.Context) common.Reply {
 	}})
 }
 
-// requireNoRecentUpload replies when the user has to wait before they can upload this image.
-func requireNoRecentUpload(ctx common.Context, setting themes.Setting) (bool, error) {
-	requests, err := ctx.Core().Database().FindUserModerationRequests(ctx.Ctx(), ctx.User().ID, nil,
-		[]models.ModerationStatus{models.ModerationStatusSubmitted, models.ModerationStatusApproved, models.ModerationStatusDeclined},
-		time.Now().Add(-72*time.Hour))
-	if err != nil && !database.IsNotFound(err) {
-		return false, ctx.Err(err, common.ApplicationError)
+// submitError tells the user why an image cannot be sent to moderators.
+func submitError(ctx common.Context, setting themes.Setting, err error) error {
+	var tooSoon themes.UploadTooSoonError
+	switch {
+	case errors.Is(err, themes.ErrUploadPending):
+		return uploadError(ctx, "fancy_errors_pending_request_exists")
+	case errors.As(err, &tooSoon):
+		return uploadErrorReply(ctx).Format(textTimeoutFormat.key(setting.Key()), tooSoon.RetryAt.Unix()).Send()
+	case database.IsNotFound(err):
+		return ctx.Reply().IsError(common.UserError).Send("fancy_errors_preview_expired")
+	default:
+		return ctx.Err(err, common.ApplicationError)
 	}
-	pending, retryAt := uploadLimit(requests, setting, time.Now())
-	if pending {
-		return false, uploadError(ctx, "fancy_errors_pending_request_exists")
-	}
-	if !retryAt.IsZero() {
-		return false, uploadErrorReply(ctx).Format(textTimeoutFormat.key(setting.Key()), retryAt.Unix()).Send()
-	}
-	return true, nil
-}
-
-// uploadLimit allows one image in review, a new upload replaces the submitted one, and one request a day for each setting.
-func uploadLimit(requests []models.ModerationRequest, setting themes.Setting, now time.Time) (pending bool, retryAt time.Time) {
-	for _, request := range requests {
-		if request.ActionStatus == models.ModerationStatusSubmitted {
-			return true, time.Time{}
-		}
-		next := request.CreatedAt.Add(24 * time.Hour)
-		if request.ReferenceID == string(setting.Key()) && next.After(now) && next.After(retryAt) {
-			retryAt = next
-		}
-	}
-	return false, retryAt
 }
 
 func init() {
@@ -168,46 +142,19 @@ func init() {
 			Middleware(middleware.RequirePermissions(permissions.CreatePersonalContent, permissions.UseTextCommands)).
 			ComponentType(submitSettingID.Matches).
 			Handler(func(ctx common.Context) error {
-				theme, setting, ok := pressedSetting(ctx)
+				theme, setting, _ := pressedSetting(ctx)
+				imageSetting, ok := setting.(themes.ImageSetting)
 				if !ok {
-					return ctx.Error("button does not belong to a theme setting", common.ApplicationError)
+					return ctx.Error("button does not belong to an image setting", common.ApplicationError)
 				}
 				if ok, err := requireTheme(ctx, theme); !ok {
 					return err
 				}
-				if ok, err := requireNoRecentUpload(ctx, setting); !ok {
-					return err
-				}
 
 				data, _ := ctx.ComponentData()
-				submission, err := ctx.Core().Database().GetUserContent(ctx.Ctx(), common.ComponentArg(data.CustomID, 1))
-				if database.IsNotFound(err) {
-					return ctx.Reply().IsError(common.UserError).Send("fancy_errors_preview_expired")
-				}
+				request, err := moderation.SubmitImage(ctx.Ctx(), ctx.Core().Database(), ctx.Rest(), ctx.User().ID, imageSetting, common.ComponentArg(data.CustomID, 1), "/theme customize")
 				if err != nil {
-					return ctx.Err(err, common.ApplicationError)
-				}
-				img, err := logic.UserContentToImage(submission)
-				if err != nil {
-					return ctx.Err(err, common.ApplicationError)
-				}
-				var file bytes.Buffer
-				if err := imaging.Encode(&file, imaging.Fit(img, 1000, 1000, imaging.Lanczos), imaging.PNG); err != nil {
-					return ctx.Err(err, common.ApplicationError)
-				}
-
-				request, err := ctx.Core().Database().CreateModerationRequest(ctx.Ctx(), models.ModerationRequest{
-					RequestorID:    ctx.User().ID,
-					ReferenceID:    string(setting.Key()),
-					RequestContext: "image submitted from /theme customize",
-					ActionStatus:   models.ModerationStatusSubmitted,
-					Data:           map[string]any{moderationContentID: submission.ID},
-				})
-				if err != nil {
-					return ctx.Err(err, common.ApplicationError)
-				}
-				if _, err = ctx.CreateMessage(ctx.Ctx(), constants.DiscordContentModerationChannelID, moderationMessage(ctx, request, file.Bytes())); err != nil {
-					return ctx.Err(err, common.ApplicationError)
+					return submitError(ctx, setting, err)
 				}
 				return ctx.Reply().Hint(request.ID).Send("fancy_submitted_msg")
 			}),

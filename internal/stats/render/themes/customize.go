@@ -3,6 +3,7 @@ package themes
 import (
 	"context"
 	"errors"
+	"maps"
 
 	"github.com/cufee/aftermath/internal/database"
 	"github.com/cufee/aftermath/internal/database/models"
@@ -96,16 +97,17 @@ func (t Theme) customized(ctx context.Context, db database.Client, userID string
 	return t.Custom.Customize(values)
 }
 
-// Preview draws a card with a value the user has not saved yet, next to the ones they have.
-func (t Theme) Preview(ctx context.Context, db database.Client, userID string, setting Setting, value []byte, card render.Session) (render.Image, error) {
-	values, err := t.values(ctx, db, userID)
-	if err != nil {
-		return render.Image{}, err
+// Preview draws a card with values the user has not saved yet, next to the ones they have.
+func (t Theme) Preview(ctx context.Context, db database.Client, userID string, unsaved Values, card render.Session) (render.Image, error) {
+	if t.Custom != nil {
+		values, err := t.values(ctx, db, userID)
+		if err != nil {
+			return render.Image{}, err
+		}
+		maps.Copy(values, unsaved)
+		if t, err = t.Custom.Customize(values); err != nil {
+			return render.Image{}, err
+		}
 	}
-	values[setting.Key()] = value
-	theme, err := t.Custom.Customize(values)
-	if err != nil {
-		return render.Image{}, err
-	}
-	return theme.Session(ctx, card)
+	return t.Session(ctx, card)
 }

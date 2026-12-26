@@ -1,0 +1,142 @@
+package themes
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/cufee/aftermath/cmd/frontend/handler"
+	"github.com/cufee/aftermath/cmd/frontend/layouts"
+	"github.com/cufee/aftermath/internal/constants"
+	"github.com/cufee/aftermath/internal/database/models"
+	"github.com/cufee/aftermath/internal/log"
+	"github.com/cufee/aftermath/internal/stats/render/themes"
+)
+
+type configureProps struct {
+	theme    themes.Theme
+	name     string
+	selected bool
+	verified bool // the user has a verified Blitz account
+	settings []templ.Component
+}
+
+// Configure shows the settings of one theme.
+var Configure handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Component, error) {
+	user, theme, ok := Open(ctx)
+	if !ok {
+		return nil, nil, nil
+	}
+	if len(theme.Settings()) == 0 {
+		return nil, nil, ctx.Redirect(pagePath, http.StatusTemporaryRedirect)
+	}
+
+	selected, err := selectedTheme(ctx, user.ID)
+	if err != nil {
+		log.Err(err).Str("user", user.ID).Msg("failed to get the selected theme")
+		return nil, nil, ctx.Error("failed to load your themes")
+	}
+	name, err := themeNames()
+	if err != nil {
+		return nil, nil, ctx.Err(err, "failed to load theme names")
+	}
+	props := configureProps{theme: theme, name: name(theme), selected: selected == theme.ID}
+	_, props.verified = user.Connection(models.ConnectionTypeWargaming, new(true), nil)
+
+	for _, setting := range theme.Settings() {
+		var section templ.Component
+		var err error
+		switch setting := setting.(type) {
+		case themes.ChoiceSetting:
+			section, err = newChoice(ctx, user, theme, setting)
+		case themes.ImageSetting:
+			var image Image
+			image, err = NewImage(ctx, user, theme, setting)
+			section = image.section()
+		}
+		if err != nil {
+			log.Err(err).Str("user", user.ID).Str("setting", string(setting.Key())).Msg("failed to load a theme setting")
+			return nil, nil, ctx.Error("failed to load the settings of this theme")
+		}
+		props.settings = append(props.settings, section)
+	}
+	return layouts.Main, configure(props), nil
+}
+
+templ configure(props configureProps) {
+	<title>{ props.name } - { constants.FrontendAppName }</title>
+	<div class="flex flex-col gap-6 pb-12">
+		<div class="flex flex-row flex-wrap items-center justify-between gap-4 pt-4">
+			<div class="flex flex-col gap-1">
+				<a href={ templ.URL(pagePath) } class="text-sm link link-hover text-base-content/60">Themes</a>
+				<h1 class="text-4xl font-extrabold tracking-tight text-white">{ props.name }</h1>
+			</div>
+			<form hx-put={ apiPath + "/selected/" } hx-trigger="change" hx-swap="none">
+				<label class="group relative">
+					<input type="radio" name="theme" value={ props.theme.ID } checked?={ props.selected } class="sr-only"/>
+					<span class="btn btn-primary group-has-[:checked]:hidden">Use this theme</span>
+					<span class="hidden group-has-[:checked]:inline font-bold text-success">Selected</span>
+				</label>
+			</form>
+		</div>
+		<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+			<div class="contents lg:flex flex-col gap-3 lg:sticky lg:top-4">
+				<div class="sticky top-0 z-10 py-2 lg:static lg:py-0 bg-base-100">
+					@Preview(props.theme)
+				</div>
+				if !props.verified {
+					<p class="text-sm text-base-content/60">
+						Others only see this theme on accounts you verified.
+						<a href="/app" class="link">Verify your account</a>
+					</p>
+				}
+			</div>
+			<div class="flex flex-col gap-10">
+				for _, setting := range props.settings {
+					@setting
+				}
+			</div>
+		</div>
+	</div>
+}
+
+// Preview shows a card with the saved settings.
+templ Preview(theme themes.Theme) {
+	<div id="theme-preview">
+		@card(theme, nil)
+	</div>
+}
+
+// swapPreview replaces the preview next to whatever else a response changes. The upload does not have to be saved yet.
+templ swapPreview(theme themes.Theme, setting themes.Setting, uploadID string) {
+	<div id="theme-preview" hx-swap-oob="true">
+		if uploadID != "" {
+			@card(theme, url.Values{"setting": {string(setting.Key())}, "upload": {uploadID}})
+		} else {
+			@card(theme, nil)
+		}
+	</div>
+}
+
+templ card(theme themes.Theme, query url.Values) {
+	<div class="relative w-full aspect-[11/10] max-h-[40vh] lg:max-h-none flex items-center justify-center">
+		<span class="absolute loading loading-spinner loading-lg text-base-content/40"></span>
+		<img
+			src={ cardPath(theme, query, time.Now()) }
+			class="relative w-full h-full object-contain object-top"
+			alt=""
+			onload="this.previousElementSibling.remove()"
+			onerror="this.previousElementSibling.remove(); this.replaceWith('The preview is not available right now')"
+		/>
+	</div>
+}
+
+// cardPath is different every time, a browser would show the card from before a change otherwise.
+func cardPath(theme themes.Theme, query url.Values, now time.Time) string {
+	if query == nil {
+		query = make(url.Values)
+	}
+	query.Set("v", fmt.Sprint(now.UnixMilli()))
+	return apiPath + "/" + theme.ID + "/card/?" + query.Encode()
+}

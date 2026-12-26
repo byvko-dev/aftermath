@@ -12,14 +12,17 @@ import (
 
 	"github.com/cufee/aftermath/cmd/core"
 	"github.com/cufee/aftermath/cmd/core/server"
+	"github.com/cufee/aftermath/cmd/discord/moderation"
 	"github.com/cufee/aftermath/cmd/frontend/handler"
 	"github.com/cufee/aftermath/cmd/frontend/middleware"
 	"github.com/cufee/aftermath/cmd/frontend/routes"
 	"github.com/cufee/aftermath/cmd/frontend/routes/api"
 	"github.com/cufee/aftermath/cmd/frontend/routes/api/auth"
 	"github.com/cufee/aftermath/cmd/frontend/routes/api/realtime"
+	ta "github.com/cufee/aftermath/cmd/frontend/routes/api/themes"
 	wa "github.com/cufee/aftermath/cmd/frontend/routes/api/widget"
 	a "github.com/cufee/aftermath/cmd/frontend/routes/app"
+	"github.com/cufee/aftermath/cmd/frontend/routes/app/themes"
 	"github.com/cufee/aftermath/cmd/frontend/routes/app/widgets"
 	r "github.com/cufee/aftermath/cmd/frontend/routes/redirect"
 	"github.com/cufee/aftermath/cmd/frontend/routes/shop"
@@ -33,8 +36,9 @@ var publicFS embed.FS
 
 /*
 Returns a slice of all handlers registered by the frontend
+  - images users upload are sent to moderators through discord
 */
-func Handlers(core core.Client) ([]server.Handler, error) {
+func Handlers(core core.Client, discord moderation.Messenger) ([]server.Handler, error) {
 	assetsFS, err := fs.Sub(publicFS, "public")
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get embedded assets")
@@ -75,12 +79,21 @@ func Handlers(core core.Client) ([]server.Handler, error) {
 	app.GET("/", a.Index)
 	app.GET("/widgets/new", widgets.NewCustom)
 	app.GET("/widgets/{widgetId}", widgets.EditSettings)
+	app.GET("/themes", themes.Index)
+	app.GET("/themes/{theme}", themes.Configure)
 
 	secureApi := srv.Group("/api/s", middleware.SessionCheck, middleware.CatchPanic)
 	secureApi.POST("/widget/custom", wa.CreateCustomWidget)
 	secureApi.PATCH("/widget/custom/{widgetId}", wa.UpdateCustomWidget)
 	secureApi.PATCH("/widget/custom/{widgetId}/action", wa.QuickAction)
 	secureApi.PATCH("/widget/custom/{widgetId}/session", wa.ResetSession)
+
+	secureApi.PUT("/themes/selected", ta.Select)
+	secureApi.GET("/themes/{theme}/card", ta.Card)
+	secureApi.PUT("/themes/{theme}/settings/{setting}", ta.SaveChoice)
+	secureApi.DELETE("/themes/{theme}/settings/{setting}", ta.RemoveImage)
+	secureApi.POST("/themes/{theme}/settings/{setting}/upload", ta.UploadImage)
+	secureApi.POST("/themes/{theme}/settings/{setting}/submit", ta.SubmitImage(discord))
 
 	secureApi.DELETE("/connections/{connectionId}", api.RemoveConnection)
 	secureApi.PATCH("/connections/{connectionId}/default", api.SetDefaultConnection)

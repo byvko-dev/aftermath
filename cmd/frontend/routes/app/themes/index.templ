@@ -1,0 +1,101 @@
+package themes
+
+import (
+	"net/http"
+
+	"github.com/cufee/aftermath/cmd/frontend/handler"
+	"github.com/cufee/aftermath/cmd/frontend/layouts"
+	"github.com/cufee/aftermath/internal/constants"
+	"github.com/cufee/aftermath/internal/log"
+	"github.com/cufee/aftermath/internal/stats/render/themes"
+)
+
+type listed struct {
+	theme    themes.Theme
+	name     string
+	shopPath string // for themes the user does not own
+}
+
+// Index lists the themes a user can have.
+var Index handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Component, error) {
+	user, err := ctx.SessionUser()
+	if err != nil {
+		return nil, nil, ctx.Redirect("/login", http.StatusTemporaryRedirect)
+	}
+	available, err := themes.Available(ctx.Context, ctx.Database(), user.ID)
+	if err != nil {
+		log.Err(err).Str("user", user.ID).Msg("failed to get available themes")
+		return nil, nil, ctx.Error("failed to load your themes")
+	}
+	selected, err := selectedTheme(ctx, user.ID)
+	if err != nil {
+		log.Err(err).Str("user", user.ID).Msg("failed to get the selected theme")
+		return nil, nil, ctx.Error("failed to load your themes")
+	}
+	name, err := themeNames()
+	if err != nil {
+		return nil, nil, ctx.Err(err, "failed to load theme names")
+	}
+
+	var list []listed
+	for _, theme := range available {
+		item := listed{theme: theme, name: name(theme)}
+		if err := theme.CheckAccess(ctx.Context, ctx.Database(), user.ID); err != nil {
+			path, forSale := productPath(theme)
+			if !forSale {
+				continue
+			}
+			item.shopPath = path
+		}
+		list = append(list, item)
+	}
+	return layouts.Main, index(list, selected), nil
+}
+
+templ index(list []listed, selected string) {
+	<title>Themes - { constants.FrontendAppName }</title>
+	<div class="flex flex-col gap-8 pb-12">
+		<div class="flex flex-col gap-2 items-center text-center pt-4">
+			<h1 class="text-4xl font-extrabold tracking-tight text-white">Themes</h1>
+			<p class="text-lg text-base-content/80">Pick how your stats images look.</p>
+		</div>
+		<form hx-put={ apiPath + "/selected/" } hx-trigger="change" hx-swap="none" class="flex flex-col gap-4">
+			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+				for _, item := range list {
+					@themeCard(item, item.theme.ID == selected)
+				}
+			</div>
+			<label class="relative cursor-pointer rounded-md bg-base-200 hover:bg-base-300 transition-colors p-4 text-center ring-2 ring-transparent has-[:checked]:ring-[oklch(var(--p))] has-[:focus-visible]:ring-white">
+				<input type="radio" name="theme" value="" checked?={ selected == "" } class="sr-only"/>
+				Let Aftermath choose
+			</label>
+		</form>
+	</div>
+}
+
+templ themeCard(item listed, selected bool) {
+	<div class="group flex flex-col rounded-md overflow-hidden bg-base-200 ring-2 ring-transparent has-[:checked]:ring-[oklch(var(--p))] has-[:focus-visible]:ring-white">
+		if item.shopPath != "" {
+			<a href={ templ.URL(item.shopPath) } class="hover:bg-base-300 transition-colors">
+				@themePicture(item.theme)
+			</a>
+		} else {
+			<label class="relative cursor-pointer hover:bg-base-300 transition-colors">
+				<input type="radio" name="theme" value={ item.theme.ID } checked?={ selected } aria-label={ item.name } class="sr-only"/>
+				@themePicture(item.theme)
+			</label>
+		}
+		<div class="flex flex-row items-center justify-between gap-2 p-4 min-h-16">
+			<span class="font-bold text-white">{ item.name }</span>
+			if item.shopPath != "" {
+				<a href={ templ.URL(item.shopPath) } class="btn btn-sm btn-primary">Get it</a>
+			} else if len(item.theme.Settings()) > 0 {
+				<a href={ templ.URL(ConfigurePath(item.theme)) } class="btn btn-sm btn-neutral">Customize</a>
+			}
+		</div>
+	</div>
+}
+
+templ themePicture(theme themes.Theme) {
+	<img src={ PicturePath(theme) } class="w-full aspect-[3/2] object-cover object-top" alt=""/>
+}

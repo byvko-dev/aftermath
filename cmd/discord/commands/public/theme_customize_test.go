@@ -5,53 +5,14 @@ import (
 	"os"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/cufee/aftermath/cmd/discord/commands"
 	"github.com/cufee/aftermath/cmd/discord/commands/builder"
-	"github.com/cufee/aftermath/internal/database/models"
 	"github.com/cufee/aftermath/internal/localization"
 	"github.com/cufee/aftermath/internal/stats/render/themes"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/text/language"
 )
-
-type testSetting string
-
-func (s testSetting) Key() models.UserContentType { return models.UserContentType(s) }
-
-func TestUploadLimit(t *testing.T) {
-	now := time.Now()
-	request := func(setting testSetting, status models.ModerationStatus, age time.Duration) models.ModerationRequest {
-		return models.ModerationRequest{ReferenceID: string(setting), ActionStatus: status, CreatedAt: now.Add(-age)}
-	}
-	approved, submitted := models.ModerationStatusApproved, models.ModerationStatusSubmitted
-
-	for name, tc := range map[string]struct {
-		requests []models.ModerationRequest
-		pending  bool
-		retryIn  time.Duration
-	}{
-		"nothing yet":            {},
-		"another image pending":  {requests: []models.ModerationRequest{request("other", submitted, 30*time.Hour)}, pending: true},
-		"another image approved": {requests: []models.ModerationRequest{request("other", approved, time.Hour)}},
-		"a day ago":              {requests: []models.ModerationRequest{request("image", approved, 25*time.Hour)}},
-		"latest request counts": {
-			requests: []models.ModerationRequest{request("image", approved, 2*time.Hour), request("image", approved, 20*time.Hour)},
-			retryIn:  22 * time.Hour,
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			pending, retryAt := uploadLimit(tc.requests, testSetting("image"), now)
-			require.Equal(t, tc.pending, pending)
-			if tc.retryIn == 0 {
-				require.Zero(t, retryAt)
-			} else {
-				require.Equal(t, now.Add(tc.retryIn), retryAt)
-			}
-		})
-	}
-}
 
 // A new theme or setting needs its texts in every language.
 func TestSettingTexts(t *testing.T) {
