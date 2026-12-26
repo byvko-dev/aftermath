@@ -60,7 +60,7 @@ templ buyButtons(props productProps) {
 	<div class="flex flex-col gap-3 items-center text-center">
 		if props.owned {
 			<span class="text-xl font-bold text-success">You own this theme</span>
-			<p class="text-sm text-base-content/60">Turn it on with <code>/theme select</code> in Discord.</p>
+			<p class="text-sm text-base-content/60">Turn it on in <a href="/app/themes" class="link">your themes</a>, or with <code>/theme select</code> in Discord.</p>
 		} else {
 			<div class="flex flex-row flex-wrap gap-3 justify-center">
 				<a href={ templ.URL(props.storeURL) } target="_blank" rel="noopener" class="btn btn-primary btn-lg">Get it on Discord</a>
