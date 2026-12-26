@@ -138,7 +138,7 @@ func (ctx *Context) Session() (*models.Session, error) {
 
 	session, err := ctx.Database().FindSession(ctx.Context, cookie.Value)
 	if err != nil {
-		if database.IsNotFound(err) {
+		if database.IsNotFound(err) || errors.Is(err, models.ErrSessionExpired) {
 			return nil, ErrSessionNotFound
 		}
 		return nil, err
