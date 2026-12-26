@@ -18,7 +18,7 @@ func TestForSale(t *testing.T) {
 	require.False(t, ok)
 
 	constants.DiscordProductSKUs[WinterTheme] = []string{"current", "previous"}
-	require.Equal(t, []Product{{ID: WinterTheme, DiscordSKU: "current"}}, ForSale())
+	require.Equal(t, []Product{{ID: WinterTheme, Slug: "operation-snowstorm", DiscordSKU: "current"}}, ForSale())
 
 	constants.RemoteRenderURL = ""
 	require.Empty(t, ForSale())

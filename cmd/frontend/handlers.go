@@ -22,6 +22,7 @@ import (
 	a "github.com/cufee/aftermath/cmd/frontend/routes/app"
 	"github.com/cufee/aftermath/cmd/frontend/routes/app/widgets"
 	r "github.com/cufee/aftermath/cmd/frontend/routes/redirect"
+	"github.com/cufee/aftermath/cmd/frontend/routes/shop"
 	w "github.com/cufee/aftermath/cmd/frontend/routes/widget"
 	"github.com/cufee/aftermath/internal/log"
 	"github.com/pkg/errors"
@@ -56,6 +57,10 @@ func Handlers(core core.Client) ([]server.Handler, error) {
 	legal := srv.Group("/legal")
 	legal.GET("/privacy-policy", routes.PrivacyPolicy)
 	legal.GET("/terms-of-service", routes.TermsOfService)
+
+	store := srv.Group("/shop", middleware.CatchPanic)
+	store.GET("/", shop.Index)
+	store.GET("/{product}", shop.Product)
 
 	widget := srv.Group("/widget", middleware.CatchPanic)
 	widget.GET("/", w.WidgetHome)

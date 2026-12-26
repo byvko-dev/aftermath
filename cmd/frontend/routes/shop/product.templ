@@ -1,0 +1,72 @@
+package shop
+
+import (
+	"net/http"
+	"slices"
+
+	"github.com/cufee/aftermath/cmd/frontend/handler"
+	"github.com/cufee/aftermath/cmd/frontend/layouts"
+	"github.com/cufee/aftermath/internal/constants"
+	"github.com/cufee/aftermath/internal/products"
+)
+
+type productProps struct {
+	assets   string // path to the pictures
+	storeURL string
+	owned    bool
+}
+
+// Product shows the page of one product.
+var Product handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Component, error) {
+	available := products.ForSale()
+	i := slices.IndexFunc(available, func(p products.Product) bool { return p.Slug == ctx.Path("product") })
+	if i < 0 {
+		return nil, nil, ctx.Redirect("/shop", http.StatusTemporaryRedirect)
+	}
+	product := available[i]
+
+	entitlements, err := userEntitlements(ctx)
+	if err != nil {
+		return nil, nil, ctx.Error("failed to load your purchases")
+	}
+	props := productProps{
+		assets:   assetsPath(product),
+		storeURL: constants.DiscordStoreURL(product.DiscordSKU),
+		owned:    entitlements.Owns(product.ID),
+	}
+
+	switch product.ID {
+	case products.WinterTheme:
+		return layouts.Main, snowstorm(props), nil
+	default:
+		// nothing to show beyond the listing, so the store itself is the page
+		return nil, nil, ctx.Redirect(props.storeURL, http.StatusTemporaryRedirect)
+	}
+}
+
+// productHead is moved into the head of the page. Links to it show the image.
+templ productHead(name, description, image string) {
+	<title>{ name } - { constants.FrontendAppName }</title>
+	<meta property="og:title" content={ name + " - " + constants.FrontendAppName }/>
+	<meta property="og:description" content={ description }/>
+	<meta property="og:image" content={ constants.FrontendURL + image }/>
+	<meta name="twitter:title" content={ name + " - " + constants.FrontendAppName }/>
+	<meta name="twitter:description" content={ description }/>
+	<meta name="twitter:image" content={ constants.FrontendURL + image }/>
+	<meta name="twitter:image:alt" content={ name }/>
+}
+
+templ buyButtons(props productProps) {
+	<div class="flex flex-col gap-3 items-center text-center">
+		if props.owned {
+			<span class="text-xl font-bold text-success">You own this theme</span>
+			<p class="text-sm text-base-content/60">Turn it on with <code>/theme select</code> in Discord.</p>
+		} else {
+			<div class="flex flex-row flex-wrap gap-3 justify-center">
+				<a href={ templ.URL(props.storeURL) } target="_blank" rel="noopener" class="btn btn-primary btn-lg">Get it on Discord</a>
+				<a href="/invite" target="_blank" rel="noopener" class="btn btn-neutral btn-lg">Add Aftermath</a>
+			</div>
+			<p class="text-sm text-base-content/60">One-time purchase. Discord handles payments and refunds.</p>
+		}
+	</div>
+}
