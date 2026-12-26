@@ -50,6 +50,21 @@ type themesDB struct {
 	owned    map[string]string
 	content  map[string]map[models.UserContentType]models.UserContent
 	requests map[string][]models.ModerationRequest
+
+	connections []models.UserConnection
+	widgets     []models.WidgetOptions
+}
+
+func (db *themesDB) GetUserWidgetSettings(context.Context, string, []string) ([]models.WidgetOptions, error) {
+	return db.widgets, nil
+}
+
+func (db *themesDB) GetAccounts(_ context.Context, ids []string) ([]models.Account, error) {
+	var accounts []models.Account
+	for _, id := range ids {
+		accounts = append(accounts, models.Account{ID: id, Nickname: "account-" + id})
+	}
+	return accounts, nil
 }
 
 func (db *themesDB) FindSession(_ context.Context, id string) (models.Session, error) {
@@ -57,7 +72,7 @@ func (db *themesDB) FindSession(_ context.Context, id string) (models.Session, e
 }
 
 func (db *themesDB) GetUserByID(_ context.Context, id string, _ ...database.UserQueryOption) (models.User, error) {
-	return models.User{ID: id, Permissions: db.users[id]}, nil
+	return models.User{ID: id, Permissions: db.users[id], Connections: db.connections}, nil
 }
 
 func (db *themesDB) GetUserEntitlements(_ context.Context, id string) (models.UserEntitlements, error) {
@@ -244,6 +259,32 @@ func TestSelectTheme(t *testing.T) {
 	// there is nothing to draw without an image yet
 	require.Equal(t, "/app/themes/background", pick("owner", "background").Header().Get("Location"))
 	require.Equal(t, "background", site.value("owner", selected))
+}
+
+func TestProfile(t *testing.T) {
+	site := newThemesSite(t)
+	highlighted := constants.HighlightedTheme
+	t.Cleanup(func() { constants.HighlightedTheme = highlighted })
+	constants.HighlightedTheme = ""
+	site.db.connections = []models.UserConnection{{ID: "connection", Type: models.ConnectionTypeWargaming, ReferenceID: "linked"}}
+	site.db.widgets = []models.WidgetOptions{{ID: "widget", AccountID: "not-linked", Title: "A widget"}}
+	profile := func() string { return site.get("owner", "/app/").Body.String() }
+
+	page := profile()
+	require.Contains(t, page, "account-linked")
+	require.Contains(t, page, "A widget")
+	require.NotContains(t, page, "account-not-linked")
+	require.Contains(t, page, "Link a new account")
+	require.Contains(t, page, "/assets/themes/default.webp")
+
+	site.send("owner", http.MethodPut, "/selected/", url.Values{"theme": {"painted"}})
+	page = profile()
+	require.Contains(t, page, "/assets/themes/painted.webp")
+	require.Contains(t, page, `href="/app/themes/painted"`)
+
+	// refunded
+	site.db.owned["owner"] = ""
+	require.Contains(t, profile(), "/assets/themes/default.webp")
 }
 
 func TestChooseSetting(t *testing.T) {
