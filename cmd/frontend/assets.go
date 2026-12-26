@@ -38,6 +38,13 @@ func NewAssetsHandler(root fs.FS) handler.Servable {
 
 	fs := http.StripPrefix("/assets/", http.FileServerFS(root))
 	return handler.HTTP(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// During a rollout an older replica can be asked for a file it doesn't have yet. Without this, proxies and browsers remember the 404.
+		if _, ok := tags[r.URL.Path]; !ok {
+			w.Header().Set("Cache-Control", "no-store")
+			http.Error(w, "404 page not found", http.StatusNotFound)
+			return
+		}
+
 		// Delete if-modified-since header so that ETags can be used instead of the standard cache policy.
 		r.Header.Del("If-Modified-Since")
 
