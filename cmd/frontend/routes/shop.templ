@@ -40,7 +40,7 @@ var Shop handler.Page = func(ctx *handler.Context) (handler.Layout, templ.Compon
 }
 
 templ shop(props shopProps) {
-	@shopHead("Operation Snowstorm - "+constants.FrontendAppName, "Everyone else posts stats. You post a tank battle.", constants.FrontendURL+"/assets/shop/og.jpg")
+	@shopHead("Operation Snowstorm - "+constants.FrontendAppName, "Turn your stats into an animated firefight!", constants.FrontendURL+"/assets/shop/og.jpg")
 	<div class="flex flex-col gap-16 md:gap-24 pb-12">
 		<section class="flex flex-col gap-8 items-center text-center">
 			<picture class="w-full">
@@ -48,12 +48,9 @@ templ shop(props shopProps) {
 				<img src="/assets/shop/hero.webp" width="2040" height="720" class="w-full h-auto rounded-md" alt="Operation Snowstorm. A Tiger tank hits its enemy in a snowy forest at night."/>
 			</picture>
 			<div class="flex flex-col gap-4 items-center">
-				<h1 class="text-4xl md:text-6xl font-extrabold tracking-tight text-white">
-					<span class="block text-balance">Everyone else posts stats.</span>
-					<span class="block text-balance">You post a tank battle.</span>
-				</h1>
+				<h1 class="text-4xl md:text-6xl font-extrabold tracking-tight text-white text-balance max-w-4xl">Turn your stats into an animated firefight!</h1>
 				<p class="text-lg text-base-content/80 max-w-2xl text-balance">
-					Operation Snowstorm turns your Blitz stats into a live firefight. Your tank, your camo, and your WN8 hanging over the snow.
+					The scene reacts and changes based on your performance for absolute immersion and only the highest level of flex.
 				</p>
 			</div>
 			@shopBuy(props)
@@ -65,30 +62,31 @@ templ shop(props shopProps) {
 				<img src="/assets/shop/card-still.webp" width="896" height="1216" class="w-full h-auto" alt="A session card drawn with Operation Snowstorm: stats on frosted glass, with a tank duel above them."/>
 			</picture>
 			<div class="flex flex-col gap-8">
-				<h2 class="text-3xl md:text-4xl font-bold text-white">This is your next /session</h2>
-				@shopPoint("Play better, hit harder") {
-					With a good WN8 your shell slams into the enemy in a shower of sparks. On a rough day it glances off.
+				<h2 class="text-3xl md:text-4xl font-bold text-white">It reacts to how you play</h2>
+				@shopPoint("Good session") {
+					Your shell slams into the enemy in a shower of sparks.
 				}
-				@shopPoint("No battles yet? Quiet night") {
-					Until your first battle of the session the field is calm and your crew just keeps watch.
+				@shopPoint("Rough session") {
+					Your shell glances off the armor. Better luck next time.
 				}
-				@shopPoint("Everyone who looks you up gets the show") {
-					Verify your Blitz account, and others see your theme when they check your stats.
+				@shopPoint("No battles yet") {
+					The field is quiet, and your crew keeps watch until you play.
 				}
+				<p class="text-sm text-base-content/60">Works with <code>/session</code> and <code>/career</code>. Verify your Blitz account, and others see it when they check your stats.</p>
 			</div>
 		</section>
 		<section class="flex flex-col gap-6">
 			<img src="/assets/shop/tanks.webp" loading="lazy" width="1600" height="600" class="w-full h-auto rounded-md" alt="A column of tanks in different camos in front of a snowy forest."/>
 			<div class="flex flex-col gap-2 max-w-3xl">
-				<h2 class="text-3xl md:text-4xl font-bold text-white">Bring your favorite</h2>
-				<p class="text-lg text-base-content/80">Choose from 15 tanks, tier VI to X. From the Sherman and the KV-2 to the IS-7 and the STB-1.</p>
+				<h2 class="text-3xl md:text-4xl font-bold text-white">Choose from 15 available tanks</h2>
+				<p class="text-lg text-base-content/80">Tier VI to X, from the Sherman and the KV-2 to the IS-7 and the STB-1.</p>
 			</div>
 		</section>
 		<section class="grid md:grid-cols-5 gap-8 items-center">
 			<div class="md:col-span-2 flex flex-col gap-4">
-				<h2 class="text-3xl md:text-4xl font-bold text-white">Paint it with anything</h2>
+				<h2 class="text-3xl md:text-4xl font-bold text-white">Upload your own camouflage</h2>
 				<p class="text-lg text-base-content/80">
-					Upload any picture and it becomes your camo. Your clan's colors, something serious, or an ugly Christmas sweater.
+					Any picture works. Make this scene uniquely yours!
 				</p>
 				<p class="text-sm text-base-content/60">A moderator looks at every upload before it goes on your tank.</p>
 			</div>
@@ -113,6 +111,14 @@ templ shop(props shopProps) {
 				}
 			</ol>
 			@shopBuy(props)
+		</section>
+		<section class="card bg-base-200">
+			<div class="card-body items-center text-center gap-4 md:py-12">
+				<h2 class="text-2xl md:text-3xl font-bold text-white text-balance">Thank you for supporting Aftermath!</h2>
+				<p class="text-lg text-base-content/80 max-w-2xl text-pretty">
+					This project has been a blast to work on and improve over the years. I am extremely grateful to everyone using the bot and hope you all have an amazing new year :)
+				</p>
+			</div>
 		</section>
 	</div>
 }
